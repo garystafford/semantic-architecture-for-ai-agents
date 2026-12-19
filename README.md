@@ -8,7 +8,7 @@ A fictional multinational bank needs to understand whether a corporate group exc
 
 ## Start here — Meridian credit review
 
-**[Open the interactive financial demo](demo/index.html)** in a browser. From a local Mac checkout, run `open demo/index.html`. It contains a validated snapshot from the five local databases. The first six tabs work offline. For the live AI Agent, use the local server below.
+**[Open the interactive financial demo](demo/index.html)** in a browser. From a local Mac checkout, run `open demo/index.html`. It contains a validated snapshot from the five local databases. All tabs except the live AI Agent work offline. For the live AI Agent, use the local server below.
 
 1. **Overview** introduces Harbor’s credit review and the five banking systems. Choose **Trace the $77M** for a three-step explanation of the two indirect subsidiaries.
 2. **Exposure** compares the parent and direct subsidiaries ($245M) with the entire controlled group ($322M). The current $72M excess stays visible in both views. Select Components to inspect its internal grade and effective date.
@@ -17,6 +17,7 @@ A fictional multinational bank needs to understand whether a corporate group exc
 5. **[Ontology](demo/index.html#ontology)** retains the Model view and adds an [interactive graph](demo/index.html#ontology/graph). Select a class or relationship to explore its connections and supporting records. Inspect the Meridian example or open **Definitions and validation** for OWL, local FIBO mappings, and SHACL.
 6. **[Semantic Layer](demo/index.html#semantic)** walks through four financial questions. Select a relationship to open its ontology graph, or select a measure to inspect its definition, inputs, and source references. Change the proposed commitment or collateral haircut to recalculate an answer. **Agent tools** illustrates the read-only calls using saved data.
 7. **[AI Agent](http://127.0.0.1:8765/#agent)** uses the CLI’s OpenAI Responses API loop. Ask a question, watch the model choose tools, and expand each **Full result** to see the JSON returned to the model. Each round shows the model and reasoning effort. The app checks recognizable enterprise record IDs in the answer against the report and flags unknown IDs. An ID match alone does not verify a financial claim.
+8. **[Evaluations](demo/index.html#evaluations)** shows three saved questions and answers alongside their Promptfoo scores. Expand each model round to inspect token counts, tool arguments, and returned records. Select **Download trace** to save the question and event history as JSON. Viewing this tab requires no API key or running databases.
 
 ### Start the local AI Agent
 
