@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian Global Holdings · Harbor Credit</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2036%2036%22%3E%3Crect%20width=%2236%22%20height=%2236%22%20rx=%227%22%20fill=%22%23102c3e%22/%3E%3Cg%20transform=%22translate%282%202%29%22%3E%3Cpath%20fill=%22%236ce1ca%22%20d=%22M2%2024%2014%203v12l-6%209zm16-21%2012%2021H18z%22/%3E%3Cpath%20fill=%22%23fff%22%20d=%22M1%2027h30v2H1z%22/%3E%3C/g%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#112e40;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;--ink:#112e40;--muted:#576c7b;--teal:#00796e;--line:#dce4e9;--danger:#bd4036}button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:none;color:inherit;font-weight:550;padding:0}button:hover{color:var(--teal)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2cb7aa;outline-offset:3px}header{background:#102c3e;color:white}.wrap{width:min(1220px,93%);margin:auto}.flex,.between,nav,.brand,.cmd,.title,.legend,.row{display:flex;align-items:center;gap:12px}.between,.title,.row{justify-content:space-between}nav{height:65px;gap:30px}.brand{font-size:19px;letter-spacing:-.5px;font-weight:670;gap:9px}.brand span{font-weight:400;color:#bbccd5}nav .brand{margin-right:15px}nav button{color:#bacad4;height:100%;border-bottom:3px solid transparent;font-size:14px;padding:3px 3px 0}nav button.on,nav button:hover{color:white;border-color:#67dfcb}.tag{margin-left:auto;color:#abdbd6;display:flex;align-items:center;gap:8px;font-size:12px}.tag:before,.dot{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#68d2bd}
+main{padding:27px 0 12px}.eyebrow,th,.label{font-size:11px;text-transform:uppercase;letter-spacing:1.15px;color:var(--muted);font-weight:650}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,2.25vw,33px);letter-spacing:-1px;line-height:1.2;margin:6px 0}h2{font-size:17px;letter-spacing:-.25px}h3{font-size:15px}p,.sub,small,footer{color:var(--muted)}small{font-size:12px}p,.sub{font-size:13px}.btn{padding:10px 16px;border:1px solid #ccd9df;background:white;border-radius:8px;display:inline-flex;gap:8px;align-items:center;font-size:13px;white-space:nowrap}.primary{border-color:#00796e;background:#00796e;color:#fff}.primary:hover{background:#00655b;color:white}.btn svg{width:16px;height:16px}.title{margin-bottom:21px}.panel{background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 4px #15374704;overflow:hidden}.pad{padding:21px 24px}.kpis{display:grid;grid-template-columns:1.04fr 1fr 1fr 1.35fr;padding:20px 0;margin-bottom:18px}.kpis>div{padding:0 24px}.kpis>div+div{border-left:1px solid var(--line)}.value{font-size:32px;line-height:1.2;font-weight:630;letter-spacing:-1px;margin:6px 0 3px}.danger{color:var(--danger)}.ok,.link{color:var(--teal)}.chip{border-radius:6px;padding:4px 9px;font-size:12px;font-weight:650;background:#e2f5f0;color:#006c62;white-space:nowrap}.chip.warn{color:#a6382d;background:#fcedea}.meter{height:8px;background:#e5ebee;margin:11px 0 7px;border-radius:9px;position:relative}.meter i{display:block;height:100%;border-radius:9px}.meter b{position:absolute;height:16px;top:-4px;width:2px;background:var(--ink)}.grid{display:grid;grid-template-columns:1.8fr 1fr;gap:18px;margin-bottom:18px}.head{padding:19px 22px 0}.head p{margin-top:4px}.switch{background:#eff3f5;padding:4px;border-radius:9px;display:flex;align-items:center;gap:3px}.switch button{padding:7px 12px;font-size:12px;white-space:nowrap;border-radius:6px;color:#516877}.switch .on{background:white;box-shadow:0 1px 4px #0c2b4130;color:var(--teal)}
+.tree{position:relative;height:278px;margin:10px 15px;background:radial-gradient(#dbe4e9 0.8px,transparent 0.9px) 9px 8px / 17px 17px}.tree svg{position:absolute;width:100%;height:100%;inset:0}.tree path{fill:none;stroke:#72a79f;stroke-width:1.6;vector-effect:non-scaling-stroke}.tree path.minor{stroke:#9fb0bd;stroke-dasharray:5 4}.node{position:absolute;transform:translate(-50%,-50%);padding:8px 3px 7px;width:25%;border:1px solid #a5c7c5;border-radius:9px;background:#fff;box-shadow:0 2px 5px #203e4810;line-height:1.3;font-size:14px;transition:background .15s}.node small{font-size:11px;display:block;line-height:1.5}.node p{font-size:13px;font-weight:630;color:var(--teal);margin-top:3px}.node.Parent{background:#12384b;color:white;border-color:#12384b;width:32%}.node.Parent p{color:#7ce2d3}.node.Parent small{color:#c0d4de}.node.Indirect{background:#edfaf7;border-color:#7bbab2}.node.off,.node.Minority{background:#f7f9fa;border:1px dashed #a6b7c2;color:#596e7d;box-shadow:none}.node.off p,.node.Minority p{color:#657985}.node:hover{border-color:var(--teal);box-shadow:0 0 0 3px #65caba45}.note{background:#eaf6f5;color:#235759;margin:0 20px 18px;padding:12px 15px;border-radius:8px;font-size:13px;line-height:1.5}.note b{color:#00675d}.donut{width:164px;height:164px;display:grid;place-items:center;border-radius:50%;margin:20px auto}.donut div{background:white;width:73%;height:73%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center}.donut strong{font-size:25px;letter-spacing:-.9px}.row{font-size:13px;padding:8px 0;gap:9px}.row+.row{border-top:1px solid #edf1f3}.row small{min-width:46px;text-align:right}.row b{margin-left:auto;font-weight:620}.dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:13px}td,th{padding:12px 18px;border-top:1px solid #e6ecef}th{font-size:10px;background:#f8fafb;letter-spacing:.8px}td:first-child,th:first-child{text-align:left;padding-left:23px}td:last-child,th:last-child{padding-right:23px}tbody tr:hover{background:#f5fbfa}.link{text-align:left;font-size:13px}.tablehead{padding:18px 22px}.sum{font-weight:650;background:#f5f9fa}footer{padding:20px 0 25px;display:flex;gap:14px;justify-content:space-between;font-size:12px}.muted{color:var(--muted)}
+dialog{border:0;border-radius:15px;padding:26px;width:min(480px,94%);color:var(--ink);box-shadow:0 16px 65px #03223633}dialog::backdrop{background:#102c3e77;backdrop-filter:blur(3px)}dialog p{font-size:14px;line-height:1.65;margin:15px 0}dialog h2{font-size:22px;margin:5px 0}dialog .note{margin:17px 0}dialog .btn{margin-top:16px}.close{font-size:23px;color:#5a7080}.filters{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}select,input[type=search]{min-width:0;max-width:100%;border-radius:7px;background:white;border:1px solid #c8d6df;padding:10px 12px}input[type=search]{flex:1;min-width:180px}.scenarios{display:grid;grid-template-columns:1fr 1fr;gap:18px}.scenarios .panel{padding:26px}.controls{padding:22px 0}.controls+.controls{border-top:1px solid var(--line)}.controls input{width:100%;accent-color:var(--teal);margin:14px 0 5px}.controls output{font-weight:650;color:var(--teal);font-size:18px}.big{font-size:40px;letter-spacing:-1.5px;font-weight:650}.scenarioResult .row{padding:14px 0;font-size:15px}.scenarioResult .note{margin:20px 0 0}.rule{font-family:ui-monospace,monospace;background:#f2f5f7;padding:12px;border-radius:6px;font-size:12px;white-space:normal;line-height:1.7}.code{font-family:ui-monospace,monospace;font-size:12px}.m-only{display:none}
+@media(max-width:1000px){.grid{grid-template-columns:1.65fr 1fr}.node{font-size:12px}.head,.pad{padding-inline:16px}.kpis>div{padding:0 14px}.kpis .value{font-size:28px}.head.between{align-items:start;flex-direction:column}.switch{align-self:start}.tag{display:none}.tree{margin-inline:6px}.note{margin-inline:12px}.title{align-items:start}.cmd{gap:6px}.btn{padding:10px}.brand span{display:none}}
+@media(max-width:820px){.grid,.scenarios{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr;row-gap:18px}.kpis>div:nth-child(3){border:0}.title{flex-wrap:wrap;gap:14px}.brand{font-size:17px}nav{gap:16px}.head.between{flex-direction:row}.node{font-size:14px}.wrap{width:94%}.head p{margin-top:2px}.tree{margin-inline:14px}}
+@media(max-width:570px){nav{height:auto;gap:5px 19px;flex-wrap:wrap;padding-top:13px}.brand{width:100%}.brand span{display:inline}nav button{height:42px;font-size:13px}main{padding-top:20px}.wrap{width:92%}.kpis{padding:16px 0}.kpis>div{padding:0 11px}.kpis .value{font-size:24px}.kpis .label{font-size:10px}.kpis small{font-size:11px}.head.between{flex-direction:column}.node{font-size:12px;width:27%}.node small{font-size:10px}.node.Parent{width:46%}.tree{margin-inline:7px;height:287px}.node.Minority{width:23%}.node.Direct{width:25%}.node p{font-size:12px}.pad,.scenarios .panel{padding:16px}.note{font-size:12px}footer{flex-direction:column}.tablehead{padding:15px}.tablehead h2{font-size:15px}.scenarios{gap:12px}.head{padding-top:16px}.filters>*{width:100%}}
+@media print{nav,.cmd,.switch,footer button,.tablehead button{display:none}.wrap{width:100%}body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}.panel{break-inside:avoid}.grid{grid-template-columns:1.8fr 1fr}.node{font-size:11px}.node.Parent{width:35%}.kpis{grid-template-columns:repeat(4,1fr)}.kpis>div{padding:0 9px}td,th{padding:7px}main{padding:0}}
+.ontology-grid{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(290px,1fr);gap:18px;margin-bottom:18px}
+.ontology-grid>*{min-width:0}
+.ontology-grid h2+p,.ont-head p{margin:4px 0 16px}
+.ont-list{display:grid;gap:6px;margin:0 -7px}
+.ont-rel{display:grid;align-items:center;grid-template-columns:1fr 1.42fr 1fr;gap:9px;width:100%;padding:8px 7px;border-radius:9px;border:1px solid transparent;background:#f9fbfc;font-size:13px}
+.ont-rel:hover{background:#eef5f7}
+.ont-rel[aria-pressed=true]{background:#e9f7f4;border-color:#76bfb5}
+.ont-type,.ont-pred{overflow-wrap:anywhere;min-width:0}
+.ont-type{display:inline-block;color:#204b67;background:#e6eef6;border-radius:6px;padding:8px 6px;text-align:center;font-weight:600}
+.ont-type.finance{color:#00675d;background:#daf1eb}
+.ont-type.record{background:#eef0f2;color:#47586b}
+.ont-pred{display:flex;gap:7px;align-items:center;justify-content:center;color:#395664;font-weight:500;font-size:12px;font-family:ui-monospace,monospace}
+.ont-pred:before,.ont-pred:after{content:"";height:1px;min-width:8px;flex:1;background:#8ea7b4}
+.ont-pred:after{height:9px;background:linear-gradient(#8ea7b4,#8ea7b4) left center/100% 1px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='9'%3E%3Cpath d='M1 1L6 4.5 1 8' fill='none' stroke='%23637e89'/%3E%3C/svg%3E") right center no-repeat}
+.ont-rel[aria-pressed=true] .ont-pred{color:#00695e;font-weight:700}
+.ont-info h2{font-size:22px;line-height:1.25;margin:10px 0;overflow-wrap:anywhere}
+.ont-info p,.ont-info .note{font-size:14px;line-height:1.65}
+.ont-info .note{margin:18px 0}
+.ont-info .rule{margin:12px 0 20px;overflow-wrap:anywhere}
+.ont-info .link{display:block;margin-top:16px}
+.ont-info .note .label{display:block;margin-bottom:7px;color:#00675d}
+.ont-groups{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}
+.kind{display:grid;gap:6px;min-width:0;flex:1}
+.kind .ont-type{font-size:13px}
+.kind .children{margin-left:15px;border-left:1px solid #c3d4da;padding-left:12px;display:grid;gap:6px}
+.ont-field{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:8px 0}
+.ont-field+.ont-field{border-top:1px solid var(--line)}
+.ont-field small{text-align:right}
+.ont-example{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;text-align:left;width:100%;padding:14px 0;border-top:1px solid var(--line)}
+.ont-example small{font-weight:400;grid-column:1/-1}
+.ont-example strong{color:var(--teal)}
+.ont-code mark{background:#235c5b;color:#baffed}.ont-files{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
+.ont-files button[data-file]{border:1px solid transparent;display:block;text-align:left;width:100%;padding:15px;border-radius:8px;overflow-wrap:anywhere}
+.ont-files button[aria-pressed=true]{background:#e9f7f4;color:#00675d;border-color:#76bfb5}
+.ont-files small{display:block;margin-top:4px;font-weight:400}
+.ont-code{padding:22px;margin:0;background:#102c3e;color:#daf5f2;font:13px/1.72 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.ont-toolbar{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:16px 20px;flex-wrap:wrap}
+@media(max-width:1090px){.ontology-grid{grid-template-columns:minmax(0,1.62fr) minmax(270px,1fr)}.ont-rel{font-size:12px;gap:5px}.ont-pred{font-size:11px;gap:4px}.ont-groups{gap:10px}.kind .ont-type{font-size:12px}}
+@media(max-width:940px){.ontology-grid{grid-template-columns:minmax(0,1fr)}.ont-files{grid-template-columns:minmax(0,1fr)}.ont-file-select{display:flex;flex-wrap:wrap}.ont-files button[data-file]{width:auto;flex:1}.ont-toolbar,.ont-code{padding:15px}}
+@media(max-width:600px){nav{gap:14px}.ont-rel{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);font-size:11px;padding:8px 4px}.ont-type{padding:6px 3px}.ont-pred{font:500 11px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;gap:3px}.ont-pred:before{display:none}.ont-pred:after{flex:0 0 9px}.ont-groups{display:grid;grid-template-columns:1fr 1fr}.ont-file-select{padding:8px}.ont-files button[data-file]{padding:10px 7px;font-size:12px}.ont-code{font-size:12px}.ont-file-select small{display:none}.ont-field .code{overflow-wrap:anywhere}.ont-field{min-width:0}}
+@media(max-width:570px){nav{gap:4px;justify-content:space-between}nav button{font-size:12px;padding-inline:1px}.title .switch button{padding:8px 10px}}
+.review{display:flex;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;background:#fff8ee;border:1px solid #eedcc7;border-radius:11px;color:#734927;padding:13px 20px;font-size:13px;margin:0 0 18px}
+.review summary{cursor:pointer;font-weight:600}.review p{max-width:80ch;margin-top:6px;color:inherit}
+.scenarios+.review{margin-top:18px}.kpis{margin-bottom:12px}
+.neutral,.neutral b{background:#eff3f5;color:#41586a}.aged,.aged b{background:#fff4e5;color:#764312}
+.head.between{flex-wrap:wrap;gap:10px}.method{padding-top:12px;border-top:1px solid var(--line);margin-top:4px}
+.row b{text-align:right;overflow-wrap:anywhere}.switch{max-width:100%}.switch button{white-space:normal}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}.comparison>div{padding:16px;border:1px solid var(--line);border-radius:10px;background:#f8fafc}
+.comparison strong{display:block;margin-top:14px}.scenarioResult>p{margin:10px 0 16px}
+.sources :is(td,th):not(:last-child){text-align:left}.sources td:nth-child(4){white-space:normal;min-width:175px}
+button:disabled{cursor:default;opacity:.5}
+.ont-caption{margin-bottom:16px}.ont-caption p{max-width:94ch;margin-top:5px}
+.map{background:#102c3e;color:#e9faff;align-self:start}
+.map-head{padding:16px 18px;flex-wrap:wrap;border-bottom:1px solid #ffffff1a}
+.map-head .flex{gap:6px}.map-head button{padding:5px 9px;border:1px solid #4f7188;background:#1b3c50;color:#ddf4fd;border-radius:6px;min-width:32px;font-size:13px}.map-head button:hover{border-color:#8efaea}
+#canvas{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#6e99aa #143243;background:radial-gradient(#719eaf33 .8px,transparent 1px) 0 0/17px 17px,radial-gradient(ellipse at 25% 42%,#164153,transparent 60%)}
+#network{display:block;width:100%;min-width:675px;touch-action:pan-y;user-select:none;cursor:grab}
+#network:active{cursor:grabbing}
+.map-legend{display:flex;align-items:center;gap:8px 16px;padding:14px 18px;border-top:1px solid #ffffff1a;color:#91ecdb;font-size:12px;flex-wrap:wrap}
+.map-legend span+span{color:#b2c8e8}.map-legend small{margin-left:auto;color:#c0d1dc}
+#network text{text-anchor:middle;pointer-events:none;fill:#f1fbff;font-weight:600;font-size:14px}
+#network [role=button]{cursor:pointer;outline:none}.vertex,.arc{transition:opacity .22s}
+.vertex{--stroke:#8fc9ff;--fill:#204966}.vertex.money{--stroke:#59d9c5;--fill:#104644}.vertex.ref{--stroke:#c2b2ff;--fill:#363d64}
+.vertex rect{stroke:var(--stroke);stroke-width:1.3px;fill:var(--fill)}.vertex circle{fill:var(--stroke)}
+.arc .wire,.subtype{stroke:#69d9c6;stroke-width:1.7;fill:none}.arc .hit{stroke:transparent;stroke-width:12;fill:none}
+.arc rect{fill:#102c3e;stroke:#487877}.arc.subtype{stroke:#97b9dc;stroke-dasharray:5 4}
+#network .arc text{font:12px ui-monospace,monospace;fill:#a3f3e5}
+#network .dim{opacity:.72}#network [role=button]:is(:focus-visible,:hover,.active){opacity:1}
+#network [role=button]:is(:focus-visible,:hover,.active) rect{stroke:#8ffae7;stroke-width:2.3;filter:drop-shadow(0 0 7px #66ffe24d)}
+#network .active rect{fill:#037566}#network .active text{fill:white}
+#network .active .wire{stroke:#98ffdf;stroke-width:2.4;stroke-dasharray:9 4;animation:flow 1.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-26}}
+@media(prefers-reduced-motion:reduce){#network .active .wire{animation:none;stroke-dasharray:none}.vertex,.arc{transition:none}}
+#node-source{margin-top:20px}
+@media(max-width:1190px){.graph-grid{grid-template-columns:minmax(0,1fr) 320px}.map-legend small{margin:0}.title{flex-wrap:wrap;gap:12px}}
+@media(max-width:1110px){.graph-grid{grid-template-columns:100%}}
+@media(max-width:760px){.switch button{padding:7px 8px}nav{gap:9px}.brand{margin-right:0}.comparison{gap:8px}.comparison>div{padding:12px}.comparison .value{font-size:25px}.comparison h3,.comparison strong{font-size:13px}.review{padding:12px}.filters{flex-wrap:wrap}.map-head{padding:12px}.head.between{flex-direction:column}}
+@media(max-width:580px){nav{gap:0 5px;flex-wrap:wrap}.brand{width:100%}nav button{font-size:12px;padding-inline:1px}.switch{width:100%}.switch button{flex:1}.title .switch button{padding:7px 4px}.title .switch button:last-child{flex:1.7}.row{font-size:12px;gap:6px}.row small{min-width:35px}.scenarioResult .row{font-size:13px}.controls label b{max-width:70%}}
+@media print{.company,.review,.comparison,.scenarios{break-inside:avoid}.kpis .label{font-size:9px}.kpis .value{font-size:24px}.kpis small{font-size:10px}.review{font-size:11px}.review details,.review button,.method button,.note button{display:none}.grid{grid-template-columns:1.4fr 1fr;gap:8px}.grid .panel{min-width:0}.grid .row,.grid .row small,.method{font-size:10px}.donut{width:130px;height:130px;margin:12px auto}.tree{height:240px}.companies{font-size:10px}.companies td,.companies th,.companies td:first-child,.companies th:first-child{padding:5px;font-size:9px}.companies .link,.companies small,.companies .chip{font-size:10px}.companies .chip{padding:1px 3px}.scenarios{grid-template-columns:1fr}.controls{padding:10px 0}.comparison{grid-template-columns:1fr 1fr}.panel{box-shadow:none}}
+.intro{display:grid;grid-template-columns:1.08fr 1fr;align-items:stretch}
+.brief,.case{padding:clamp(24px,3vw,42px)}
+.brief h1{margin:13px 0 16px;font-size:clamp(28px,3.15vw,42px);line-height:1.09;max-width:22ch;letter-spacing:-1.45px}
+.intro p{font-size:15px;line-height:1.58}.brief p+p{margin-top:12px}.brief button{margin-top:24px}
+.case{background:linear-gradient(125deg,#143b50,#112c40);color:white;display:flex;flex-direction:column;justify-content:center}
+.case .eyebrow{color:#93dfd5}.case h2{font-size:clamp(25px,2.5vw,34px);letter-spacing:-1px;margin:10px 0 2px}.case p{color:#d9e6eb}
+.case .decision{font-size:13px;margin-top:13px;color:#c8dce6}
+.case-bar{display:flex;position:relative;margin:47px 0 14px}
+.case-bar div{color:#102c3e;text-align:center;font-weight:700;line-height:42px}
+.case-bar div:first-child{border-radius:7px 0 0 7px}.case-bar div:nth-child(2){border-radius:0 7px 7px 0}
+.case-bar span{position:absolute;border-left:2px solid white;top:-10px;bottom:-6px}
+.case-bar span b{position:absolute;top:-21px;white-space:nowrap;transform:translateX(-50%);font-size:12px}.case .row+.row{border-color:#ffffff24}
+.walk{margin:26px 0 20px}.walk h2,.guide h2{font-size:19px;margin-bottom:5px}.systems{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px}
+.systems button{padding:17px;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--muted);font-size:13px;font-weight:400;line-height:1.5}
+.systems button:hover{border-color:var(--teal);background:#f7fffd}.systems button .between{width:100%;color:var(--teal);font-size:16px}.systems .eyebrow{font-size:10px;color:var(--teal)}
+.systems strong{color:var(--ink);font-size:15px}.guide{display:grid;grid-template-columns:1fr 1fr;gap:26px;padding:24px}.guide p{line-height:1.6;font-size:14px}.guide button{margin-top:12px}
+.kpis .label{letter-spacing:.65px}.kpis>div:nth-child(2){padding-inline:16px}
+@media(min-width:821px) and (max-width:1140px){.kpis .label{min-height:32px}}
+@media(max-width:1050px){.systems{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.tag{display:none}nav{gap:18px}}
+@media(max-width:820px){.intro,.guide{grid-template-columns:1fr}.systems{grid-template-columns:repeat(2,1fr)}.kpis .label{min-height:28px}.kpis>div:nth-child(2){padding-inline:11px}nav{gap:10px}.brand{width:100%}nav{flex-wrap:wrap;height:auto;padding-top:10px}nav button{height:43px}}
+@media(max-width:580px){nav{gap:3px 8px;justify-content:flex-start}nav button{padding:0;font-size:12px}.systems{grid-template-columns:1fr}.systems button{gap:3px}.intro p{font-size:14px}.brief,.case,.guide{padding:19px}.title .switch{width:100%}.title .cmd:has(.switch){width:100%}.case .row{font-size:12px}.kpis .label{min-height:30px}}
+@media(max-width:440px){nav{justify-content:space-between;gap:4px}nav button{font-size:11px}.ref-word{display:none}}
+@media print{.kpis .label{min-height:27px}}
+.map-head #trace{border-color:#82e6d5;color:#91f7dc}.metric rect{fill:#0c2638;stroke:#557c96}#network text.metric-value{font-size:32px;fill:#8df5e1}.map-head .flex{flex-wrap:wrap}
+#network.fit-all{min-width:0}
+@media(max-width:760px){.map-head h2{font-size:15px}.map-head button{padding:5px 7px}.map-head{gap:8px}.map-legend{padding:10px}}
+@media(prefers-reduced-motion:no-preference){.metric,.vertex.active{animation:appear .45s ease-out}@keyframes appear{from{opacity:.35}to{opacity:1}}}
+.ref-short{display:none}@media(max-width:440px){.ref-short{display:inline}}
+.brief .tour-link{margin-left:14px}.kpis .label{letter-spacing:.5px}
+@media(min-width:1141px){.kpis{grid-template-columns:1.03fr 1.12fr 1fr 1.25fr}}
+@media(max-width:420px){.brief .tour-link{margin:16px 8px 0 0;display:block}}
+@media(max-width:570px){.graph-grid .btn{padding:8px;font-size:12px}}
+
+#semantic .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
+#semantic .question-grid{grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr)}
+#semantic .question-list{display:grid;gap:6px;margin-top:14px}
+#semantic .question{display:flex;align-items:center;gap:12px;background:#f7fafb;padding:12px;border-radius:8px;text-align:left;border:1px solid transparent;font-size:14px}
+#semantic .question:hover{background:#f0f7f7}
+#semantic .question[aria-pressed=true]{background:#e9f7f4;border-color:#76bfb5;color:#00675d}
+#semantic .question small{color:inherit;font-weight:500}
+#semantic .response{background:linear-gradient(125deg,#143b50,#112c40);color:white;padding:25px 32px;display:flex;flex-direction:column;justify-content:center}
+#semantic .response .eyebrow{color:#95e5d9}
+#answer h2{font-size:clamp(26px,2.5vw,36px);letter-spacing:-1px;margin:10px 0 3px}
+#semantic p{line-height:1.6;font-size:14px}
+#answer p{color:#e2ecf1;font-size:15px;max-width:65ch}
+.equation{font-size:19px;font-weight:580;padding-top:15px;margin-top:16px;border-top:1px solid #ffffff35;color:#91f2df}
+#response label{margin:16px 0 3px;font-size:13px}#response output{font-weight:700}
+#assumption{width:100%;margin:4px 0;accent-color:#68d2bd;cursor:pointer}
+#semantic .reasoning h2,#definition h2{margin:6px 0 10px;font-size:20px}
+#semantic .reasoning .eyebrow,.agent-demo .eyebrow{color:var(--teal)}
+#semantic .path{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0;flex-wrap:wrap;background:#f3f7fa;padding:14px 10px;border-radius:9px}
+#semantic .path span{font-weight:600;color:#204b67;text-align:center;font-size:13px}
+#semantic .path i{color:#6b94ae;font-style:normal}
+.predicates{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.predicates .code{background:#e9f7f4;padding:6px 9px;border-radius:6px}
+#semantic .measure,#semantic .formula{width:100%;font-size:14px;text-align:left;padding:10px 0}
+#semantic .measure span{color:#006d62}
+#semantic .measure:hover span,#semantic .link:hover{text-decoration:underline}
+#semantic .formula{background:#eaf6f5;color:#00675d;border-radius:7px;padding:12px;margin-top:7px;flex-wrap:wrap}
+#semantic .next-step{padding:18px 24px;flex-wrap:wrap}
+#definition .rule,.agent-demo .rule{margin:14px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+#definition h3{margin:20px 0 6px}
+#definition .chip{white-space:normal}#definition .row{overflow-wrap:anywhere}
+.agent-demo .pair{margin-top:20px}.agent-demo .pair>div{min-width:0}
+.agent-demo h3{font-size:16px;margin-top:7px}.agent-demo .link{margin-top:12px;overflow-wrap:anywhere}.agent-demo .note{margin:0}
+@media(min-width:821px) and (max-width:1240px){nav{gap:16px}.tag{display:none}}
+@media(max-width:820px){#semantic .pair{grid-template-columns:minmax(0,1fr)}#semantic .response{padding:20px}#semantic .question{padding:10px}#semantic .question-list{gap:4px}}
+@media(max-width:640px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px}nav .brand{grid-column:1/-1}nav button{font-size:13px;height:36px}.ref-word{display:none}.ref-short{display:inline}#semantic .path{gap:5px}#semantic .path span{font-size:12px}#semantic .formula b{margin-left:0}.semantic-switch button{flex:1!important}}
+@media(max-width:360px){nav button{font-size:11px}}
+.ask-panel{padding:22px 26px;background:#12364a;color:white;margin-bottom:18px}.ask-panel label{font-size:18px;font-weight:600}.ask-panel small{color:#91dfcf}.ask-panel p{color:#cbdae3}
+.entry{display:flex;gap:12px;margin:12px 0;align-items:stretch}.entry textarea{font:inherit;border-radius:8px;border:0;resize:vertical;padding:12px;flex:1;min-width:0;color:var(--ink)}.entry .btn{background:#6de0cb;color:#113b49;border:none;padding:0 23px;justify-content:center}.entry .btn:hover{background:#8feedd}
+#agent-status:not(:empty){padding:15px;background:#fff8ee;margin-bottom:18px;border-radius:10px}
+.agent-steps,.suggestions,.agent-grid{display:grid;gap:18px;margin-bottom:18px}.agent-steps{grid-template-columns:repeat(3,1fr)}.agent-steps b{color:#00675d}.agent-steps p,.agent-audit p,.live-answer p{margin-top:6px;line-height:1.6;font-size:14px}
+.suggestions{margin:14px 0 0;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:10px}.suggestions button{padding:12px 14px;border-radius:8px;border:1px solid #dae6ec;text-align:left;font-size:13px;background:#f8fbfc}.suggestions button:hover,.agent-ref:hover{background:#ebf8f5}
+.agent-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}.agent-grid h3{margin:16px 0 4px}.agent-grid summary{cursor:pointer;color:#00675d;font-size:13px;margin:9px 0;font-weight:600}
+.agent-grid .rule,dialog pre.rule{overflow-wrap:anywhere;white-space:pre-wrap;margin:14px 0}.agent-grid .note{margin:18px 0}.live-answer h3{margin:5px 0 16px;overflow-wrap:anywhere}.live-answer .value{font-size:26px}.agent-grid .predicates{margin:8px 0}
+.agent-ref,.agent-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0;font-size:13px;flex-wrap:wrap}.agent-ref{width:100%;text-align:left;font-weight:400}.agent-ref b,.agent-row strong{margin-left:auto}.agent-row span{color:var(--muted)}.agent-audit .link{margin:6px 0}
+.history{margin-bottom:14px}.history select{max-width:80%}
+@media(min-width:821px) and (max-width:1320px){nav{gap:13px}.tag{display:none}}
+@media(max-width:960px){.agent-grid,.agent-steps{grid-template-columns:1fr}.brand{margin-right:0}nav button{font-size:13px}}
+@media(max-width:820px){nav{gap:5px 12px;justify-content:space-between}nav .brand{margin-right:0}.ref-word{display:none}.ref-short{display:inline}}
+@media(max-width:680px){nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 4px}nav .brand{grid-column:1/-1}nav button{height:38px;font-size:12px}.ask-panel{padding:16px}.entry{flex-direction:column}.entry .btn{padding:10px}.ask-panel .between{flex-wrap:wrap;gap:4px}.live-answer .value{font-size:22px}.examples .between{flex-wrap:wrap}}
+.agent-text{font-size:15px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0}
+.trace-round{margin:18px 0 10px;font-size:12px;color:var(--muted);font-weight:600}
+.tool-card{border:1px solid var(--line);border-radius:10px;padding:14px;background:#f8fbfc;overflow-wrap:anywhere}
+.tool-card .code{font-size:14px;color:#00675d}.tool-card .rule{margin:10px 0;background:#eaf0f4;max-height:330px;overflow:auto}
+.trace-end{font-size:13px;font-weight:600;color:var(--teal);margin:12px 0}
+.answer-evidence{border-top:1px solid var(--line);margin:16px 0;padding-top:4px}
+.answer-evidence p{font-size:13px;margin-top:3px}
+.agent-grid details pre,.agent-grid .rule{overflow-wrap:anywhere;white-space:pre-wrap}
+.agent-grid .live-refs pre{max-height:220px;overflow:auto}
+.answer-evidence .note{margin:14px 0}.agent-grid .live-answer .danger{color:var(--danger)}
+@media(max-width:960px){.agent-grid{grid-template-columns:minmax(0,1fr)}.agent-grid:has(.trace-list):not(:has(.agent-text)) .agent-audit{order:-1}}
+</style></head>
+<body><header><nav class="wrap" aria-label="Credit workspace">
+<div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#6ce1ca" d="M2 24 14 3v12l-6 9zm16-21 12 21H18z"/><path fill="#fff" d="M1 27h30v2H1z"/></svg>Harbor <span>Credit</span></div>
+<button data-tab="overview">Overview</button><button data-tab="exposure">Exposure</button><button data-tab="scenario">Scenarios</button><button data-tab="evidence" aria-label="Source references">Source<span class="ref-word"> references</span><span class="ref-short">s</span></button><button data-tab="ontology">Ontology</button><button data-tab="semantic">Semantic Layer</button><button data-tab="agent">AI Agent</button><div class="tag">Synthetic bank · Demo</div></nav></header>
+<main class="wrap" id="app"></main>
+<footer class="wrap"><span>Harbor Credit &nbsp; / &nbsp; Synthetic data &nbsp; · &nbsp; 31 Dec 2025 &nbsp; · &nbsp; USD</span><button class="link" onclick="go('ontology')">How the ontology works ↗</button></footer>
+<dialog id="detail"><div id="inside"></div></dialog>
+<script type="application/json" id="snapshot">{"ontology":{"classes":{"Collateral":null,"CreditFacility":"FinancialInstrument","DerivativePosition":"FinancialInstrument","FinancialInstrument":null,"GroupParent":"LegalEntity","Guarantee":"FinancialInstrument","LegalEntity":null,"RiskLimit":null,"SourceRecord":null},"relationships":[{"name":"controls","domain":"LegalEntity","range":"LegalEntity","parent":null,"transitive":true},{"name":"controlsDirectly","domain":"LegalEntity","range":"LegalEntity","parent":"controls","transitive":false},{"name":"hasInstrument","domain":"LegalEntity","range":"FinancialInstrument","parent":null,"transitive":false},{"name":"hasRiskLimit","domain":"LegalEntity","range":"RiskLimit","parent":null,"transitive":false},{"name":"hasSourceRecord","domain":null,"range":"SourceRecord","parent":null,"transitive":false},{"name":"ownsMinorityInterestIn","domain":"LegalEntity","range":"LegalEntity","parent":null,"transitive":false},{"name":"securedBy","domain":"CreditFacility","range":"Collateral","parent":null,"transitive":false}],"fields":[{"name":"amountUSD","domain":null,"range":"integer","parent":null,"transitive":false},{"name":"commitmentUSD","domain":"CreditFacility","range":"integer","parent":null,"transitive":false},{"name":"drawnUSD","domain":"CreditFacility","range":"integer","parent":null,"transitive":false},{"name":"sourceId","domain":null,"range":"string","parent":null,"transitive":false},{"name":"sourceSystem","domain":null,"range":"string","parent":null,"transitive":false}],"files":{"finance.ttl":"@prefix esi: \u003chttps://example.org/esi/finance#> .\n@prefix owl: \u003chttp://www.w3.org/2002/07/owl#> .\n@prefix rdfs: \u003chttp://www.w3.org/2000/01/rdf-schema#> .\n@prefix xsd: \u003chttp://www.w3.org/2001/XMLSchema#> .\n\u003chttps://example.org/esi/finance> a owl:Ontology ; rdfs:comment \"Local educational ontology with a separate FIBO alignment module.\" .\nesi:LegalEntity a owl:Class .\nesi:GroupParent a owl:Class ; rdfs:subClassOf esi:LegalEntity .\nesi:FinancialInstrument a owl:Class .\nesi:CreditFacility a owl:Class ; rdfs:subClassOf esi:FinancialInstrument .\nesi:DerivativePosition a owl:Class ; rdfs:subClassOf esi:FinancialInstrument .\nesi:Guarantee a owl:Class ; rdfs:subClassOf esi:FinancialInstrument .\nesi:Collateral a owl:Class .\nesi:RiskLimit a owl:Class .\nesi:SourceRecord a owl:Class .\nesi:controlsDirectly a owl:ObjectProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:LegalEntity ; rdfs:subPropertyOf esi:controls .\nesi:controls a owl:ObjectProperty, owl:TransitiveProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:LegalEntity .\nesi:ownsMinorityInterestIn a owl:ObjectProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:LegalEntity .\nesi:hasInstrument a owl:ObjectProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:FinancialInstrument .\nesi:securedBy a owl:ObjectProperty ; rdfs:domain esi:CreditFacility ; rdfs:range esi:Collateral .\nesi:hasRiskLimit a owl:ObjectProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:RiskLimit .\nesi:hasSourceRecord a owl:ObjectProperty ; rdfs:range esi:SourceRecord .\nesi:amountUSD a owl:DatatypeProperty ; rdfs:range xsd:integer .\nesi:sourceSystem a owl:DatatypeProperty ; rdfs:range xsd:string .\nesi:sourceId a owl:DatatypeProperty ; rdfs:range xsd:string .\nesi:drawnUSD a owl:DatatypeProperty ; rdfs:domain esi:CreditFacility ; rdfs:range xsd:integer .\nesi:commitmentUSD a owl:DatatypeProperty ; rdfs:domain esi:CreditFacility ; rdfs:range xsd:integer .\n","fibo.ttl":"@prefix esi: \u003chttps://example.org/esi/finance#> .\n@prefix rdfs: \u003chttp://www.w3.org/2000/01/rdf-schema#> .\n@prefix owl: \u003chttp://www.w3.org/2002/07/owl#> .\n@prefix dct: \u003chttp://purl.org/dc/terms/> .\n@prefix le: \u003chttps://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LegalPersons/> .\n@prefix debt: \u003chttps://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/> .\n@prefix ps: \u003chttps://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/> .\n\n\u003chttps://example.org/esi/fibo-alignment> a owl:Ontology ;\n    dct:source \u003chttps://github.com/edmcouncil/fibo/tree/2d73435a4419b66b7c9f44cb9763e35fe8ac7890> ;\n    owl:versionInfo \"master_2026Q3\" .\n\n# These subclass assertions apply only to this synthetic commercial bank.\nesi:LegalEntity rdfs:subClassOf le:BusinessEntity .\nesi:CreditFacility rdfs:subClassOf debt:CreditFacility .\nesi:Collateral rdfs:subClassOf debt:Collateral .\nesi:DerivativePosition rdfs:subClassOf ps:Position .\n","shapes.ttl":"@prefix esi: \u003chttps://example.org/esi/finance#> .\n@prefix sh: \u003chttp://www.w3.org/ns/shacl#> .\n@prefix xsd: \u003chttp://www.w3.org/2001/XMLSchema#> .\n\nesi:FacilityShape a sh:NodeShape ;\n  sh:targetClass esi:CreditFacility ;\n  sh:property [ sh:path esi:securedBy ; sh:class esi:Collateral ; sh:minCount 1 ; sh:maxCount 1 ] ;\n  sh:property [ sh:path esi:commitmentUSD ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:minCount 1 ; sh:maxCount 1 ] ;\n  sh:property [ sh:path esi:drawnUSD ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:minCount 1 ; sh:maxCount 1 ; sh:lessThanOrEquals esi:commitmentUSD ] .\n\nesi:AmountShape a sh:NodeShape ;\n  sh:targetClass esi:Collateral, esi:RiskLimit, esi:DerivativePosition, esi:Guarantee ;\n  sh:property [ sh:path esi:amountUSD ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:minCount 1 ; sh:maxCount 1 ] .\n\nesi:ProvenanceShape a sh:NodeShape ;\n  sh:targetClass esi:FinancialInstrument, esi:LegalEntity, esi:RiskLimit, esi:Collateral ;\n  sh:property [ sh:path esi:hasSourceRecord ; sh:class esi:SourceRecord ; sh:minCount 1 ] .\n\nesi:SourceShape a sh:NodeShape ;\n  sh:targetClass esi:SourceRecord ;\n  sh:property [ sh:path esi:sourceSystem ; sh:in ( \"kyc\" \"core\" \"lending\" \"trading\" \"risk\" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;\n  sh:property [ sh:path esi:sourceId ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] .\n\nesi:GroupParentShape a sh:NodeShape ;\n  sh:targetClass esi:GroupParent ;\n  sh:property [ sh:path esi:hasRiskLimit ; sh:class esi:RiskLimit ; sh:minCount 1 ; sh:maxCount 1 ] .\n"}},"firms":[{"name":"Meridian Global Holdings","id":"K41C2E6C503760455","tier":"Parent","parent":null,"values":[85000000,30000000,14000000,8000000],"assets":["PE7B79E266C0CBD46"],"rating":{"review_id":"V809A871616C5F64A","subject_id":"R28FB8A59FEFB5C0E","effective":"2025-09-21","grade":"BB","outlook":"positive","stale":false}},{"name":"Meridian Logistics","id":"K435B22F1720297D0","tier":"Direct","parent":"Meridian Global Holdings","values":[40000000,15000000,8000000,10000000],"assets":["PE7B79E266C0CBD46"],"rating":{"review_id":"V7EC41DFA75A49865","subject_id":"R5919C93FA7242765","effective":"2025-10-28","grade":"CCC","outlook":"positive","stale":false}},{"name":"Meridian Treasury","id":"K5D579C0D614EDD36","tier":"Direct","parent":"Meridian Global Holdings","values":[15000000,10000000,6000000,4000000],"assets":["P9174DB9E5C801617"],"rating":{"review_id":"V9D4B121349DAB0F3","subject_id":"R3DBF6B1B8021C52C","effective":"2025-10-02","grade":"BB","outlook":"stable","stale":false}},{"name":"Meridian Components","id":"K78C6D6D04D0AF19F","tier":"Indirect","parent":"Meridian Logistics","values":[24200000,12600000,8400000,4800000],"assets":["P9174DB9E5C801617"],"rating":{"review_id":"V2EBDEE09D7A37A2D","subject_id":"R622BC0286B5DB809","effective":"2024-06-19","grade":"A","outlook":"negative","stale":true}},{"name":"Meridian Ventures","id":"K808570EEC1A9DFF3","tier":"Minority","parent":null,"values":[0,0,0,0],"assets":[],"rating":null},{"name":"Meridian Freight Services","id":"K83DE5D9C9FDBCFA5","tier":"Indirect","parent":"Meridian Logistics","values":[20000000,5000000,2000000,0],"assets":["PE7B79E266C0CBD46"],"rating":{"review_id":"V0A965B9FF26D1DBF","subject_id":"RADA7D6F64B1B4853","effective":"2024-09-03","grade":"BBB","outlook":"positive","stale":true}}],"records":[{"company":"Meridian Components","system":"core","type":"Account","source_id":"A27429C69D7F69156","value_usd":24200000,"as_of":"2025-12-31","original_amount":"19360000.00","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"FCDA2141F45AAF79F","servicing_ref":"LN5F87F5A8387ABF9B","amount_basis":"Closing balance"},{"company":"Meridian Components","system":"core","type":"Entity","source_id":"CE744F5F1B53CB663","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Components","system":"kyc","type":"Entity","source_id":"K78C6D6D04D0AF19F","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Components","system":"kyc","type":"Ownership","source_id":"E15558860C7A37AF4","value_usd":null,"as_of":"2025-12-31","holder":"Meridian Logistics","investee":"Meridian Components","relationship":"Direct control","stake_pct":51.0,"valid_from":"2020-01-01","valid_until":""},{"company":"Meridian Components","system":"lending","type":"Collateral","source_id":"P9174DB9E5C801617","value_usd":50000000,"as_of":"2025-12-31","original_amount":"45454545.45","currency":"EUR","usd_per_unit":1.1,"fx_date":"2025-12-31","collateral_id":"P9174DB9E5C801617","secured_facilities":"FC9D7D96F0A0E83CD | FCDA2141F45AAF79F | FEA5D786593A62BF1","shared":true,"product":"inventory","valuation_date":"2024-08-23","amount_basis":"Appraisal per asset ID"},{"company":"Meridian Components","system":"lending","type":"Entity","source_id":"B6FA8545277F3FA23","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Components","system":"lending","type":"Facility","source_id":"FCDA2141F45AAF79F","value_usd":36800000,"as_of":"2025-12-31","original_amount":"29440000.00","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"FCDA2141F45AAF79F","servicing_ref":"LN5F87F5A8387ABF9B","collateral_id":"P9174DB9E5C801617","product":"revolver","maturity":"2031-06-30","amount_basis":"Total commitment"},{"company":"Meridian Components","system":"lending","type":"Guarantee","source_id":"GE6E6A0643E082E33","value_usd":4800000,"as_of":"2025-12-31","original_amount":"4363636.36","currency":"EUR","usd_per_unit":1.1,"fx_date":"2025-12-31","product":"payment","expiry":"2030-09-30","obligor_id":"B6FA8545277F3FA23","amount_basis":"Face value","assumption":"Separate bank-issued obligation assumed"},{"company":"Meridian Components","system":"risk","type":"Entity","source_id":"R622BC0286B5DB809","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Components","system":"risk","type":"Rating review","source_id":"V2EBDEE09D7A37A2D","value_usd":null,"as_of":"2025-12-31","grade":"A","effective":"2024-06-19","outlook":"negative","stale":true},{"company":"Meridian Components","system":"trading","type":"Derivative","source_id":"T61A85E4A714B8FD9","value_usd":889372,"as_of":"2025-12-31","original_amount":"889372.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"commodity swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Components","system":"trading","type":"Derivative","source_id":"T9706E6966549DE07","value_usd":1752558,"as_of":"2025-12-31","original_amount":"1523963.48","currency":"CHF","usd_per_unit":1.15,"fx_date":"2025-12-31","product":"equity option","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Components","system":"trading","type":"Derivative","source_id":"TB6BE80E7A2778C71","value_usd":1266776,"as_of":"2025-12-31","original_amount":"1151614.55","currency":"EUR","usd_per_unit":1.1,"fx_date":"2025-12-31","product":"commodity swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Components","system":"trading","type":"Derivative","source_id":"TB88A83C7F564EE0B","value_usd":3638939,"as_of":"2025-12-31","original_amount":"28429210.94","currency":"HKD","usd_per_unit":0.128,"fx_date":"2025-12-31","product":"interest rate swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Components","system":"trading","type":"Derivative","source_id":"TDA584467C645FD22","value_usd":852355,"as_of":"2025-12-31","original_amount":"774868.18","currency":"EUR","usd_per_unit":1.1,"fx_date":"2025-12-31","product":"interest rate swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Components","system":"trading","type":"Entity","source_id":"D783E394AD445D59D","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Freight Services","system":"core","type":"Account","source_id":"A1DF084997B59C3E1","value_usd":20000000,"as_of":"2025-12-31","original_amount":"16000000.00","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"F9DC7EB78B78E58AE","servicing_ref":"LN250A99135A6FB64E","amount_basis":"Closing balance"},{"company":"Meridian Freight Services","system":"core","type":"Entity","source_id":"C6E4A0BD1FE2D747B","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Freight Services","system":"kyc","type":"Entity","source_id":"K83DE5D9C9FDBCFA5","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Freight Services","system":"kyc","type":"Ownership","source_id":"E3303DD8BA6A55ED6","value_usd":null,"as_of":"2025-12-31","holder":"Meridian Logistics","investee":"Meridian Freight Services","relationship":"Direct control","stake_pct":67.0,"valid_from":"2020-01-01","valid_until":""},{"company":"Meridian Freight Services","system":"lending","type":"Collateral","source_id":"PE7B79E266C0CBD46","value_usd":50000000,"as_of":"2025-12-31","original_amount":"76923076.92","currency":"AUD","usd_per_unit":0.65,"fx_date":"2025-12-31","collateral_id":"PE7B79E266C0CBD46","secured_facilities":"F32DD8645E4243714 | F9A347B5BB373E7A6 | F9DC7EB78B78E58AE | FD311D31286A6FC06 | FE32F19B364EA6861","shared":true,"product":"inventory","valuation_date":"2024-06-15","amount_basis":"Appraisal per asset ID"},{"company":"Meridian Freight Services","system":"lending","type":"Entity","source_id":"B8D7498E12E7884E0","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Freight Services","system":"lending","type":"Facility","source_id":"F9DC7EB78B78E58AE","value_usd":25000000,"as_of":"2025-12-31","original_amount":"20000000.00","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"F9DC7EB78B78E58AE","servicing_ref":"LN250A99135A6FB64E","collateral_id":"PE7B79E266C0CBD46","product":"trade_finance","maturity":"2030-06-30","amount_basis":"Total commitment"},{"company":"Meridian Freight Services","system":"risk","type":"Entity","source_id":"RADA7D6F64B1B4853","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Freight Services","system":"risk","type":"Rating review","source_id":"V0A965B9FF26D1DBF","value_usd":null,"as_of":"2025-12-31","grade":"BBB","effective":"2024-09-03","outlook":"positive","stale":true},{"company":"Meridian Freight Services","system":"trading","type":"Derivative","source_id":"T347063FA17E58E94","value_usd":74689,"as_of":"2025-12-31","original_amount":"59751.20","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"FX forward","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Freight Services","system":"trading","type":"Derivative","source_id":"T45EB9A9BAFC98B07","value_usd":279825,"as_of":"2025-12-31","original_amount":"223860.00","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"interest rate swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Freight Services","system":"trading","type":"Derivative","source_id":"T4B75332EEFC232C7","value_usd":871213,"as_of":"2025-12-31","original_amount":"696970.40","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"commodity swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Freight Services","system":"trading","type":"Derivative","source_id":"T4DB463C4CD66FEBF","value_usd":123686,"as_of":"2025-12-31","original_amount":"98948.80","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"FX forward","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Freight Services","system":"trading","type":"Derivative","source_id":"T54BA41C2C8BED76B","value_usd":7107,"as_of":"2025-12-31","original_amount":"5685.60","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"commodity swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Freight Services","system":"trading","type":"Derivative","source_id":"T817C11A98EB635B4","value_usd":66668,"as_of":"2025-12-31","original_amount":"53334.40","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"FX forward","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Freight Services","system":"trading","type":"Derivative","source_id":"T889B9213E7AF0C6F","value_usd":253736,"as_of":"2025-12-31","original_amount":"325302.56","currency":"SGD","usd_per_unit":0.78,"fx_date":"2025-12-31","product":"commodity swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Freight Services","system":"trading","type":"Derivative","source_id":"T9B98B170B3463A12","value_usd":152636,"as_of":"2025-12-31","original_amount":"122108.80","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"commodity swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Freight Services","system":"trading","type":"Derivative","source_id":"TC2455EA1030E318B","value_usd":170440,"as_of":"2025-12-31","original_amount":"136352.00","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"commodity swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Freight Services","system":"trading","type":"Entity","source_id":"D5B375465810A7B86","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Global Holdings","system":"core","type":"Account","source_id":"A3A6EA627D9DBFF19","value_usd":29514963,"as_of":"2025-12-31","original_amount":"37839695.77","currency":"SGD","usd_per_unit":0.78,"fx_date":"2025-12-31","facility_id":"F32DD8645E4243714","servicing_ref":"LN77D30BFAB9BDF504","amount_basis":"Closing balance"},{"company":"Meridian Global Holdings","system":"core","type":"Account","source_id":"A5BFB178E1F4B7A80","value_usd":21009590,"as_of":"2025-12-31","original_amount":"16807672.35","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"F9A347B5BB373E7A6","servicing_ref":"LN8B75B0144B383A4E","amount_basis":"Closing balance"},{"company":"Meridian Global Holdings","system":"core","type":"Account","source_id":"AA2233A6876D72CBC","value_usd":6606591,"as_of":"2025-12-31","original_amount":"5285272.80","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"FD311D31286A6FC06","servicing_ref":"LN2FA77C9CC14CED99","amount_basis":"Closing balance"},{"company":"Meridian Global Holdings","system":"core","type":"Account","source_id":"ACB396E4606B77C2D","value_usd":20653965,"as_of":"2025-12-31","original_amount":"16523171.57","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"F9A347B5BB373E7A6","servicing_ref":"LN8B75B0144B383A4E","amount_basis":"Closing balance"},{"company":"Meridian Global Holdings","system":"core","type":"Account","source_id":"AE31C891CD5A63AE6","value_usd":6410938,"as_of":"2025-12-31","original_amount":"5128750.48","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"F9A347B5BB373E7A6","servicing_ref":"LN8B75B0144B383A4E","amount_basis":"Closing balance"},{"company":"Meridian Global Holdings","system":"core","type":"Account","source_id":"AE869E2366821EA6B","value_usd":803953,"as_of":"2025-12-31","original_amount":"1030709.36","currency":"SGD","usd_per_unit":0.78,"fx_date":"2025-12-31","facility_id":"F32DD8645E4243714","servicing_ref":"LN77D30BFAB9BDF504","amount_basis":"Closing balance"},{"company":"Meridian Global Holdings","system":"core","type":"Entity","source_id":"C0D9FA4A22DAB5378","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Global Holdings","system":"core","type":"Entity","source_id":"CB5D777BF329FD5AC","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Global Holdings","system":"kyc","type":"Entity","source_id":"K41C2E6C503760455","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Global Holdings","system":"lending","type":"Collateral","source_id":"PE7B79E266C0CBD46","value_usd":50000000,"as_of":"2025-12-31","original_amount":"76923076.92","currency":"AUD","usd_per_unit":0.65,"fx_date":"2025-12-31","collateral_id":"PE7B79E266C0CBD46","secured_facilities":"F32DD8645E4243714 | F9A347B5BB373E7A6 | F9DC7EB78B78E58AE | FD311D31286A6FC06 | FE32F19B364EA6861","shared":true,"product":"inventory","valuation_date":"2024-06-15","amount_basis":"Appraisal per asset ID"},{"company":"Meridian Global Holdings","system":"lending","type":"Entity","source_id":"BDF155C6F72FE3A09","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Global Holdings","system":"lending","type":"Facility","source_id":"F32DD8645E4243714","value_usd":35106619,"as_of":"2025-12-31","original_amount":"45008485.90","currency":"SGD","usd_per_unit":0.78,"fx_date":"2025-12-31","facility_id":"F32DD8645E4243714","servicing_ref":"LN77D30BFAB9BDF504","collateral_id":"PE7B79E266C0CBD46","product":"trade_finance","maturity":"2029-06-30","amount_basis":"Total commitment"},{"company":"Meridian Global Holdings","system":"lending","type":"Facility","source_id":"F9A347B5BB373E7A6","value_usd":70394925,"as_of":"2025-12-31","original_amount":"56315940.00","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"F9A347B5BB373E7A6","servicing_ref":"LN8B75B0144B383A4E","collateral_id":"PE7B79E266C0CBD46","product":"revolver","maturity":"2027-06-30","amount_basis":"Total commitment"},{"company":"Meridian Global Holdings","system":"lending","type":"Facility","source_id":"FD311D31286A6FC06","value_usd":9498456,"as_of":"2025-12-31","original_amount":"7598764.80","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","facility_id":"FD311D31286A6FC06","servicing_ref":"LN2FA77C9CC14CED99","collateral_id":"PE7B79E266C0CBD46","product":"trade_finance","maturity":"2027-06-30","amount_basis":"Total commitment"},{"company":"Meridian Global Holdings","system":"lending","type":"Guarantee","source_id":"GBAAD6A3FF085B002","value_usd":5277714,"as_of":"2025-12-31","original_amount":"6766300.00","currency":"SGD","usd_per_unit":0.78,"fx_date":"2025-12-31","product":"standby","expiry":"2026-09-30","obligor_id":"BDF155C6F72FE3A09","amount_basis":"Face value","assumption":"Separate bank-issued obligation assumed"},{"company":"Meridian Global Holdings","system":"lending","type":"Guarantee","source_id":"GFCD21F7B5D963B24","value_usd":2722286,"as_of":"2025-12-31","original_amount":"2177828.80","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"performance","expiry":"2026-09-30","obligor_id":"BDF155C6F72FE3A09","amount_basis":"Face value","assumption":"Separate bank-issued obligation assumed"},{"company":"Meridian Global Holdings","system":"risk","type":"Entity","source_id":"R28FB8A59FEFB5C0E","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Global Holdings","system":"risk","type":"Rating review","source_id":"V809A871616C5F64A","value_usd":null,"as_of":"2025-12-31","grade":"BB","effective":"2025-09-21","outlook":"positive","stale":false},{"company":"Meridian Global Holdings","system":"risk","type":"Group limit","source_id":"L5DCCFD070625628D","value_usd":250000000,"as_of":"2025-12-31","original_amount":"250000000","currency":"USD","valid_from":"2025-07-01","valid_until":"2026-06-30","amount_basis":"Approved internal group limit"},{"company":"Meridian Global Holdings","system":"trading","type":"Derivative","source_id":"T6934C17C2A68FA79","value_usd":7127762,"as_of":"2025-12-31","original_amount":"5702209.60","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"interest rate swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Global Holdings","system":"trading","type":"Derivative","source_id":"T78256E4D4C427B4E","value_usd":307599,"as_of":"2025-12-31","original_amount":"246079.20","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"interest rate swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Global Holdings","system":"trading","type":"Derivative","source_id":"TCE330707A10149EF","value_usd":2608981,"as_of":"2025-12-31","original_amount":"2608981.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"FX forward","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Global Holdings","system":"trading","type":"Derivative","source_id":"TEFD8309852991BA4","value_usd":3007761,"as_of":"2025-12-31","original_amount":"2406208.80","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"interest rate swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Global Holdings","system":"trading","type":"Derivative","source_id":"TF55D6497AB4AAC25","value_usd":947897,"as_of":"2025-12-31","original_amount":"758317.60","currency":"GBP","usd_per_unit":1.25,"fx_date":"2025-12-31","product":"interest rate swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Global Holdings","system":"trading","type":"Entity","source_id":"D2F4BF50132D50B01","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Logistics","system":"core","type":"Account","source_id":"A890AFA7C45B3BB2D","value_usd":40000000,"as_of":"2025-12-31","original_amount":"40000000.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","facility_id":"FE32F19B364EA6861","servicing_ref":"LND11DBB9D189636F9","amount_basis":"Closing balance"},{"company":"Meridian Logistics","system":"core","type":"Entity","source_id":"C5113BE9C7D6322A9","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Logistics","system":"kyc","type":"Entity","source_id":"K435B22F1720297D0","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Logistics","system":"kyc","type":"Ownership","source_id":"E206A87F371FA753B","value_usd":null,"as_of":"2025-12-31","holder":"Meridian Global Holdings","investee":"Meridian Logistics","relationship":"Direct control","stake_pct":75.0,"valid_from":"2020-01-01","valid_until":""},{"company":"Meridian Logistics","system":"lending","type":"Collateral","source_id":"PE7B79E266C0CBD46","value_usd":50000000,"as_of":"2025-12-31","original_amount":"76923076.92","currency":"AUD","usd_per_unit":0.65,"fx_date":"2025-12-31","collateral_id":"PE7B79E266C0CBD46","secured_facilities":"F32DD8645E4243714 | F9A347B5BB373E7A6 | F9DC7EB78B78E58AE | FD311D31286A6FC06 | FE32F19B364EA6861","shared":true,"product":"inventory","valuation_date":"2024-06-15","amount_basis":"Appraisal per asset ID"},{"company":"Meridian Logistics","system":"lending","type":"Entity","source_id":"BC9A7AF2E7D6F0102","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Logistics","system":"lending","type":"Facility","source_id":"FE32F19B364EA6861","value_usd":55000000,"as_of":"2025-12-31","original_amount":"55000000.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","facility_id":"FE32F19B364EA6861","servicing_ref":"LND11DBB9D189636F9","collateral_id":"PE7B79E266C0CBD46","product":"working_capital","maturity":"2031-06-30","amount_basis":"Total commitment"},{"company":"Meridian Logistics","system":"lending","type":"Guarantee","source_id":"G2BA9D3B6BB1946A3","value_usd":10000000,"as_of":"2025-12-31","original_amount":"10000000.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"payment","expiry":"2028-09-30","obligor_id":"BC9A7AF2E7D6F0102","amount_basis":"Face value","assumption":"Separate bank-issued obligation assumed"},{"company":"Meridian Logistics","system":"risk","type":"Entity","source_id":"R5919C93FA7242765","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Logistics","system":"risk","type":"Entity","source_id":"RA6F031D7B6D93DB9","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Logistics","system":"risk","type":"Rating review","source_id":"V7EC41DFA75A49865","value_usd":null,"as_of":"2025-12-31","grade":"CCC","effective":"2025-10-28","outlook":"positive","stale":false},{"company":"Meridian Logistics","system":"trading","type":"Derivative","source_id":"T15CE9814CEEA5F11","value_usd":1306275,"as_of":"2025-12-31","original_amount":"1306275.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"interest rate swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Logistics","system":"trading","type":"Derivative","source_id":"T23C02CEB4E15A451","value_usd":2153093,"as_of":"2025-12-31","original_amount":"2153093.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"FX forward","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Logistics","system":"trading","type":"Derivative","source_id":"T8320F010CAAD55FE","value_usd":41671,"as_of":"2025-12-31","original_amount":"41671.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"equity option","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Logistics","system":"trading","type":"Derivative","source_id":"T9F0F6442F588EB63","value_usd":429028,"as_of":"2025-12-31","original_amount":"572037.33","currency":"CAD","usd_per_unit":0.75,"fx_date":"2025-12-31","product":"FX forward","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Logistics","system":"trading","type":"Derivative","source_id":"TA38BE0B8669877FB","value_usd":939638,"as_of":"2025-12-31","original_amount":"939638.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"equity option","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Logistics","system":"trading","type":"Derivative","source_id":"TFDBAF23B8B6B34C9","value_usd":3130295,"as_of":"2025-12-31","original_amount":"3130295.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"FX forward","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Logistics","system":"trading","type":"Entity","source_id":"DF21AE8164E42F338","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Treasury","system":"core","type":"Account","source_id":"A07ED888EEF81BA8D","value_usd":2765424,"as_of":"2025-12-31","original_amount":"2765423.83","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","facility_id":"FC9D7D96F0A0E83CD","servicing_ref":"LNB7A5DC9E41667FCD","amount_basis":"Closing balance"},{"company":"Meridian Treasury","system":"core","type":"Account","source_id":"A16F9A2D72AF0ED04","value_usd":8802081,"as_of":"2025-12-31","original_amount":"8001891.82","currency":"EUR","usd_per_unit":1.1,"fx_date":"2025-12-31","facility_id":"FEA5D786593A62BF1","servicing_ref":"LNA728F2DEB2BF75E3","amount_basis":"Closing balance"},{"company":"Meridian Treasury","system":"core","type":"Account","source_id":"A558826802D943EF1","value_usd":3432495,"as_of":"2025-12-31","original_amount":"3432495.17","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","facility_id":"FC9D7D96F0A0E83CD","servicing_ref":"LNB7A5DC9E41667FCD","amount_basis":"Closing balance"},{"company":"Meridian Treasury","system":"core","type":"Entity","source_id":"CADE726FAD40E091C","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Treasury","system":"kyc","type":"Entity","source_id":"K5D579C0D614EDD36","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Treasury","system":"kyc","type":"Ownership","source_id":"E4C15B104D83DD7A8","value_usd":null,"as_of":"2025-12-31","holder":"Meridian Global Holdings","investee":"Meridian Treasury","relationship":"Direct control","stake_pct":67.0,"valid_from":"2020-01-01","valid_until":""},{"company":"Meridian Treasury","system":"lending","type":"Collateral","source_id":"P9174DB9E5C801617","value_usd":50000000,"as_of":"2025-12-31","original_amount":"45454545.45","currency":"EUR","usd_per_unit":1.1,"fx_date":"2025-12-31","collateral_id":"P9174DB9E5C801617","secured_facilities":"FC9D7D96F0A0E83CD | FCDA2141F45AAF79F | FEA5D786593A62BF1","shared":true,"product":"inventory","valuation_date":"2024-08-23","amount_basis":"Appraisal per asset ID"},{"company":"Meridian Treasury","system":"lending","type":"Entity","source_id":"B7D827556EB7AB36D","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Treasury","system":"lending","type":"Facility","source_id":"FC9D7D96F0A0E83CD","value_usd":14739163,"as_of":"2025-12-31","original_amount":"14739163.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","facility_id":"FC9D7D96F0A0E83CD","servicing_ref":"LNB7A5DC9E41667FCD","collateral_id":"P9174DB9E5C801617","product":"working_capital","maturity":"2029-06-30","amount_basis":"Total commitment"},{"company":"Meridian Treasury","system":"lending","type":"Facility","source_id":"FEA5D786593A62BF1","value_usd":10260837,"as_of":"2025-12-31","original_amount":"9328033.64","currency":"EUR","usd_per_unit":1.1,"fx_date":"2025-12-31","facility_id":"FEA5D786593A62BF1","servicing_ref":"LNA728F2DEB2BF75E3","collateral_id":"P9174DB9E5C801617","product":"trade_finance","maturity":"2030-06-30","amount_basis":"Total commitment"},{"company":"Meridian Treasury","system":"lending","type":"Guarantee","source_id":"G8D76EC21C575D96D","value_usd":3839794,"as_of":"2025-12-31","original_amount":"3839794.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"payment","expiry":"2028-09-30","obligor_id":"B7D827556EB7AB36D","amount_basis":"Face value","assumption":"Separate bank-issued obligation assumed"},{"company":"Meridian Treasury","system":"lending","type":"Guarantee","source_id":"G9A6BDFC8B8FE8D9B","value_usd":160206,"as_of":"2025-12-31","original_amount":"160206.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"performance","expiry":"2030-09-30","obligor_id":"B7D827556EB7AB36D","amount_basis":"Face value","assumption":"Separate bank-issued obligation assumed"},{"company":"Meridian Treasury","system":"risk","type":"Entity","source_id":"R3DBF6B1B8021C52C","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Treasury","system":"risk","type":"Rating review","source_id":"V9D4B121349DAB0F3","value_usd":null,"as_of":"2025-12-31","grade":"BB","effective":"2025-10-02","outlook":"stable","stale":false},{"company":"Meridian Treasury","system":"trading","type":"Derivative","source_id":"T0A16D8AB6D4CE098","value_usd":256558,"as_of":"2025-12-31","original_amount":"256558.00","currency":"USD","usd_per_unit":1.0,"fx_date":"2025-12-31","product":"commodity swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Treasury","system":"trading","type":"Derivative","source_id":"T1BE42ADF4E04EA75","value_usd":4032032,"as_of":"2025-12-31","original_amount":"3665483.64","currency":"EUR","usd_per_unit":1.1,"fx_date":"2025-12-31","product":"FX forward","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Treasury","system":"trading","type":"Derivative","source_id":"TD908C91DE1B6C2F3","value_usd":1711410,"as_of":"2025-12-31","original_amount":"1555827.27","currency":"EUR","usd_per_unit":1.1,"fx_date":"2025-12-31","product":"interest rate swap","valuation_date":"2025-12-31","amount_basis":"Reported exposure"},{"company":"Meridian Treasury","system":"trading","type":"Entity","source_id":"D1F7AD0B708C4D85B","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Ventures","system":"kyc","type":"Entity","source_id":"K808570EEC1A9DFF3","value_usd":null,"as_of":"2025-12-31"},{"company":"Meridian Ventures","system":"kyc","type":"Ownership","source_id":"E1E25A96F64B5F63C","value_usd":null,"as_of":"2025-12-31","holder":"Meridian Global Holdings","investee":"Meridian Ventures","relationship":"Minority interest","stake_pct":36.27,"valid_from":"2020-01-01","valid_until":""}],"collateral":{"PE7B79E266C0CBD46":50000000,"P9174DB9E5C801617":50000000},"limit":250000000,"date":"2025-12-31"}</script>
+<script>
+const data=JSON.parse(document.getElementById('snapshot').textContent)
+const $=id=>document.getElementById(id),app=$('app'),modal=$('detail')
+const firms=data.firms, root=firms.find(f=>f.tier==='Parent')
+const labels=['Drawn balances','Undrawn commitments','Reported derivative exposure','Guarantees at face value'],colors=['#143f59','#10958a','#74cbbc','#dea54a']
+const systems={kyc:'Customer & ownership',core:'Core banking',lending:'Lending',trading:'Trading',risk:'Risk management'}
+const db={kyc:'MongoDB',core:'PostgreSQL',lending:'MySQL',trading:'ClickHouse',risk:'PostgreSQL'}
+const fmt=n=>'$'+(n/1e6).toLocaleString('en-US',{maximumFractionDigits:3})+'M'
+const exact=n=>n===null?'—':'$'+n.toLocaleString('en-US')
+const sum=a=>a.reduce((x,y)=>x+y,0)
+const total=f=>sum(f.values)
+const all=firms.filter(f=>f.tier!=='Minority'),direct=all.filter(f=>f.tier!=='Indirect')
+const gross=sum(all.map(total)),partial=sum(direct.map(total)),extra=gross-partial,limit=data.limit
+const collateral=sum(Object.values(data.collateral))
+let full=true,tab='overview',company='',system='',query='',filtered=[]
+const short=f=>f.name.replace('Meridian ','')
+const icons={print:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1',scenario:'M3 7h9m4 0h5M3 17h4m4 0h10M12 5h4v4h-4zM7 15h4v4H7z',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5'}
+function icon(key){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[key]}"/></svg>`}
+function title(heading,description,buttons){return `<div class="title"><div><div class="eyebrow">Group credit limit review</div><h1>${heading}</h1><p>${description}</p></div><div class="cmd">${buttons}</div></div>`}
+function go(t){
+ tab=t
+ const hash=t==='semantic'?semanticRoute():t==='overview'?'':'#'+t+(t==='ontology'&&ontView==='Graph'?'/graph':'')
+ if(location.hash!==hash)history.replaceState(null,'',location.href.split('#')[0]+hash)
+ document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-pressed',b.dataset.tab===t)})
+ if(t==='agent') agentTab()
+ if(t==='ontology') ontology()
+ if(t==='semantic') semanticLayer()
+ if(t==='overview') overview()
+ if(t==='exposure') exposure()
+ if(t==='scenario') scenario()
+ if(t==='evidence') evidence()
+ window.scrollTo(0,0)
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{company=system=query=category='';go(b.dataset.tab)})
+function scope(v){full=v;exposure();$('scope'+Number(v)).focus({preventScroll:true})}
+const dateText=iso=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+const dated=dateText(data.date)
+const stale=all.filter(f=>f.rating.stale)
+const excess=gross-limit
+const minorityEdge=data.records.find(r=>r.relationship==='Minority interest')
+const gradeCheck='More than 365 days old · Check current grade'
+const position=(amount,cap)=>amount>cap?fmt(amount-cap)+' above':amount===cap?'At':fmt(cap-amount)+' below'
+const current=`<b class="${excess>0?'danger':''}">${position(gross,limit)} approved limit</b>`
+function reviewNote(){
+ return `<aside class="review"><div><strong>${excess>0?'Refer the excess to Credit Risk':'Review the current position'}</strong> · ${stale.length} internal grades over 365 days old. <button class="link" onclick="recordsFor('', 'Rating review')">Check grades ↗</button></div>
+ <details><summary>Review steps</summary><p>The relationship manager should confirm the grades${stale.length?' for '+stale.map(short).join(' and '):''} before proposing additional credit. Credit Risk reviews the excess under the bank’s policy. The delegated credit authority decides on exceptions. Record the scope and expiry of any approval. This demo records no referral or decision.</p></details></aside>`
+}
+function method(){
+ pop('Internal measure','How group limit usage works',`<p>Count drawn balances and 100% of undrawn commitments. Undrawn equals the facility commitment less its drawn balance. Add positive derivative exposures as reported and separate guarantee obligations at face value.</p>
+ <h3>Guarantee assumption</h3><p>We assume the bank issued each guarantee on behalf of a group company for a separate obligation. The source identifies the obligor. Verify the issuer, applicant, beneficiary and underlying obligation before relying on this assumption. Guarantees received would require a separate credit protection assessment.</p>
+ <h3>Scope and limits</h3><p>The calculation uses recorded control and matched records. Economic interdependence and other tests for connected counterparties are outside this review. No credit conversion factors, netting or collateral deductions apply. Regulatory exposure at default and expected credit loss require separate calculations.</p>
+ <button class="btn primary" onclick="recordsFor('','Instruments')">Inspect instruments ↗</button>`)
+}
+function overview(){
+ const sources=[
+ ['kyc','Customer & ownership','Which companies does Meridian control?','Ownership'],
+ ['core','Core banking','How much have they borrowed?','Account'],
+ ['lending','Lending','What has the bank committed to lend? Which guarantees and assets are on file?',''],
+ ['trading','Trading','What exposure do derivative contracts add?','Derivative'],
+ ['risk','Risk management','What limit did the bank approve and when were the companies rated?','']
+ ]
+ const legend=[['Parent and direct subsidiaries',partial,'#86b5e1'],['Two indirect subsidiaries',extra,'#61dfc6']]
+ app.innerHTML=`<section class="intro panel">
+ <div class="brief"><div class="eyebrow">Corporate banking &nbsp; / &nbsp; Credit risk</div>
+ <h1>Can Harbor extend more credit to Meridian?</h1>
+ <p>Imagine you’re a credit analyst at Harbor, a fictional bank. Meridian Global Holdings asks for more credit. Before you make a recommendation, you need to know how much credit the bank has already extended to the entire group.</p>
+ <p>Harbor sets one limit for the whole group. This demo shows how an ontology connects records from five banking systems so an analyst or AI agent can find the companies that count and explain the total.</p>
+ <button class="btn primary" onclick="full=true;go('exposure')">Start the credit review &nbsp; →</button> <button class="link tour-link" onclick="ontView='Graph';go('ontology');$('trace').click()">Trace the ${fmt(extra)} ↗</button></div>
+ <div class="case"><div class="eyebrow">Meridian Global Holdings &nbsp; · &nbsp; ${dated}</div>
+ <h2>${fmt(Math.abs(excess))} ${excess>0?'over':'below'} the limit</h2>
+ <p>Harbor’s limit is ${fmt(limit)}. Five companies use ${fmt(gross)} across loans, unused commitments, derivatives and guarantees.</p>
+ <div class="case-bar" role="img" aria-label="${fmt(partial)} plus ${fmt(extra)} equals ${fmt(gross)} against a limit of ${fmt(limit)}">
+ ${legend.map(([,n,c])=>`<div style="width:${100*n/gross}%;background:${c}">${fmt(n)}</div>`).join('')}
+ <span style="left:${100*limit/gross}%"><b>${fmt(limit)} limit</b></span></div>
+ ${legend.map(([name,n,c])=>`<div class="row"><i class="dot" style="background:${c}"></i>${name}<b>${fmt(n)}</b></div>`).join('')}
+ <p class="decision">Two companies controlled through Meridian Logistics add ${fmt(extra)}. The analyst should refer the excess to Credit Risk before recommending more credit.</p></div></section>
+ <section class="walk"><div><h2>What does each banking system contribute?</h2><p>Each system knows part of the story. Select a system to inspect the records behind its answer.</p></div>
+ <div class="systems">${sources.map(([s,name,question,type],i)=>`<button class="panel" data-source="${s}" data-type="${type}"><span class="between"><span class="eyebrow">0${i+1} &nbsp; ${db[s]}</span><span aria-hidden="true">↗</span></span><strong>${name}</strong><span>${question}</span></button>`).join('')}</div></section>
+ <section class="panel guide"><div><h2>What does the ontology do?</h2><p>An ontology defines business terms and how they relate. For example, Meridian controls Logistics, and Logistics controls Components. That means Components counts toward Meridian’s limit. The same rule brings in Freight Services.</p><button class="link" onclick="ontView='Graph';predicate='controls';go('ontology')">Explore the ontology graph ↗</button></div>
+ <div><h2>Where does AI fit?</h2><p>An AI agent can use the graph to find the right companies, call a calculation tool, and cite the records behind the answer. The AI Agent tab uses OpenAI to choose tools. The exposure tool reads all five databases. The other tabs use a saved snapshot.</p><button class="link" onclick="openSemantic(0,'limit')">Follow a question through the semantic layer ↗</button> &nbsp; <button class="link" onclick="go('agent')">Ask the AI agent ↗</button></div></section>`
+ for(const b of app.querySelectorAll('[data-source]'))b.onclick=()=>{
+   recordsFor('',b.dataset.type)
+   $('system').value=b.dataset.source
+   filterRows()
+ }
+}
+
+function exposure(){
+ const list=full?all:direct,amount=full?gross:partial,pct=100*gross/limit
+ const parts=labels.map((_,i)=>sum(list.map(f=>f.values[i])))
+ let degree=0
+ const slices=parts.map((n,i)=>{let start=degree;degree+=360*n/amount;return colors[i]+' '+start+'deg '+(degree-1)+'deg, white '+(degree-1)+'deg '+degree+'deg'}).join(',')
+ const positions={'Global Holdings':[50,15],'Logistics':[28,50],'Treasury':[59,50],'Ventures':[86,50],'Components':[14,85],'Freight Services':[42,85]}
+ const nodes=firms.map((f,i)=>{
+   const [x,y]=positions[short(f)],off=!full&&f.tier==='Indirect',minor=f.tier==='Minority'
+   return `<button class="node ${f.tier} ${off?'off':''}" style="left:${x}%;top:${y}%" onclick="showFirm(${i})"><small>${minor?'Minority':f.tier}</small>${f===root?f.name:short(f)}<p>${minor?'Excluded':off?'Omitted':fmt(total(f))}</p></button>`}).join('')
+ app.innerHTML=title(root.name,'Parent country · United Kingdom &nbsp; / &nbsp; Corporate credit &nbsp; / &nbsp; '+dated,`<button class="btn" onclick="window.print()">${icon('print')}Print report</button><button class="btn primary" onclick="go('scenario')">${icon('scenario')}Run scenario</button>`)+
+ `<section class="panel kpis" aria-label="Current approved position">
+ <div><div class="label">Group limit usage</div><div class="value">${fmt(gross)}</div><small>Parent and ${all.length-1} controlled subsidiaries</small></div>
+ <div><div class="label">Approved internal group limit</div><div class="value">${fmt(limit)}</div><small>As of ${dated}</small></div>
+ <div><div class="label">Internal limit excess</div><div class="value ${excess>0?'danger':''}">${fmt(Math.max(0,excess))}</div><small>${excess>0?'Above the approved limit':'No excess'}</small></div>
+ <div><div class="between"><div class="label">Limit utilization</div><span class="chip ${excess>0?'warn':''}">${pct.toFixed(1)}%</span></div>
+ <div class="meter"><i style="width:${Math.min(100,pct/1.5)}%;background:${excess>0?'linear-gradient(90deg,#12877b '+10000/pct+'%,#dd6658 '+10000/pct+'%)':'#12877b'}"></i><b style="left:66.66%"></b></div><div class="between"><small>0%</small><small style="margin-left:32%">Limit</small><small>150%</small></div></div></section>
+ ${reviewNote()}
+ <div class="grid"><section class="panel">
+ <div class="head between"><div><h2>Group structure</h2><p>Select a company to inspect its exposure.</p></div><div class="switch" role="group" aria-label="Control scope">
+ <button id="scope0" class="${full?'':'on'}" aria-pressed="${!full}" onclick="scope(false)">Parent + direct subsidiaries</button><button id="scope1" class="${full?'on':''}" aria-pressed="${full}" onclick="scope(true)">All controlled entities</button></div></div>
+ <div class="tree"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 15V32.5H28V50 M50 32.5H59V50"/><path class="minor" d="M59 32.5H86V50"/><path class="${full?'':'minor'}" d="M28 50V67.5H14V85 M28 67.5H42V85"/></svg>${nodes}</div>
+ <div class="note ${full?'':'neutral'}" aria-live="polite">${full?'<b>Indirect control adds '+fmt(extra)+'.</b> Logistics controls Components and Freight Services. Both count toward the group limit.':'<b>Partial view · '+fmt(extra)+' excluded.</b> The parent and direct subsidiaries account for '+fmt(partial)+'. The group remains '+position(gross,limit)+' the approved limit.'} <button class="link" onclick="explain()">See why ↗</button></div></section>
+ <section class="panel pad"><h2>Exposure components (USD)</h2><p>${full?'All controlled entities':'Partial view · Parent and direct subsidiaries'}</p><div class="donut" style="background:conic-gradient(${slices})"><div><strong>${fmt(amount)}</strong><small>${full?'Group usage':'Partial total'}</small></div></div>
+ ${parts.map((n,i)=>`<div class="row"><i class="dot" style="background:${colors[i]}"></i><span>${labels[i]}</span><b>${fmt(n)}</b><small>${(100*n/amount).toFixed(1)}%</small></div>`).join('')}
+ <p class="method">Includes all undrawn commitments and assumes separate bank-issued guarantees at face value. <button class="link" onclick="method()">Calculation and assumptions ↗</button></p></section></div>
+ <section class="panel"><div class="between tablehead"><h2>${full?'Company breakdown':'Partial breakdown · '+fmt(extra)+' excluded'}</h2><button class="link" onclick="recordsFor('')">View source references ↗</button></div>
+ <div class="scroll"><table class="companies"><thead><tr><th>Legal entity</th><th>Control</th><th>Internal grade</th><th>Drawn</th><th>Undrawn</th><th>Derivatives</th><th>Guarantees</th><th>Total</th></tr></thead><tbody>
+ ${list.slice().sort((a,b)=>total(b)-total(a)).map(f=>`<tr><td><button class="link" onclick="showFirm(${firms.indexOf(f)})">${f.name}</button></td><td>${f.tier}</td><td>${f.rating.grade} ${f.rating.stale?'<span class="chip warn">Check grade</span>':''}<br><small>${dateText(f.rating.effective)}</small></td>${f.values.map(n=>'<td>'+fmt(n)+'</td>').join('')}<td><b>${fmt(total(f))}</b></td></tr>`).join('')}
+ <tr class="sum"><td>${full?'Group usage':'Partial total'}</td><td>${list.length} entities</td><td></td>${parts.map(n=>'<td>'+fmt(n)+'</td>').join('')}<td>${fmt(amount)}</td></tr></tbody></table></div></section>`
+}
+function pop(kicker,name,body){
+ $('inside').innerHTML=`<div class="between"><span class="eyebrow">${kicker}</span><button class="close" aria-label="Close" onclick="modal.close()">×</button></div><h2>${name}</h2>${body}`
+ if(!modal.open)modal.showModal()
+}
+modal.onclick=e=>{if(e.target===modal)modal.close()}
+function showFirm(i){
+ const f=firms[i],r=f.rating,minor=f.tier==='Minority'
+ const msg={Parent:'The group parent holds the limit record. The limit covers the parent and all controlled subsidiaries.',Direct:'The parent directly controls this company. Both views include its exposure.',Indirect:f.parent+' controls this company. The group parent controls Logistics, so this company counts toward the group limit.',Minority:minorityText}
+ pop(f.tier+' · '+f.id,f.name,`<p>${msg[f.tier]}</p>${minor?'':f.values.map((v,j)=>`<div class="row">${labels[j]}<b>${exact(v)}</b></div>`).join('')+`<div class="row"><strong>Contribution to group usage</strong><b>${exact(total(f))}</b></div>
+ <div class="note ${r.stale?'aged':''}"><b>Internal obligor grade ${r.grade}</b> · Effective ${dateText(r.effective)}<br>${r.stale?gradeCheck:'Grade is at most 365 days old'}<br>Outlook · ${r.outlook}</div>
+ <small>${f.assets.length} distinct pledged asset${f.assets.length===1?'':'s'} · Collateral shown separately</small><br>`}<button class="btn primary" onclick="recordsFor(firms[${i}].name)">Trace source references ↗</button>`)
+}
+function explain(){
+ pop('Ontology · Control','Why two more companies count',`<p>The graph follows control through each company. The credit calculation sums the amounts for the resulting group.</p><div class="rule">Holdings → controls → Logistics<br>${indirect.map(f=>owner+' → controls → '+short(f)+' ('+fmt(total(f))+')').join('<br>')}</div>
+ <p>${minorityText} This example uses recorded control only. Economic interdependence is outside its scope.</p><div class="row">Parent and direct subsidiaries<b>${fmt(partial)}</b></div><div class="row">Indirect subsidiaries<b>+${fmt(extra)}</b></div><div class="row">Group limit usage<b>${fmt(gross)}</b></div><div class="row">${current}</div><button class="btn primary" onclick="modal.close();ontView='Graph';predicate='controls';go('ontology')">Explore the graph ↗</button>`)
+}
+const instrumentTypes=['Facility','Derivative','Guarantee']
+const recordTypes=[...new Set(data.records.map(r=>r.type))].sort()
+const uniqueCount=rows=>new Set(rows.map(r=>r.system+'/'+r.source_id)).size
+let category=''
+function recordsFor(name,type='',search=''){
+ modal.close()
+ company=name
+ category=type
+ system=''
+ query=search
+ go('evidence')
+}
+function evidence(){
+ app.innerHTML=title('Source references',root.name+' &nbsp; · &nbsp; Five banking systems &nbsp; · &nbsp; '+dated,`<button class="btn" onclick="recordsFor('')">Clear filters</button><button class="btn primary" id="export" onclick="download()">${icon('download')}Export CSV</button>`)+
+ `<div class="panel pad"><h2>Follow the evidence</h2><p>Select a source ID to inspect the record and its links. Each row connects one company to one record. Balances, commitments, limits and shared assets overlap. Never sum these rows.</p>
+ <div class="filters"><select aria-label="Company" id="company"><option value="">All companies</option>${firms.map(f=>'<option>'+htmlText(f.name)+'</option>').join('')}</select><select aria-label="Source system" id="system"><option value="">All systems</option>${Object.keys(systems).map(s=>`<option value="${s}">${systems[s]}</option>`).join('')}</select>
+ <select aria-label="Record type" id="category"><option value="">All record types</option><option value="Instruments">All instruments</option>${recordTypes.map(t=>'<option>'+t+'</option>').join('')}</select><input type="search" id="search" placeholder="Find an ID, product or relationship" aria-label="Find an ID, product or relationship"></div>
+ <small id="count" aria-live="polite"></small></div><br>
+ <section class="panel scroll"><table class="sources"><thead><tr><th>Source ID / System</th><th>Company</th><th>Record type</th><th>Source details</th><th>Value in USD</th></tr></thead><tbody id="rows"></tbody></table></section>`
+ $('company').value=company;$('system').value=system;$('search').value=query;$('category').value=category
+ for(const id of ['company','system','search','category'])$(id).oninput=filterRows
+ filterRows()
+}
+function summary(r){
+ if(r.relationship)return r.relationship+' · '+r.stake_pct+'%<br><small>'+htmlText(r.holder)+' → '+htmlText(r.investee)+'</small>'
+ if(r.grade)return r.grade+' · '+dateText(r.effective)+(r.stale?' <span class="chip warn">Check grade</span>':'')
+ if(r.shared)return 'Shared asset · '+htmlText(r.product)+'<br><small>Valued '+dateText(r.valuation_date)+'</small>'
+ if(r.type==='Account')return 'Closing balance<br><small>Facility '+htmlText(r.facility_id)+'</small>'
+ if(r.type==='Entity')return r.system==='kyc'?'Legal entity':'Linked party'
+ return htmlText(r.product||r.amount_basis)+'<br><small>'+htmlText(r.currency)+' · '+htmlText(r.amount_basis)+'</small>'
+}
+function filterRows(){
+ company=$('company').value;system=$('system').value;query=$('search').value;category=$('category').value
+ filtered=data.records.filter(r=>(!company||r.company===company)&&(!system||r.system===system)&&
+ (!category||(category==='Instruments'?instrumentTypes.includes(r.type):r.type===category))&&
+ [...Object.values(r),systems[r.system],db[r.system],r.shared?'shared asset':''].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+ $('count').textContent=filtered.length+' of '+data.records.length+' source references · '+uniqueCount(filtered)+' distinct records in view'
+ $('export').disabled=!filtered.length
+ $('rows').innerHTML=filtered.map((r,i)=>`<tr><td><button class="link code" onclick="recordDetail(filtered[${i}])">${htmlText(r.source_id)} ↗</button><br><small>${systems[r.system]} · ${db[r.system]}</small></td><td>${htmlText(r.company)}</td><td>${r.type}</td><td>${summary(r)}</td><td>${exact(r.value_usd)}</td></tr>`).join('')||'<tr><td colspan="5">No references match these filters.</td></tr>'
+}
+function recordDetail(r){
+ const line=(label,v)=>`<div class="row">${label}<b>${htmlText(String(v))}</b></div>`
+ const link=(label,key)=>`<div class="row">${label}<button class="link code" onclick="recordsFor('','',this.dataset.key)" data-key="${htmlText(key)}">${htmlText(key)} ↗</button></div>`
+ let body=line('Source ID',r.source_id)+line('Company',r.company)+line('Snapshot',dated)
+ if(r.product)body+=line('Product or form',r.product)
+ if(r.currency){
+   body+=line(r.amount_basis,r.currency+' '+Number(r.original_amount).toLocaleString('en-US',{minimumFractionDigits:2}))
+   if(r.fx_date)body+=line('USD per '+r.currency+' · '+dateText(r.fx_date),r.usd_per_unit.toFixed(4))
+   body+=line('Reported in USD',exact(r.value_usd))
+ }
+ if(r.relationship)body+=line('Holder',r.holder)+line('Investee',r.investee)+line(r.relationship,r.stake_pct+'%')
+ if(r.valid_from)body+=line('Valid from',dateText(r.valid_from))+line('Valid until',r.valid_until?dateText(r.valid_until):'Open-ended')
+ if(r.grade)body+=line('Internal obligor grade',r.grade)+line('Effective',dateText(r.effective))+line('Outlook',r.outlook)+'<p class="'+(r.stale?'danger':'')+'">'+(r.stale?gradeCheck:'Grade is at most 365 days old.')+'</p>'
+ if(r.valuation_date)body+=line('Valuation date',dateText(r.valuation_date))
+ if(r.expiry)body+=line('Expiry',dateText(r.expiry))+line('Obligor ID',r.obligor_id)+'<p>'+htmlText(r.assumption)+'. Confirm the parties and underlying obligation separately.</p>'
+ if(r.maturity)body+=line('Maturity',dateText(r.maturity))
+ if(r.servicing_ref)body+=line('Servicing reference',r.servicing_ref)+link('Facility and linked records',r.facility_id)
+ if(r.type==='Facility'){
+   const drawn=sum(data.records.filter(a=>a.type==='Account'&&a.facility_id===r.source_id).map(a=>a.value_usd))
+   body+=line('Drawn across accounts',exact(drawn))+line('Undrawn',exact(r.value_usd-drawn))+link('Collateral',r.collateral_id)
+ }
+ if(r.type==='Account')body+='<small>USD rounding is allocated across accounts at the facility level.</small>'
+ if(r.secured_facilities){
+   body+='<p>'+(r.shared?'Shared asset. ':'')+'Count this appraisal once per collateral ID across companies.</p>'
+   body+=r.secured_facilities.split(' | ').map(k=>link('Secured facility',k)).join('')
+ }
+ if(r.type==='Entity')body+='<button class="btn" onclick="recordsFor(this.dataset.firm)" data-firm="'+htmlText(r.company)+'">Company references ↗</button>'
+ pop(systems[r.system]+' · '+db[r.system],r.type,body)
+}
+function download(){
+ const fields=[...new Set(data.records.flatMap(r=>Object.keys(r)))]
+ const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"'
+ const csv=[fields.join(','),...filtered.map(r=>fields.map(k=>quote(r[k])).join(','))].join('\r\n')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='meridian-source-references.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+function scenario(){
+ const slider=(id,label,min,max,step,val,desc)=>`<div class="controls"><label for="${id}" class="between"><b>${label}</b><output id="${id}Value"></output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" oninput="simulate()"><p>${desc}</p></div>`
+ app.innerHTML=title('Credit scenario',root.name+' &nbsp; · &nbsp; All controlled entities &nbsp; · &nbsp; Illustrative only',`<button class="btn" onclick="scenario()">Reset assumptions</button><button class="btn primary" onclick="full=true;go('exposure')">Back to exposure</button>`)+
+ `<div class="scenarios"><section class="panel"><h2>What if the bank extends more credit?</h2>
+ ${slider('loan','Proposed additional commitment',0,150,5,0,'Increase the parent’s commitment beyond the undrawn amounts already counted.')}
+ ${slider('cap','Proposed group limit',150,500,1,limit/1e6,'Changes require approval. The current limit remains '+fmt(limit)+'.')}
+ ${slider('cut','Collateral haircut',0,100,5,30,'Apply the haircut once per distinct asset, including assets shared by several companies.')}</section>
+ <section class="panel scenarioResult" aria-live="polite" id="result"></section></div>${reviewNote()}`
+ simulate()
+}
+function simulate(){
+ const loan=Number($('loan').value)*1e6,cap=Number($('cap').value)*1e6,cut=Number($('cut').value),amount=gross+loan,diff=amount-cap
+ $('loanValue').textContent=fmt(loan);$('capValue').textContent=fmt(cap);$('cutValue').textContent=cut+'%'
+ const comparison=(heading,usage,ceiling,proposed)=>`<div><h3>${heading}</h3><div class="value">${fmt(usage)}</div><p>of ${fmt(ceiling)} · ${(100*usage/ceiling).toFixed(1)}%</p>
+ <strong class="${usage>ceiling?'danger':''}">${position(usage,ceiling)} ${proposed?'proposed':'approved'} limit${proposed&&diff<0?' if approved':''}</strong></div>`
+ $('result').innerHTML=`<h2>Group limit usage</h2><div class="comparison">${comparison('Current approved position',gross,limit,false)}${comparison('Proposed position',amount,cap,true)}</div>
+ <p>${diff===0?'$0 remaining capacity. ':''}${loan?'With the additional commitment, usage would be '+position(amount,limit)+' the existing limit.':'The proposed limit has no effect on the current position.'}</p>
+ <div class="row">Distinct collateral assets (${Object.keys(data.collateral).length})<b>${fmt(collateral)}</b></div><div class="row">Collateral value after haircut<b>${fmt(collateral*(1-cut/100))}</b></div>
+ <p>Collateral is separate from limit usage. Recovery depends on enforceability, priority and allocation. This sensitivity estimates asset value only.</p><button class="link" onclick="recordsFor('','Collateral')">Trace shared assets ↗</button>`
+}
+const model=data.ontology
+let ontView='Model',predicate='controls',sourceFile='finance.ttl'
+const htmlText=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const term=value=>htmlText(value).replace(/([a-z])([A-Z])/g,'$1<wbr>$2')
+const kindOf=name=>['LegalEntity','GroupParent'].includes(name)?'':name==='SourceRecord'||!name?'record':'finance'
+const concept=name=>'<span class="ont-type '+kindOf(name)+'">'+term(name||'Any resource')+'</span>'
+const indirect=all.filter(f=>f.tier==='Indirect')
+const minority=firms.find(f=>f.tier==='Minority')
+const owner=indirect[0].parent.replace('Meridian ','')
+const minorityText=`Meridian holds a ${minorityEdge.stake_pct}% stake in ${short(minority)}. The source records no control relationship. Its balances fall outside this calculation and remain unknown here.`
+const sourceNames={'finance.ttl':'Financial ontology','fibo.ttl':'FIBO mappings','shapes.ttl':'SHACL validation'}
+const relations={
+ controlsDirectly:['Direct control','One company controls another in a single step. Each direct link also establishes control.',short(root)+' directly controls '+direct.slice(1).map(short).join(' and ')+'. Including the parent, those companies account for '+fmt(partial)+'.','Ownership'],
+ controls:['Direct and indirect control','Control passes through a chain. If a parent controls a subsidiary, it also controls companies that subsidiary controls.',owner+' controls '+indirect.map(short).join(' and ')+'. Including them adds '+fmt(extra)+' and raises exposure from '+fmt(partial)+' to '+fmt(gross)+'.','Ownership'],
+ ownsMinorityInterestIn:['Minority interest','A minority interest alone does not establish control. The group calculation follows control links.',minorityText,'Ownership'],
+ hasInstrument:['Financial instruments','This connects a legal entity to its credit facilities, derivative positions and guarantees. The bank sums the relevant amounts across the controlled group.',root.name+' contributes '+fmt(total(root))+' of the '+fmt(gross)+' group usage.','Instruments'],
+ securedBy:['Collateral','A credit facility can be secured by an asset that also backs other facilities. The bank counts each distinct asset once.',Object.keys(data.collateral).length+' distinct assets secure the group’s facilities. Their combined value of '+fmt(collateral)+' is shown separately from limit usage.','Collateral'],
+ hasRiskLimit:['Group limit','The group parent carries the approved risk limit. The bank compares it with total usage by the parent and its controlled subsidiaries.',fmt(gross)+' of usage is '+position(gross,limit)+' the approved limit of '+fmt(limit)+'.','Group limit'],
+ hasSourceRecord:['Record provenance','This connects a graph resource to its original record. Each reference contains the system name and the record identifier.',data.records.length+' references trace this example to customer, core banking, lending, trading and risk records.','']
+}
+function ontology(view=ontView){
+ ontView=view
+ const href=location.href.split('#')[0]+'#ontology'+(view==='Graph'?'/graph':'')
+ if(location.href!==href)history.replaceState(null,'',href)
+ const choices=['Model','Graph','Meridian','Definitions and validation']
+ const command='<div class="switch" role="group" aria-label="Ontology view">'+choices.map((name,i)=>`<button data-ont="${i}" aria-pressed="${name===view}" class="${name===view?'on':''}">${name}</button>`).join('')+'</div>'
+ app.innerHTML=title('Financial ontology',Object.keys(model.classes).length+' classes &nbsp; · &nbsp; '+model.relationships.length+' relationships &nbsp; · &nbsp; '+model.fields.length+' data properties',command)+'<div id="ont-body"></div>'
+ for(const b of app.querySelectorAll('[data-ont]'))b.onclick=()=>{ontology(choices[b.dataset.ont]);app.querySelector('[data-ont="'+b.dataset.ont+'"]').focus({preventScroll:true})}
+ if(view==='Model')ontologyModel()
+ else if(view==='Graph')graphView()
+ else if(view==='Meridian')ontologyMeridian()
+ else ontologyFiles()
+}
+function ontologyModel(){
+ const list=[...model.relationships].sort((a,b)=>Object.keys(relations).indexOf(a.name)-Object.keys(relations).indexOf(b.name))
+ const classes=Object.keys(model.classes)
+ const parents=classes.filter(k=>!model.classes[k])
+ const hierarchy=parents.map(p=>{
+   const children=classes.filter(k=>model.classes[k]===p)
+   return `<div class="kind">${concept(p)}${children.length?'<div class="children"><small>Subtypes</small>'+children.map(concept).join('')+'</div>':''}</div>`
+ })
+ $('ont-body').innerHTML=`<div class="ontology-grid"><section class="panel pad"><h2>Relationships</h2><p>Select a relationship to see how it affects the credit review.</p>
+ <div class="ont-list">${list.map(r=>`<button class="ont-rel" aria-controls="ont-detail" data-rel="${r.name}">${concept(r.domain)}<span class="ont-pred"><span>${term(r.name)}</span></span>${concept(r.range)}</button>`).join('')}</div></section>
+ <section class="panel pad ont-info" id="ont-detail" aria-live="polite"></section></div>
+ <div class="ontology-grid"><section class="panel pad"><h2>Class hierarchy</h2><p>Every instance of a subclass is also an instance of its parent class. GroupParent identifies the legal entity at the head of the group.</p>
+ <div class="ont-groups">${parents.map((p,i)=>model.classes[p]===null&&Object.values(model.classes).includes(p)?hierarchy[i]:'').join('')}</div>
+ <div class="ont-groups" style="margin-top:16px">${parents.filter(p=>!Object.values(model.classes).includes(p)).map(concept).join('')}</div></section>
+ <section class="panel pad"><h2>Data properties</h2><p>Values stored on the graph.</p>${model.fields.map(f=>`<div class="ont-field"><span class="code">${term(f.name)}</span><small>${f.domain?term(f.domain)+' · ':''}${htmlText(f.range)}</small></div>`).join('')}</section></div>`
+ for(const b of app.querySelectorAll('[data-rel]'))b.onclick=()=>{
+   selectRelation(b.dataset.rel)
+   if(matchMedia('(max-width:940px)').matches)$('ont-detail').scrollIntoView({block:'nearest'})
+ }
+ selectRelation(predicate)
+}
+function selectRelation(key){
+ predicate=key
+ const rel=model.relationships.find(r=>r.name===key)
+ const [name,meaning,example,record]=relations[key]||[key,'','','']
+ for(const b of app.querySelectorAll('[data-rel]'))b.setAttribute('aria-pressed',String(b.dataset.rel===key))
+ const type=rel.transitive?'Transitive property':rel.parent?'Subproperty of '+rel.parent:'Object property'
+ $('ont-detail').innerHTML=`<span class="chip">${htmlText(type)}</span><h2>${htmlText(name)}</h2><p>${htmlText(meaning)}</p>
+ <div class="note"><span class="label">Meridian example</span>${htmlText(example)}</div>
+ <div class="rule">esi:${term(key)}</div>
+ <button class="link" onclick="openSemantic(0,'${key==='securedBy'?'assets':key==='hasRiskLimit'?'loan':['controlsDirectly','controls','ownsMinorityInterestIn'].includes(key)?'scope':'limit'}')">See a semantic layer question ↗</button>
+ <button class="link" id="ont-trace">${record==='Instruments'?'View all instruments':record?'View '+record.toLowerCase()+' references':'View source references'} ↗</button>
+ <button class="link" onclick="sourceFile='finance.ttl';ontology('Definitions and validation');$('ont-selected')?.scrollIntoView({block:'center'})">Inspect OWL definition ↗</button>`
+ $('ont-trace').onclick=()=>recordsFor('',record,key==='ownsMinorityInterestIn'?'Minority interest':key==='controlsDirectly'||key==='controls'?'Direct control':'')
+}
+function ontologyMeridian(){
+ const paths=firms.filter(f=>f!==root).sort((a,b)=>['Direct','Indirect','Minority'].indexOf(a.tier)-['Direct','Indirect','Minority'].indexOf(b.tier))
+ $('ont-body').innerHTML=`<div class="ontology-grid"><section class="panel pad"><h2>How control reaches each company</h2><p>Meridian Global Holdings · Select a company to trace its references.</p>
+ ${paths.map(f=>`<button class="ont-example" onclick="showFirm(${firms.indexOf(f)})"><span>${htmlText(f.name)}</span><strong>${f.tier==='Minority'?'Excluded':fmt(total(f))} ↗</strong><small>${f.tier==='Minority'?'Minority interest only':(f.tier==='Indirect'?'Inferred control · Holdings → '+htmlText(f.parent.replace('Meridian ','')):'Direct control · Holdings')+' → '+htmlText(short(f))}</small></button>`).join('')}</section>
+ <section class="panel pad ont-info"><span class="chip">Transitive control</span><h2>Which exposure counts?</h2>
+ <div class="row">Parent and direct subsidiaries<b>${fmt(partial)}</b></div>
+ <div class="row">Indirect subsidiaries<b>+${fmt(extra)}</b></div>
+ <div class="row">Group limit usage<b>${fmt(gross)}</b></div>
+ <div class="row">Approved limit<b>${fmt(limit)}</b></div>
+ <div class="row">Internal limit excess<b class="danger">${fmt(Math.max(0,excess))}</b></div>
+ <div class="note">The graph shows which entities count. The credit calculation sums their amounts. This snapshot follows recorded control only. Economic interdependence is outside its scope.</div>
+ <button class="link" onclick="full=true;go('exposure')">View all controlled entities ↗</button></section></div>`
+}
+function ontologyFiles(){
+ $('ont-body').innerHTML=`<section class="panel pad ont-caption"><h2>How the model works</h2><p>OWL defines classes and relationships. Four local subclass mappings link to FIBO. SHACL checks the graph, including a demo constraint of one collateral asset per facility. The graph builder computes indirect control before export. The browser displays the saved results. The AI Agent tab runs live queries through a local server.</p></section><div class="ont-files"><div class="panel ont-file-select">${Object.keys(model.files).map(name=>`<button data-file="${name}">${name}<small>${sourceNames[name]}</small></button>`).join('')}</div>
+ <section class="panel"><div class="ont-toolbar"><h2 id="ont-filename"></h2><button id="ont-download" class="btn">${icon('download')}Download .ttl</button></div>
+ <pre class="ont-code" id="ont-raw"></pre></section></div>`
+ function choose(name){
+   sourceFile=name
+   for(const b of app.querySelectorAll('[data-file]'))b.setAttribute('aria-pressed',String(name===b.dataset.file))
+   $('ont-filename').textContent=sourceNames[name]
+   const raw=$('ont-raw'),text=model.files[name]
+   raw.textContent=text
+   if(name==='finance.ttl'){
+     const line=text.split('\n').find(l=>l.startsWith('esi:'+predicate+' '))
+     if(line){
+       const mark=document.createElement('mark')
+       mark.id='ont-selected'
+       mark.textContent=line
+       const start=text.indexOf(line)
+       raw.replaceChildren(text.slice(0,start),mark,text.slice(start+line.length))
+     }
+   }
+ }
+ for(const b of app.querySelectorAll('[data-file]'))b.onclick=()=>choose(b.dataset.file)
+ $('ont-download').onclick=()=>{
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([model.files[sourceFile]],{type:'text/turtle'}))
+   a.download=sourceFile;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
+ choose(sourceFile)
+}
+
+// Coordinates are for presentation only. Classes, endpoints and inheritance come from the embedded schema.
+const nodeLayout={
+ LegalEntity:[185,173,142],GroupParent:[93,306,146],RiskLimit:[286,306,116],
+ FinancialInstrument:[615,173,194],CreditFacility:[445,306,148],
+ DerivativePosition:[622,306,174],Guarantee:[782,306,116],
+ Collateral:[620,460,130],Any:[96,460,150],SourceRecord:[403,460,148]
+}
+const classInfo={
+ LegalEntity:['A company that can hold contracts and incur obligations.',all.length+' entities contribute to the group total. Ventures falls outside the calculation.','Entity'],
+ GroupParent:['The legal entity at the head of a controlled group.',root.name+' holds the '+fmt(limit)+' limit record. The calculation includes the parent and its controlled subsidiaries.','Group limit'],
+ FinancialInstrument:['A credit facility, derivative position or guarantee associated with a company.','These instruments account for '+fmt(gross)+' in group limit usage.','Instruments'],
+ CreditFacility:['A commitment that a borrower can draw against.','Drawn balances plus undrawn amounts equal '+fmt(sum(all.map(f=>f.values[0]+f.values[1])))+' in facility commitments.','Facility'],
+ DerivativePosition:['A position with a reported counterparty exposure.','The calculation includes '+fmt(sum(all.map(f=>f.values[2])))+' of positive exposures as reported.','Derivative'],
+ Guarantee:['A contingent obligation assumed here to be issued by the bank on behalf of a customer.','The demo treats '+fmt(sum(all.map(f=>f.values[3])))+' at face value as separate obligations.','Guarantee'],
+ RiskLimit:['The bank’s approved internal credit ceiling.',fmt(gross)+' of usage is '+position(gross,limit)+' the approved group limit.','Group limit'],
+ Collateral:['An asset pledged to secure one or more facilities.',fmt(collateral)+' of distinct assets are shown separately from group usage.','Collateral'],
+ SourceRecord:['A reference to a source system and its local record ID.',data.records.length+' company references point to '+uniqueCount(data.records)+' distinct records.',''],
+ Any:['This endpoint can represent any RDF resource. It is a placeholder for an unrestricted domain.','Companies, instruments, assets and control statements can all link to their source records.','']
+}
+const routes={
+ // Three control and ownership predicates start and end on the same class.
+ ownsMinorityInterestIn:['M125 149 Q-70 21 130 21 H240 Q440 21 245 149',185,21],
+ controls:['M147 149 Q15 65 145 65 H225 Q355 65 223 149',185,65],
+ controlsDirectly:['M167 149 Q81 108 159 108 H211 Q289 108 203 149',185,108],
+ hasInstrument:['M257 173 H516',388,173],
+ hasRiskLimit:['M220 197 L269 281',264,239],
+ securedBy:['M445 330 C445 400 620 370 620 435',532,386],
+ hasSourceRecord:['M171 460 H327',250,460]
+}
+const graphName=k=>k==='Any'?'Any resource':k.replace(/([a-z])([A-Z])/g,'$1 $2')
+function graphView(){
+ const props=model.relationships.map(r=>({key:r.name,from:r.domain||'Any',to:r.range}))
+ const parents=Object.entries(model.classes).filter(([,v])=>v).map(([from,to])=>({from,to,key:from+'-parent',sub:true}))
+ const edges=[...props,...parents]
+ const nodes=[...Object.keys(model.classes),'Any']
+ const nodeSvg=k=>{
+   const [x,y,w]=nodeLayout[k]
+   const tone=k==='Any'||k==='SourceRecord'?'ref':kindOf(k)==='finance'?'money':'company'
+   return `<g class="vertex ${tone}" data-node="${k}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="${graphName(k)}">
+   <rect x="${-w/2}" y="-23" width="${w}" height="46" rx="12"/><circle cx="${15-w/2}" cy="0" r="4"/>
+   <text x="7" y="5">${graphName(k)}</text></g>`
+ }
+ function edgeSvg(e){
+   const [x,y]=nodeLayout[e.from],[tx,ty]=nodeLayout[e.to]
+   if(e.sub){
+     const targetX=tx+Math.round((x-tx)*.28)
+     const path=`M${x} ${y-24} C${x} ${y-70} ${targetX} ${ty+74} ${targetX} ${ty+25}`
+     return `<path class="arc subtype" data-edge="${e.key}" d="${path}" marker-end="url(#isa)"/>`
+   }
+   const [path,lx,ly]=routes[e.key],width=e.key.length*7.3+16
+   return `<g class="arc" data-edge="${e.key}" tabindex="0" role="button" aria-label="${e.key}">
+   <path class="wire" d="${path}" marker-end="url(#end)"/><path class="hit" d="${path}"/>
+   <rect x="${lx-width/2}" y="${ly-13}" width="${width}" height="26" rx="7"/>
+   <text x="${lx}" y="${ly+4}">${e.key}</text></g>`
+ }
+ $('ont-body').innerHTML=`<div class="ontology-grid graph-grid"><section class="panel map">
+ <div class="map-head between"><h2>Ontology graph</h2><div class="flex">
+ <button id="trace">Trace ${fmt(extra)}</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="show-all">Show all</button></div></div>
+ <div id="canvas"><svg id="network" aria-label="Financial classes and relationships" viewBox="0 0 860 510">
+ <defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#69d9c6"/></marker>
+ <marker id="isa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#97b9dc"/></marker></defs>
+ ${edges.map(edgeSvg).join('')}${nodes.map(nodeSvg).join('')}
+ </svg></div>
+ <div class="map-legend"><span>→ &nbsp; Relationship</span><span>⇢ &nbsp; Subclass of</span><small>Select a node or label · Drag to pan</small></div></section>
+ <section class="panel pad ont-info" aria-live="polite" id="ont-detail"></section></div>`
+ const svg=$('network'),canvas=$('canvas')
+ let zoom=1,x=0,y=0,drag=null,moved=false
+ function paint(){
+   const w=860/zoom,h=510/zoom
+   x=Math.max(0,Math.min(x,860-w));y=Math.max(0,Math.min(y,510-h))
+   svg.setAttribute('viewBox',[x,y,w,h].join(' '))
+   $('zoom-out').disabled=zoom<=1
+   $('zoom-in').disabled=zoom>=3
+ }
+ function scale(n){
+   const prev=zoom
+   if(n>0)svg.classList.add('fit-all')
+   zoom=Math.min(3,Math.max(1,zoom+n))
+   x+=430/prev-430/zoom;y+=255/prev-255/zoom
+   paint()
+ }
+ $('zoom-in').onclick=()=>scale(.5)
+ $('zoom-out').onclick=()=>scale(-.5)
+ $('fit').onclick=()=>{zoom=1;x=y=0;svg.classList.add('fit-all');paint();canvas.scrollLeft=0}
+ svg.onpointerdown=e=>{
+   moved=false
+   if(e.button!==0)return
+   drag={px:e.clientX,py:e.clientY,x,y,left:canvas.scrollLeft}
+ }
+ svg.onpointermove=e=>{
+   if(!drag)return
+   const dx=e.clientX-drag.px,dy=e.clientY-drag.py
+   if(!moved&&Math.hypot(dx,dy)<5)return
+   moved=true
+   svg.setPointerCapture(e.pointerId)
+   const unit=860/svg.getBoundingClientRect().width/zoom
+   if(zoom===1)canvas.scrollLeft=drag.left-dx
+   x=drag.x-dx*unit;y=drag.y-dy*unit
+   paint()
+ }
+ svg.onpointerup=svg.onpointercancel=()=>drag=null
+ function focusGraph(key){
+   const node=nodes.includes(key)
+   const selected=edges.filter(e=>!key||(node?(e.from===key||e.to===key):e.key===key))
+   const near=new Set(selected.flatMap(e=>[e.from,e.to]))
+   for(const el of svg.querySelectorAll('[data-edge],[data-node]')){
+     const name=el.dataset.edge||el.dataset.node
+     el.classList.toggle('dim',!!key&&!(el.dataset.node?near.has(name):selected.some(e=>e.key===name)))
+     el.classList.toggle('active',key===name)
+     if(el.hasAttribute('role'))el.setAttribute('aria-pressed',String(key===name))
+   }
+   if(!key){
+     $('ont-detail').innerHTML=`<span class="chip">Explore the model</span><h2>What connects the group?</h2><p>Select a class to see its neighbors or a relationship to inspect the rule and trace its source.</p><div class="note">Start with control to see how two subsidiaries add ${fmt(extra)} to group usage.</div><button class="link" id="start-control">Follow control ↗</button>`
+     $('start-control').onclick=()=>focusGraph('controls')
+   }else if(!node)selectRelation(key)
+   else{
+     const [desc,example,type]=classInfo[key]
+     const fields=model.fields.filter(f=>f.domain===key).map(f=>f.name)
+     $('ont-detail').innerHTML=`<span class="chip">${key==='Any'?'Unrestricted domain':'Class'}</span><h2>${graphName(key)}</h2><p>${desc}</p>
+     <div class="note"><span class="label">Meridian example</span>${example}</div>
+     ${fields.length?'<div class="rule">'+fields.join(' · ')+'</div>':''}
+     <div class="label">Connections</div>${selected.map(e=>`<button class="link" data-path="${e.sub?(e.from===key?e.to:e.from):e.key}">${e.sub?(e.from===key?'Subclass of '+graphName(e.to):'Includes '+graphName(e.from)):e.key} ↗</button>`).join('')}
+     <button class="btn" id="node-source">View source references ↗</button>`
+     for(const b of $('ont-detail').querySelectorAll('[data-path]'))b.onclick=()=>focusGraph(b.dataset.path)
+     $('node-source').onclick=()=>recordsFor('',type)
+   }
+ }
+ for(const e of svg.querySelectorAll('[role=button]')){
+   const select=()=>focusGraph(e.dataset.node||e.dataset.edge)
+   e.onclick=ev=>{if(!moved||ev.detail===0)select()}
+   e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();select()}}
+ }
+ $('show-all').onclick=()=>focusGraph('')
+ paint()
+ focusGraph(predicate)
+function traceControl(){
+ const firmsByTier=[root,...direct.slice(1),minority,...indirect]
+ const points=[[123,215],[420,92],[420,235],[420,390],[726,53],[726,188]]
+ const steps=[
+ ['Follow direct control','The parent and two direct subsidiaries account for '+fmt(partial)+'. This subtotal omits two companies. Ventures is a minority investment with no recorded control link.','controlsDirectly'],
+ ['Follow Logistics','Logistics controls '+indirect.map(f=>short(f)+' ('+fmt(total(f))+')').join(' and ')+'. Transitive control brings both into the group. Their combined contribution is '+fmt(extra)+'.','controls'],
+ ['Apply the group limit','The graph identifies five companies. Adding their usage gives '+fmt(gross)+', or '+(100*gross/limit).toFixed(1)+'% of the approved limit. Refer the excess to Credit Risk.','hasRiskLimit']
+ ]
+ function step(n){
+   const [heading,copy,key]=steps[n]
+   const amount=n?gross:partial
+   const status=n?'Group limit usage':'Partial view'
+   const box=(f,i)=>{
+     const [x,y]=points[i],off=i>3&&!n
+     return `<g class="vertex ${i===3?'ref':i>3?'money':'company'} ${off?'dim':i>3?'active':''}" transform="translate(${x} ${y})" data-firm="${i}" tabindex="0" role="button" aria-label="${f.name}">
+       <rect x="-112" y="-40" width="224" height="80" rx="12"/><text y="-7">${i===0?f.name:short(f)}</text>
+       <text y="19">${i===3?'Excluded':off?'Omitted':fmt(total(f))}</text></g>`
+   }
+   const connection=(f,i)=>{
+     const parent=f.tier==='Indirect'?f.parent:root.name
+     const [x,y]=points[firmsByTier.findIndex(p=>p.name===parent)],[tx,ty]=points[i+1]
+     return `<g class="arc ${f.tier==='Indirect'?(n?'active':'dim'):''}"><path class="wire" d="M${x+112} ${y} C${x+158} ${y} ${tx-158} ${ty} ${tx-114} ${ty}" ${f===minority?'stroke-dasharray="4 5"':'marker-end="url(#end)"'}/></g>`
+   }
+   $('network').innerHTML=defs+firmsByTier.slice(1).map(connection).join('')+firmsByTier.map(box).join('')+
+     `<g class="metric" transform="translate(726 363)"><rect x="-112" y="-62" width="224" height="124" rx="14"/><text y="-32">${status}</text><text class="metric-value" y="9">${fmt(amount)}</text><text y="39">${n?'+'+fmt(extra)+' indirect':fmt(extra)+' omitted'}</text></g>`
+   $('ont-detail').innerHTML=`<span class="chip">Meridian · Step ${n+1} of 3</span><h2>${heading}</h2><p>${copy}</p>
+   <div class="note"><span class="label">Current approved position</span>${fmt(gross)} of ${fmt(limit)}<br>${current}</div>
+   <div class="between"><button class="btn" id="prev">${n?'Previous':'Back to graph'}</button><button class="btn primary" id="next">${n<2?'Next step →':'View exposure'}</button></div>
+   <button class="link" id="rule-link">Explore ${key} ↗</button><button class="link" onclick="recordsFor('', '${n===2?'Group limit':'Ownership'}')">View source references ↗</button>`
+   $('prev').onclick=()=>n?step(n-1):graphView()
+   $('next').onclick=()=>{if(n<2)step(n+1);else{full=true;go('exposure')}}
+   $('rule-link').onclick=()=>{predicate=key;graphView()}
+   for(const b of svg.querySelectorAll('[data-firm]')){
+     const show=()=>showFirm(firms.indexOf(firmsByTier[+b.dataset.firm]))
+     b.onclick=e=>{if(!moved||!e.detail)show()}
+     b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}}
+   }
+   canvas.scrollLeft=n?canvas.scrollWidth:0
+ }
+ const defs=svg.querySelector('defs').outerHTML
+ $('fit').click()
+ $('show-all').hidden=true
+ $('trace').textContent='Back to graph'
+ $('trace').onclick=()=>graphView()
+ document.querySelector('.map-head h2').textContent='Meridian control'
+ document.querySelector('.map-legend').innerHTML='<span>→ &nbsp; Direct control</span><span>┄ &nbsp; Minority stake</span><small>Select a company to inspect its usage</small>'
+ step(0)
+}
+$('trace').onclick=traceControl
+
+}
+
+// The browser uses the graph projection saved by demo/refresh.py, including
+// inferred membership, per-entity amounts and the distinct collateral map.
+const semanticViews=['Questions','Metric catalog','Agent tools']
+const questions={
+ limit:'Is Meridian over its approved credit limit?',
+ scope:'What would we miss if we excluded indirect subsidiaries?',
+ loan:'Can we extend more credit within the current limit?',
+ assets:'What is the collateral worth after a haircut?'
+}
+let question='limit',metric='usage',semanticView=0,additional=50,haircut=30
+const recordsOf=type=>data.records.filter(r=>r.type===type)
+const components=labels.map((_,i)=>sum(all.map(f=>f.values[i])))
+const assetCount=Object.keys(data.collateral).length
+const instrumentCount=data.records.filter(r=>instrumentTypes.includes(r.type)).length
+const pctText=n=>n.toFixed(1)+'%'
+function metrics(){
+ const [drawn,undrawn,derivatives,guarantees]=components
+ const commitment=drawn+undrawn
+ const stressed=Math.floor(collateral*(100-haircut)/100)
+ const projected=gross+additional*1e6
+ return {
+  usage:{name:'Group limit usage',value:fmt(gross),grain:'Controlled group',rel:'hasInstrument',
+   formula:'Drawn + undrawn + reported derivatives + guarantees',
+   detail:'Use the parent and all controlled subsidiaries. Count each facility once, include positive derivative exposures as reported, and assume separate bank-issued guarantees at face value. Collateral stays separate.',
+   inputs:['drawn','undrawn','derivatives','guarantees'],sources:['Instruments','Account']},
+  excess:{name:'Internal limit excess',value:fmt(Math.max(0,excess)),grain:'Controlled group',rel:'hasRiskLimit',
+   formula:'Maximum of zero and (usage − approved limit)',
+   detail:'The approved limit on the group parent applies to the whole controlled group. A positive excess calls for credit review. It does not establish a missed payment.',
+   inputs:['usage','ceiling'],sources:['Group limit']},
+  utilization:{name:'Limit utilization',value:pctText(100*gross/limit),grain:'Controlled group',rel:'hasRiskLimit',
+   formula:'Group limit usage ÷ approved limit × 100',
+   detail:'Use the approved internal group limit at the snapshot date. Utilization exceeds 100% when the group is over that limit.',
+   inputs:['usage','ceiling'],sources:['Group limit']},
+  indirect:{name:'Indirect subsidiaries',value:fmt(extra),grain:'Indirectly controlled companies',rel:'controls',
+   formula:'Group limit usage − parent and direct subsidiaries',
+   detail:'Follow control through intermediate subsidiaries. Include each company once even if it has more than one control path.',
+   inputs:['usage',['Parent and direct subsidiaries',fmt(partial)],...indirect.map(f=>[short(f),fmt(total(f))])],sources:['Ownership','Instruments']},
+  drawn:{name:labels[0],value:fmt(drawn),grain:'Account → facility → group',rel:'hasInstrument',
+   formula:'Sum of linked account closing balances in USD',
+   detail:'Match each account to its credit facility by servicing reference. Convert source amounts at the snapshot rate and allocate rounding across the accounts of each facility.',
+   inputs:[['Accounts',recordsOf('Account').length],['Facilities',recordsOf('Facility').length]],sources:['Account','Facility']},
+  undrawn:{name:labels[1],value:fmt(undrawn),grain:'Facility → group',rel:'hasInstrument',
+   formula:'Sum of (facility commitment − drawn balance)',
+   detail:'Subtract linked balances once per facility. The bank includes 100% of the unused amount in this internal measure.',
+   inputs:[['Total commitments',fmt(commitment)],'drawn'],sources:['Facility','Account']},
+  derivatives:{name:labels[2],value:fmt(derivatives),grain:'Position → group',rel:'hasInstrument',
+   formula:'Sum of reported positive exposures in USD',
+   detail:'Use the valuation for each position on the snapshot date. This measure excludes netting and potential future exposure.',
+   inputs:[['Positions',recordsOf('Derivative').length],['Valuation date',dated]],sources:['Derivative']},
+  guarantees:{name:labels[3],value:fmt(guarantees),grain:'Guarantee → group',rel:'hasInstrument',
+   formula:'Sum of face values of unexpired guarantees',
+   detail:'The demo assumes separate obligations issued by the bank for group companies. Confirm the parties and underlying obligation before relying on this assumption.',
+   inputs:[['Guarantees',recordsOf('Guarantee').length]],sources:['Guarantee']},
+  ceiling:{name:'Approved group limit',value:fmt(limit),grain:'Group parent',rel:'hasRiskLimit',
+   formula:'Active internal limit on the parent at the snapshot date',
+   detail:'Use the approved amount once for the controlled group. A proposed limit in Scenarios does not change this record.',
+   inputs:[['Parent',root.name],['As of',dated]],sources:['Group limit']},
+  assets:{name:'Distinct collateral value',value:fmt(collateral),grain:'Distinct asset ID → group',rel:'securedBy',
+   formula:'Sum one appraisal per distinct collateral ID',
+   detail:'Multiple facilities can share the same asset. Deduplicate by ID, even when two different assets have identical values.',
+   inputs:Object.entries(data.collateral).map(([id,n])=>[id,fmt(n)]),sources:['Collateral','Facility']},
+  stressed:{name:'Collateral after haircut',value:fmt(stressed),grain:'Distinct assets across the group',rel:'securedBy',
+   formula:'Distinct collateral value × (1 − haircut rate)',
+   detail:'Apply the haircut once to the distinct collateral total. Recovery depends on enforceability, priority and allocation. This estimate leaves limit usage unchanged.',
+   inputs:['assets',['Haircut',haircut+'%']],sources:['Collateral']},
+  proposed:{name:'Projected group usage',value:fmt(projected),grain:'Illustrative group scenario',rel:'hasRiskLimit',
+   formula:'Group limit usage + additional commitment',
+   detail:'Assume the increase is incremental to the unused commitments already counted. The current approved limit and source records stay unchanged.',
+   inputs:['usage',['Additional commitment',fmt(additional*1e6)]],sources:['Instruments','Group limit']}
+ }
+}
+function semanticGraph(key){
+ predicate=key
+ ontView='Graph'
+ go('ontology')
+}
+function graphLink(key){
+ return `<button class="link code" onclick="semanticGraph('${key}')">${term(key)} ↗</button>`
+}
+function sourceLink(type){
+ const count=type==='Instruments'?instrumentCount:recordsOf(type).length
+ return `<button class="btn" onclick="recordsFor('','${type}')">${type==='Instruments'?'Instrument':type} references (${count}) ↗</button>`
+}
+function catalogLink(key,m){
+ return `<button class="row measure" onclick="openMetric('${key}')"><span>${m[key].name} ↗</span><b>${m[key].value}</b></button>`
+}
+function openMetric(key){
+ metric=key
+ openSemantic(1)
+ if(matchMedia('(max-width:820px)').matches)$('definition').scrollIntoView({block:'start'})
+}
+function openSemantic(view,q=question){
+ semanticView=view
+ question=q
+ go('semantic')
+}
+function semanticRoute(){
+ return '#semantic'+(semanticView===1?'/metrics/'+metric:semanticView===2?'/tools/'+question:question==='limit'?'':'/'+question)
+}
+function semanticLayer(){
+ const views=semanticViews.map((name,i)=>`<button data-sem="${i}" aria-pressed="${semanticView===i}" class="${semanticView===i?'on':''}">${name}</button>`).join('')
+ app.innerHTML=title('Semantic Layer','The ontology defines relationships. The semantic layer uses them to calculate financial measures.',`<div class="switch semantic-switch" role="group" aria-label="Semantic layer view">${views}</div>`)+'<div id="semantic"></div>'
+ for(const b of app.querySelectorAll('[data-sem]'))b.onclick=()=>{
+   openSemantic(+b.dataset.sem)
+   app.querySelector('[data-sem="'+semanticView+'"]').focus({preventScroll:true})
+ }
+ if(semanticView===1){metricCatalog();return}
+ const choices=Object.entries(questions).map(([key,q],i)=>`<button class="question" data-question="${key}" aria-pressed="${key===question}"><small>0${i+1}</small>${q}</button>`).join('')
+ $('semantic').innerHTML=`<div class="pair question-grid"><section class="panel pad"><h2>Financial questions</h2><div class="question-list">${choices}</div></section><section class="panel response" id="response"></section></div><div id="reason"></div>`
+ for(const b of $('semantic').querySelectorAll('[data-question]'))b.onclick=()=>{
+   openSemantic(semanticView,b.dataset.question)
+   app.querySelector('[data-question="'+question+'"]').focus({preventScroll:true})
+   if(matchMedia('(max-width:820px)').matches)$('response').scrollIntoView({block:'nearest'})
+ }
+ let slider=''
+ if(question==='loan'||question==='assets'){
+   const loan=question==='loan'
+   slider=`<label for="assumption" class="between">${loan?'Proposed additional commitment':'Collateral haircut'}<output id="assumption-value" for="assumption"></output></label><input id="assumption" type="range" min="0" max="${loan?150:100}" step="5" value="${loan?additional:haircut}">`
+ }
+ $('response').innerHTML=`<div class="eyebrow">${root.name} &nbsp; · &nbsp; ${dated} &nbsp; · &nbsp; USD</div><div id="answer" aria-live="polite"></div>${slider}`
+ if(slider)$('assumption').oninput=e=>{
+   if(question==='loan')additional=+e.target.value
+   else haircut=+e.target.value
+   renderAnswer()
+ }
+ renderAnswer()
+}
+function renderAnswer(){
+ const m=metrics(),loan=question==='loan',assets=question==='assets',scopeOnly=question==='scope'
+ const projected=gross+additional*1e6
+ let heading,answer,arithmetic,resultKey,rows,keys,description
+ if(assets){
+   heading=m.stressed.value+' after the haircut'
+   answer=`${recordsOf('Collateral').length} company references point to ${assetCount} distinct assets worth ${fmt(collateral)}. The haircut changes their estimated value. Group usage stays at ${fmt(gross)}.`
+   arithmetic=`${fmt(collateral)} × ${100-haircut}% = ${m.stressed.value}`
+   resultKey='stressed';rows=['assets','usage'];keys=['securedBy','hasSourceRecord']
+   description='A facility can share collateral with other facilities. The asset ID tells us when two references point to the same pledge.'
+ }else if(scopeOnly){
+   heading=fmt(extra)+' would be missed'
+   answer=`The parent and its direct subsidiaries account for ${fmt(partial)}. Following control through ${owner} brings in ${indirect.map(short).join(' and ')}, taking usage to ${fmt(gross)}. The group is ${position(gross,limit)} its approved limit.`
+   arithmetic=`${fmt(gross)} − ${fmt(partial)} = ${fmt(extra)}`
+   resultKey='indirect';rows=['usage','excess'];keys=['controlsDirectly','controls','ownsMinorityInterestIn']
+   description=minorityText
+ }else if(loan){
+   heading=position(projected,limit)+' the limit'
+   answer=`${projected>limit?'No. ':''}With ${fmt(additional*1e6)} of additional credit, usage would reach ${fmt(projected)} against the approved ${fmt(limit)} limit. The current position remains ${position(gross,limit)} the limit. This is an illustration only.`
+   arithmetic=`${fmt(gross)} + ${fmt(additional*1e6)} = ${fmt(projected)}`
+   resultKey='proposed';rows=['usage','ceiling'];keys=['controls','hasInstrument','hasRiskLimit']
+   description='The new commitment would belong to the parent. Its approved limit applies across the group, including indirectly controlled companies.'
+ }else{
+   heading=position(gross,limit)+' the limit'
+   answer=`${excess>0?'Yes. ':''}The parent and ${all.length-1} controlled subsidiaries use ${fmt(gross)} of the approved ${fmt(limit)} limit (${m.utilization.value}). ${excess>0?'Refer the excess to Credit Risk before considering more credit.':''}`
+   arithmetic=`${fmt(gross)} − ${fmt(limit)} = ${fmt(excess)}`
+   resultKey='excess';rows=['drawn','undrawn','derivatives','guarantees'];keys=['controls','hasInstrument','hasRiskLimit']
+   description=`Control passes through ${owner}. Including both indirect subsidiaries adds ${fmt(extra)}. The approved limit applies once to the entire group.`
+ }
+ $('answer').innerHTML=`<h2>${heading}</h2><p>${answer}</p><div class="equation">${arithmetic}</div>`
+ if($('assumption')){
+   const label=loan?fmt(additional*1e6):haircut+'%'
+   $('assumption-value').textContent=label
+   $('assumption').setAttribute('aria-valuetext',label)
+ }
+ if(semanticView===2){agentExample(m);return}
+ const directNames=direct.slice(1).map(short).join(' and ')
+ const diagram=assets?['Facilities',recordsOf('Collateral').length+' references',assetCount+' assets']:['Holdings',owner,indirect.map(short).join(' + ')]
+ const links=keys.map(graphLink).join('')
+ const chain=diagram.map(t=>`<span>${t}</span>`).join('<i aria-hidden="true">→</i>')
+ $('reason').innerHTML=`<div class="pair reasoning">
+ <section class="panel pad"><div class="eyebrow">01 &nbsp; Ontology</div><h2>${assets?'Which assets are shared?':'Which companies count?'}</h2>
+ <div class="path">${chain}</div><p>${assets?'':'Holdings directly controls '+directNames+'. '}${description}</p><div class="predicates">${links}</div>
+ <button class="link" onclick="recordsFor('', '${assets?'Collateral':'Ownership'}')">Inspect ${assets?'collateral':'ownership'} references ↗</button></section>
+ <section class="panel pad"><div class="eyebrow">02 &nbsp; Semantic layer</div><h2>How is the answer calculated?</h2>
+ ${rows.map(k=>catalogLink(k,m)).join('')}
+ ${scopeOnly?indirect.map(f=>`<button class="row measure" onclick="showFirm(${firms.indexOf(f)})"><span>${short(f)} ↗</span><b>${fmt(total(f))}</b></button>`).join(''):''}
+ ${loan?'<div class="row">Proposed additional commitment<b>'+fmt(additional*1e6)+'</b></div>':''}
+ ${assets?'<div class="row">Haircut<b>'+haircut+'%</b></div>':''}
+ <button class="row formula" onclick="openMetric('${resultKey}')"><span>${m[resultKey].name} ↗</span><b>${arithmetic}</b></button></section></div>
+ <div class="panel next-step between"><div><h3>How would an AI agent answer?</h3><p>See how the agent finds Meridian and requests the group calculation. This example uses saved data.</p></div><button class="btn" onclick="openSemantic(2)">Explore agent tools ↗</button></div>`
+}
+
+function metricCatalog(){
+ const m=metrics(),item=m[metric]
+ const choices=Object.entries(m).map(([key,v])=>`<button data-metric="${key}" class="row question" aria-pressed="${key===metric}">${v.name}<b>${v.value}</b></button>`).join('')
+ const relationship=model.relationships.find(r=>r.name===item.rel)
+ const inputs=item.inputs.map(k=>typeof k==='string'?catalogLink(k,m):`<div class="row"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('')
+ const q={indirect:'scope',assets:'assets',stressed:'assets',proposed:'loan'}[metric]||'limit'
+ $('semantic').innerHTML=`<div class="pair question-grid">
+ <section class="panel pad"><h2>Metric catalog</h2><p>Choose a measure to inspect its definition and inputs.</p><div class="question-list">${choices}</div></section>
+ <section class="panel pad" id="definition"><div class="between"><span class="chip">${item.grain}</span><small>${dated}</small></div>
+ <h2>${item.name}</h2><div class="value">${item.value}</div>
+ <div class="rule">${item.formula}</div><p>${item.detail}</p>
+ <h3>Inputs</h3>${inputs}
+ <h3>Ontology relationship</h3><div class="path">${concept(relationship.domain)}<i>→</i>${graphLink(item.rel)}<i>→</i>${concept(relationship.range)}</div>
+ <h3>Source references</h3><div class="predicates">${item.sources.map(sourceLink).join('')}</div>
+ <button class="link" onclick="openSemantic(0,'${q}')">See this in a financial question ↗</button></section></div>`
+ for(const b of $('semantic').querySelectorAll('[data-metric]'))b.onclick=()=>{
+   openMetric(b.dataset.metric)
+   app.querySelector('[data-metric="'+metric+'"]').focus({preventScroll:true})
+ }
+}
+function agentExample(m){
+ const assets=question==='assets'
+ const haircutPct=assets?haircut:0
+ const followUp={
+  limit:'Compare the returned group usage with the approved limit. Report the excess and cite the limit record.',
+  scope:'Follow the returned control links. The direct-only subtotal comes from the company breakdown in this demo. The tool returns the full group total.',
+  loan:'The tool supplies current group usage and the approved limit. The scenario adds the proposed commitment separately. No credit is approved.',
+  assets:'Use the returned stressed collateral value. The haircut leaves the group limit calculation unchanged.'
+ }
+ const example={group_id:'https://example.org/esi/instance/entity/'+root.id,collateral_haircut_pct:haircutPct}
+ const refs=recordsOf(assets?'Collateral':'Group limit')
+ $('reason').innerHTML=`<section class="panel pad agent-demo">
+ <h2>How an agent would use the semantic layer</h2><p>Illustrative calls to the project’s read-only tools, using a saved snapshot. No live AI request runs here.</p>
+ <div class="pair"><div><div class="eyebrow">01 &nbsp; Find the right company</div>
+ <h3 class="code">find_entities</h3><div class="rule">${htmlText(JSON.stringify({query:root.name},null,2))}</div>
+ <p>Check the legal name and country before choosing an ID. The selected parent is ${root.name} in the United Kingdom.</p>
+ <button class="link" onclick="recordsFor(root.name,'Entity')">Check company references ↗</button></div>
+ <div><div class="eyebrow">02 &nbsp; Calculate the group position</div><h3 class="code">analyze_exposure</h3><div class="rule">${htmlText(JSON.stringify(example,null,2))}</div>
+ <p>The tool follows control relationships and aggregates the linked instruments for ${all.length} companies. ${followUp[question]}</p>
+ <button class="link" onclick="recordsFor('','${refs[0].type}')">Inspect ${refs[0].type.toLowerCase()} evidence · ${refs[0].source_id} ↗</button></div></div>
+ ${question==='loan'?`<div class="eyebrow">03 &nbsp; Test the proposed commitment</div>
+ <h3 class="code">project_credit</h3><div class="rule">${htmlText(JSON.stringify({group_id:example.group_id,additional_usd:additional*1e6,proposed_limit_usd:null},null,2))}</div>
+ <p>Projected usage would reach ${m.proposed.value}. This scenario uses the current approved limit.</p>`:''}
+ <div class="note">The calculation returns ${m.usage.value} in group usage against ${m.ceiling.value} approved${assets?' and '+m.stressed.value+' in collateral after the haircut':''}. An agent should flag unresolved identities before presenting a complete answer.</div>
+ <button class="link" onclick="openSemantic(0)">Back to the calculation ↗</button> &nbsp; <button class="link" onclick="go('agent')">Ask the live agent ↗</button></section>`
+}
+
+
+const agentUrl='http://127.0.0.1:8765/#agent'
+const liveAgent=location.origin===new URL(agentUrl).origin
+const prompts=[
+ 'How far above its approved limit is Meridian, and why?',
+ 'What if we lend another $50M with a proposed limit of $350M?',
+ 'Which subsidiary has the most derivative exposure?',
+ 'How much collateral remains after a 30% haircut?',
+ 'Which companies have stale internal grades?',
+ 'How does indirect control change the answer for Meridian? Show the amounts and the source IDs.'
+]
+let activeRun=null,draft='',selectedTurn=0,agentConfig=null
+const turns=[]
+const escapeValue=v=>htmlText(String(v))
+const pretty=v=>escapeValue(JSON.stringify(v,null,2))
+async function checkAgent(){
+ try{
+   const response=await fetch('/api/status',{cache:'no-store'})
+   if(!response.ok)throw Error()
+   agentConfig=await response.json()
+ }catch{
+   agentConfig={configured:false,message:'Cannot reach the local server.'}
+ }
+ if(tab==='agent')agentTab()
+}
+function agentTab(){
+ const ready=liveAgent&&agentConfig?.configured
+ const status=ready?'OpenAI Responses API · Read only':liveAgent?'Connection setup':'Saved walkthrough'
+ app.innerHTML=title('AI Agent','Meridian Global Holdings · UK parent · '+dated+' · Synthetic data',
+ `<span class="chip">${status}</span>`)
+ if(!liveAgent){
+   app.innerHTML+=`<section class="panel pad"><h2>Ask the credit analyst</h2>
+   <p>Open the local app to use the OpenAI Responses API with the five databases.</p>
+   <p style="margin:18px 0"><a class="btn primary" href="${agentUrl}">Open AI Agent ↗</a></p>
+   <details><summary>How to restart the local app</summary><p>Start Docker and configure the OpenAI key on the server. From the project directory, run</p>
+   <pre class="rule">docker compose up -d --wait
+.venv/bin/python -m demo.server</pre></details></section>`
+   return
+ }
+ if(!agentConfig){app.innerHTML+='<p role="status">Checking the agent configuration…</p>';checkAgent();return}
+ const busy=!!activeRun
+ app.innerHTML+=`<form id="ask-form" class="panel ask-panel">
+ <div class="between"><label for="agent-input">Ask a financial question</label><small>${escapeValue(agentConfig.model||'OpenAI')} · ${escapeValue(agentConfig.reasoning_effort||'default')} reasoning</small></div>
+ <div class="entry"><textarea rows="2" required maxlength="1200" id="agent-input" placeholder="What happens if we extend another $50M under a proposed $350M limit?"></textarea>
+ <button id="submit-question" class="btn primary" ${busy||!ready?'disabled':''}>${busy?'Running…':'Ask agent →'}</button></div>
+ <p>Each question starts a new analysis. Your question and synthetic tool results go to OpenAI. API usage is billed.</p></form>
+ ${ready?'':'<div class="review"><span>'+escapeValue(agentConfig.message||'Set OPENAI_API_KEY on the local server or configure ESI_OPENAI_ENV_FILE to point to your existing key file.')+'</span><button class="link" onclick="checkAgent()">Check again ↗</button></div>'}
+ <div id="agent-status" role="status"></div>
+ <div id="agent-result"></div>
+ <div class="panel pad examples"><div class="between"><h2>Try a question</h2><small>Select to edit before asking</small></div>
+ <div class="suggestions">${prompts.map((q,i)=>`<button class="question" data-example="${i}">${q}</button>`).join('')}</div></div>`
+ const box=$('agent-input')
+ box.value=draft
+ box.readOnly=busy
+ box.oninput=()=>draft=box.value
+ box.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('ask-form').requestSubmit()}}
+ for(const b of app.querySelectorAll('[data-example]'))b.onclick=()=>{
+   if(activeRun)return
+   draft=box.value=prompts[b.dataset.example]
+   box.focus()
+ }
+ $('ask-form').onsubmit=e=>{
+   e.preventDefault()
+   const question=box.value.trim()
+   if(ready&&!activeRun&&question)runAgent(question)
+ }
+ if(turns.length)showTurn()
+ else $('agent-result').innerHTML=`<section class="panel pad agent-steps"><div><b>01 &nbsp; Choose a tool</b><p>The model can look up Meridian, request an exposure report or test a credit proposal.</p></div><div><b>02 &nbsp; Check the evidence</b><p>Python follows the control relationships, validates the graph and calculates amounts from the five databases.</p></div><div><b>03 &nbsp; Decide what comes next</b><p>OpenAI receives each result and chooses whether to request another tool or answer. Follow every call here.</p></div></section>`
+}
+async function runAgent(q){
+ const turn={q,events:[],model:agentConfig.model}
+ activeRun=turn;draft=q;selectedTurn=0
+ turns.unshift(turn);turns.length=Math.min(turns.length,8)
+ agentTab()
+ try{
+   const response=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})})
+   if(!response.ok){turn.error=(await response.json()).error;return}
+   const stream=response.body.pipeThrough(new TextDecoderStream()).getReader()
+   let buffer=''
+   while(true){
+     const {done,value}=await stream.read()
+     if(done)break
+     buffer+=value
+     const parts=buffer.split('\n')
+     buffer=parts.pop()
+     for(const part of parts){
+       if(!part.trim())continue
+       const event=JSON.parse(part)
+       turn.events.push(event)
+       if(event.type==='error')turn.error=event.message
+       if(event.type==='answer'){turn.answer=event.text;turn.unverified=event.unverified_ids||[]}
+       if(tab==='agent')showTurn()
+     }
+   }
+   if(!turn.error&&!turn.answer)turn.error='The stream ended before a final answer arrived.'
+ }catch{
+   turn.error='Connection interrupted. Check the local server before submitting another request.'
+ }finally{
+   activeRun=null;draft=turn.answer?'':q
+   if(tab==='agent')showTurn()
+   if(tab==='agent'){ $('submit-question').disabled=false;$('submit-question').textContent='Ask agent →';$('agent-input').readOnly=false;$('agent-input').value=draft }
+ }
+}
+function summarizeResult(name,data){
+ if(data.error)return data.error
+ if(name==='find_entities')return data.map(r=>r.name+(r.country?' · '+r.country:'')).join(' / ')||'No matches'
+ if(name==='project_credit')return exact(data.projected_usage_usd)+' projected · '+position(data.projected_usage_usd,data.comparison_limit_usd)+' comparison limit'
+ if(data.status==='incomplete_review_required')return 'Partial report · Identity review required'
+ if(data.exposure_usd)return data.entities.length+' entities · '+exact(data.exposure_usd.gross_commitment_exposure)+' usage'
+ return 'Result received'
+}
+function toolTrace(turn){
+ const h=escapeValue
+ const out=[]
+ for(const event of turn.events){
+   if(event.type==='request'){
+     out.push(`<div class="trace-round">Round ${event.round} &nbsp; · &nbsp; ${h(event.model)} · ${h(event.reasoning_effort||'default')} reasoning</div>`)
+   }
+   if(event.type!=='call')continue
+   const reply=turn.events.find(r=>r.type==='result'&&r.call_id===event.call_id)
+   out.push(`<section class="tool-card">
+   <div class="between"><b class="code">${h(event.name)}</b><span class="chip ${reply?.result.error?'warn':''}">${reply?reply.ms+' ms':'Calling…'}</span></div>
+   <pre class="rule">${pretty(event.arguments)}</pre>
+   ${reply?`<p>${h(summarizeResult(event.name,reply.result))}</p><details data-call="${h(event.call_id)}"><summary>Full result</summary><small>${h(event.call_id)}</small><pre class="rule">${pretty(reply.result)}</pre></details>`:''}</section>`)
+ }
+ if(turn.answer)out.push('<div class="trace-end">Final answer received</div>')
+ return out.join('')
+}
+function reportEvidence(events){
+ const report=events.findLast(e=>e.type==='result'&&e.name==='analyze_exposure'&&!e.result.error)?.result
+ if(!report)return ''
+ const reads=report.table_reads||[], h=escapeValue
+ const groups=[...new Set(reads.map(r=>r.system))]
+ const indirectRows=(report.by_company||[]).filter(r=>r.control==='indirect')
+ const inference=indirectRows.length && report.exposure_usd ? `<div class="note"><b>Indirect control adds ${fmt(report.indirect_usage_usd)}</b><br>The graph follows control through each subsidiary. ${indirectRows.map(r=>h(r.name)+' ('+fmt(r.total_usd)+')').join(' and ')} count toward the group limit.</div>`:''
+ const edges=report.control_sources.map(e=>`<p>${h(e.parent)} → ${h(e.child)} <small class="code">${h(e.source_id)}</small></p>`).join('')
+ const links=['controls','hasInstrument','hasRiskLimit','securedBy'].map(graphLink).join('')
+ const evidence=groups.map(s=>{
+   const refs=report.evidence.filter(r=>r.source===s)
+   return `<details class="live-refs" data-call="refs-${s}"><summary>${h(systems[s])} · ${refs.length} report reference${refs.length===1?'':'s'}</summary>
+   <p>${db[s]} · ${reads.filter(r=>r.system===s).map(r=>h(r.table)+' × '+r.calls).join(', ')}</p>
+   <pre class="rule">${refs.map(r=>h(r.id)).join('\n')}</pre></details>`
+ }).join('')
+ const amounts=report.exposure_usd
+ return `<section class="answer-evidence"><h3>Ontology · ${h(report.group)}</h3>${edges}${inference}
+ <div class="predicates">${links}</div><h3>Semantic layer</h3>
+ ${amounts?`<div class="rule">Drawn + undrawn + derivatives + guarantees<br>${[amounts.drawn,amounts.undrawn,amounts.derivatives,amounts.guarantees].map(fmt).join(' + ')} = ${fmt(amounts.gross_commitment_exposure)}</div>`:'<p>Incomplete scope · No group limit conclusion.</p>'}
+ <button class="link" onclick="openMetric('usage')">Inspect the group usage definition ↗</button>
+ <h3>Latest report · ${groups.length} databases</h3>
+ <p>Expand a source to see the tables read and record IDs.</p>${evidence}</section>`
+}
+function showTurn(){
+ const turn=turns[selectedTurn],h=escapeValue
+ const previous=$('agent-result')
+ const expanded=new Map([...previous.querySelectorAll('details[open]')].map(d=>[d.dataset.call,d.querySelector('pre')?.scrollTop]))
+ const totals=turn.events.filter(e=>e.type==='usage')
+ const last=turn.events.at(-1)
+ const history=`<div class="between history"><select id="previous-turn" aria-label="Previous questions" ${activeRun?'disabled':''}>${turns.map(({q},i)=>`<option value="${i}" ${selectedTurn===i?'selected':''}>${i?'Earlier':'Latest'} · ${h(q)}</option>`).join('')}</select><button class="link" id="clear-turns" ${activeRun?'disabled':''}>Clear history</button></div>`
+ const status=last?.type==='call'?'Running '+last.name+'…':last?.type==='result'?'Sending the tool result to OpenAI…':'Waiting for OpenAI…'
+ $('agent-status').textContent=activeRun?status:''
+ previous.innerHTML=history+`<div class="pair agent-grid">
+ <section class="panel pad live-answer"><div class="eyebrow">Your question</div><h3>${h(turn.q)}</h3>
+ ${turn.unverified?.length?`<p class="danger">Some source IDs in the answer did not match this report and were removed. Check the database references below.</p>`:''}
+ ${turn.error?`<p class="danger">${h(turn.error)}</p>`:turn.answer?`<div class="agent-text">${h(turn.answer).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>')}</div>`:'<p>The answer will appear here after the model finishes.</p>'}
+ ${reportEvidence(turn.events)}
+ ${activeRun?'':'<button class="link" id="edit-turn">Edit and ask again ↗</button>'}</section>
+ <section class="panel pad agent-audit"><h2>Agent loop</h2>
+ <p>${turn.events.filter(e=>e.type==='request').length} model requests · ${turn.events.filter(e=>e.type==='call').length} tool calls</p>
+ <div class="trace-list">${toolTrace(turn)}</div>
+ ${totals.length?`<small>${sum(totals.map(e=>e.input_tokens)).toLocaleString()} input tokens · ${sum(totals.map(e=>e.output_tokens)).toLocaleString()} output tokens</small>`:''}
+ </section></div>`
+ for(const d of previous.querySelectorAll('details[data-call]')){
+   if(!expanded.has(d.dataset.call))continue
+   d.open=true
+   const pre=d.querySelector('pre')
+   if(pre)pre.scrollTop=expanded.get(d.dataset.call)||0
+ }
+ $('previous-turn').onchange=e=>{selectedTurn=+e.target.value;agentTab()}
+ $('clear-turns').onclick=()=>{turns.length=0;selectedTurn=0;agentTab()}
+ if($('edit-turn'))$('edit-turn').onclick=()=>{draft=$('agent-input').value=turn.q;$('agent-input').focus()}
+}
+
+
+function route(){
+ const page=location.hash.slice(1)
+ if(page==='semantic'||page.startsWith('semantic/')){
+   const [,section,key]=page.split('/')
+   semanticView=section==='metrics'?1:section==='tools'?2:0
+   if(semanticView===1)metric=Object.hasOwn(metrics(),key)?key:'usage'
+   else question=Object.hasOwn(questions,key||section)?(key||section):'limit'
+   go('semantic')
+   return
+ }
+ if(page==='ontology')ontView='Model'
+ if(page==='ontology/graph'){ontView='Graph';go('ontology');return}
+ go(['exposure','ontology','scenario','evidence','agent'].includes(page)?page:'overview')
+}
+window.addEventListener('hashchange',route)
+route()
+</script></body></html>

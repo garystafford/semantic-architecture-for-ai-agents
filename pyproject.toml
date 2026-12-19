@@ -1,0 +1,16 @@
+[project]
+name = "enterprise-semantic-intelligence"
+version = "0.3.0"
+requires-python = ">=3.10"
+dependencies = ["rdflib>=7,<8", "pyshacl>=0.30,<1"]
+[project.optional-dependencies]
+databases = ["psycopg[binary]>=3.2,<4", "pymongo>=4.8,<5", "PyMySQL[rsa]>=1.1,<2", "clickhouse-connect>=0.8,<1"]
+ai = ["openai>=1.90,<3"]
+test = ["pytest>=8,<10"]
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools]
+packages = ["esi", "esi.enterprise", "esi.linkage"]
+[tool.setuptools.package-data]
+esi = ["*.ttl"]

@@ -1,0 +1,62 @@
+# Local synthetic demo only. Ports are loopback-bound; no production credentials.
+services:
+  kyc:
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    image: mongo:7
+    ports: ["127.0.0.1:27018:27017"]
+    volumes: [kyc-data:/data/db]
+  core:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esi -d core"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    image: postgres:16
+    environment: {POSTGRES_DB: core, POSTGRES_USER: esi, POSTGRES_PASSWORD: esi_local_only}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [core-data:/var/lib/postgresql/data]
+  lending:
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=tcp -h 127.0.0.1 -uesi -p$$MYSQL_PASSWORD lending -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    image: mysql:8.4
+    environment: {MYSQL_DATABASE: lending, MYSQL_USER: esi, MYSQL_PASSWORD: esi_local_only, MYSQL_ROOT_PASSWORD: root_local_only}
+    ports: ["127.0.0.1:3307:3306"]
+    volumes: [lending-data:/var/lib/mysql]
+  trading:
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user esi --password $$CLICKHOUSE_PASSWORD --query 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    image: clickhouse/clickhouse-server:25.3
+    environment: {CLICKHOUSE_DB: trading, CLICKHOUSE_USER: esi, CLICKHOUSE_PASSWORD: esi_local_only, CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1}
+    ports: ["127.0.0.1:8124:8123"]
+    volumes: [trading-data:/var/lib/clickhouse]
+  risk:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esi -d risk"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    image: postgres:16
+    environment: {POSTGRES_DB: risk, POSTGRES_USER: esi, POSTGRES_PASSWORD: esi_local_only}
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: [risk-data:/var/lib/postgresql/data]
+volumes:
+  kyc-data: {}
+  core-data: {}
+  lending-data: {}
+  trading-data: {}
+  risk-data: {}

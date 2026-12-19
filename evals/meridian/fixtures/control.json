@@ -1,0 +1,646 @@
+{
+  "case": "control",
+  "question": "For Meridian Global Holdings in the UK, which indirectly controlled companies count toward the group limit? Show their individual amounts, the total group usage, the approved limit and the excess. Cite the control and limit records.",
+  "started_utc": "2026-12-19T04:35:20.716700+00:00",
+  "events": [
+    {
+      "type": "request",
+      "round": 1,
+      "model": "gpt-6-luna",
+      "reasoning_effort": "low"
+    },
+    {
+      "type": "usage",
+      "round": 1,
+      "input_tokens": 618,
+      "output_tokens": 26
+    },
+    {
+      "type": "call",
+      "round": 1,
+      "call_id": "call_1",
+      "name": "find_entities",
+      "arguments": {
+        "query": "Meridian Global Holdings, UK (GB)"
+      }
+    },
+    {
+      "type": "result",
+      "round": 1,
+      "call_id": "call_1",
+      "name": "find_entities",
+      "result": [],
+      "ms": 691
+    },
+    {
+      "type": "request",
+      "round": 2,
+      "model": "gpt-6-luna",
+      "reasoning_effort": "low"
+    },
+    {
+      "type": "usage",
+      "round": 2,
+      "input_tokens": 656,
+      "output_tokens": 44
+    },
+    {
+      "type": "call",
+      "round": 2,
+      "call_id": "call_2",
+      "name": "find_entities",
+      "arguments": {
+        "query": "Meridian Global Holdings"
+      }
+    },
+    {
+      "type": "result",
+      "round": 2,
+      "call_id": "call_2",
+      "name": "find_entities",
+      "result": [
+        {
+          "entity_id": "https://example.org/esi/instance/entity/K41C2E6C503760455",
+          "name": "Meridian Global Holdings",
+          "country": "GB"
+        },
+        {
+          "entity_id": "https://example.org/esi/instance/entity/KB9EE15A7B28EE51E",
+          "name": "Meridian Global Holdings Ltd",
+          "country": "IE"
+        }
+      ],
+      "ms": 168
+    },
+    {
+      "type": "request",
+      "round": 3,
+      "model": "gpt-6-luna",
+      "reasoning_effort": "low"
+    },
+    {
+      "type": "usage",
+      "round": 3,
+      "input_tokens": 785,
+      "output_tokens": 48
+    },
+    {
+      "type": "call",
+      "round": 3,
+      "call_id": "call_3",
+      "name": "analyze_exposure",
+      "arguments": {
+        "group_id": "https://example.org/esi/instance/entity/K41C2E6C503760455",
+        "collateral_haircut_pct": 0
+      }
+    },
+    {
+      "type": "result",
+      "round": 3,
+      "call_id": "call_3",
+      "name": "analyze_exposure",
+      "result": {
+        "group": "Meridian Global Holdings",
+        "entities": [
+          "Meridian Components",
+          "Meridian Freight Services",
+          "Meridian Global Holdings",
+          "Meridian Logistics",
+          "Meridian Treasury"
+        ],
+        "direct_control_edges": [
+          {
+            "parent": "Meridian Global Holdings",
+            "child": "Meridian Logistics"
+          },
+          {
+            "parent": "Meridian Global Holdings",
+            "child": "Meridian Treasury"
+          },
+          {
+            "parent": "Meridian Logistics",
+            "child": "Meridian Components"
+          },
+          {
+            "parent": "Meridian Logistics",
+            "child": "Meridian Freight Services"
+          }
+        ],
+        "exposure_usd": {
+          "drawn": 184200000,
+          "undrawn": 72600000,
+          "derivatives": 38400000,
+          "guarantees": 26800000,
+          "gross_commitment_exposure": 322000000
+        },
+        "risk_limit_usd": 250000000,
+        "limit_breach_usd": 72000000,
+        "shared_collateral_within_group": {
+          "P9174DB9E5C801617": [
+            "FC9D7D96F0A0E83CD",
+            "FCDA2141F45AAF79F",
+            "FEA5D786593A62BF1"
+          ],
+          "PE7B79E266C0CBD46": [
+            "F32DD8645E4243714",
+            "F9A347B5BB373E7A6",
+            "F9DC7EB78B78E58AE",
+            "FD311D31286A6FC06",
+            "FE32F19B364EA6861"
+          ]
+        },
+        "unique_collateral_usd": 100000000,
+        "haircut_pct": 0,
+        "stressed_collateral_usd": 100000000,
+        "metric_note": "Synthetic gross commitment exposure; not regulatory EAD or net loss. Guarantees are separate obligations; no credit conversion, netting or collateral deduction. Collateral value shown separately; legal enforceability not modeled.",
+        "evidence": [
+          {
+            "source": "core",
+            "id": "A07ED888EEF81BA8D"
+          },
+          {
+            "source": "core",
+            "id": "A16F9A2D72AF0ED04"
+          },
+          {
+            "source": "core",
+            "id": "A1DF084997B59C3E1"
+          },
+          {
+            "source": "core",
+            "id": "A27429C69D7F69156"
+          },
+          {
+            "source": "core",
+            "id": "A3A6EA627D9DBFF19"
+          },
+          {
+            "source": "core",
+            "id": "A558826802D943EF1"
+          },
+          {
+            "source": "core",
+            "id": "A5BFB178E1F4B7A80"
+          },
+          {
+            "source": "core",
+            "id": "A890AFA7C45B3BB2D"
+          },
+          {
+            "source": "core",
+            "id": "AA2233A6876D72CBC"
+          },
+          {
+            "source": "core",
+            "id": "ACB396E4606B77C2D"
+          },
+          {
+            "source": "core",
+            "id": "AE31C891CD5A63AE6"
+          },
+          {
+            "source": "core",
+            "id": "AE869E2366821EA6B"
+          },
+          {
+            "source": "kyc",
+            "id": "E15558860C7A37AF4"
+          },
+          {
+            "source": "kyc",
+            "id": "E206A87F371FA753B"
+          },
+          {
+            "source": "kyc",
+            "id": "E3303DD8BA6A55ED6"
+          },
+          {
+            "source": "kyc",
+            "id": "E4C15B104D83DD7A8"
+          },
+          {
+            "source": "kyc",
+            "id": "K41C2E6C503760455"
+          },
+          {
+            "source": "kyc",
+            "id": "K435B22F1720297D0"
+          },
+          {
+            "source": "kyc",
+            "id": "K5D579C0D614EDD36"
+          },
+          {
+            "source": "kyc",
+            "id": "K78C6D6D04D0AF19F"
+          },
+          {
+            "source": "kyc",
+            "id": "K83DE5D9C9FDBCFA5"
+          },
+          {
+            "source": "lending",
+            "id": "F32DD8645E4243714"
+          },
+          {
+            "source": "lending",
+            "id": "F9A347B5BB373E7A6"
+          },
+          {
+            "source": "lending",
+            "id": "F9DC7EB78B78E58AE"
+          },
+          {
+            "source": "lending",
+            "id": "FC9D7D96F0A0E83CD"
+          },
+          {
+            "source": "lending",
+            "id": "FCDA2141F45AAF79F"
+          },
+          {
+            "source": "lending",
+            "id": "FD311D31286A6FC06"
+          },
+          {
+            "source": "lending",
+            "id": "FE32F19B364EA6861"
+          },
+          {
+            "source": "lending",
+            "id": "FEA5D786593A62BF1"
+          },
+          {
+            "source": "lending",
+            "id": "G2BA9D3B6BB1946A3"
+          },
+          {
+            "source": "lending",
+            "id": "G8D76EC21C575D96D"
+          },
+          {
+            "source": "lending",
+            "id": "G9A6BDFC8B8FE8D9B"
+          },
+          {
+            "source": "lending",
+            "id": "GBAAD6A3FF085B002"
+          },
+          {
+            "source": "lending",
+            "id": "GE6E6A0643E082E33"
+          },
+          {
+            "source": "lending",
+            "id": "GFCD21F7B5D963B24"
+          },
+          {
+            "source": "lending",
+            "id": "P9174DB9E5C801617"
+          },
+          {
+            "source": "lending",
+            "id": "PE7B79E266C0CBD46"
+          },
+          {
+            "source": "risk",
+            "id": "L5DCCFD070625628D"
+          },
+          {
+            "source": "trading",
+            "id": "T0A16D8AB6D4CE098"
+          },
+          {
+            "source": "trading",
+            "id": "T15CE9814CEEA5F11"
+          },
+          {
+            "source": "trading",
+            "id": "T1BE42ADF4E04EA75"
+          },
+          {
+            "source": "trading",
+            "id": "T23C02CEB4E15A451"
+          },
+          {
+            "source": "trading",
+            "id": "T347063FA17E58E94"
+          },
+          {
+            "source": "trading",
+            "id": "T45EB9A9BAFC98B07"
+          },
+          {
+            "source": "trading",
+            "id": "T4B75332EEFC232C7"
+          },
+          {
+            "source": "trading",
+            "id": "T4DB463C4CD66FEBF"
+          },
+          {
+            "source": "trading",
+            "id": "T54BA41C2C8BED76B"
+          },
+          {
+            "source": "trading",
+            "id": "T61A85E4A714B8FD9"
+          },
+          {
+            "source": "trading",
+            "id": "T6934C17C2A68FA79"
+          },
+          {
+            "source": "trading",
+            "id": "T78256E4D4C427B4E"
+          },
+          {
+            "source": "trading",
+            "id": "T817C11A98EB635B4"
+          },
+          {
+            "source": "trading",
+            "id": "T8320F010CAAD55FE"
+          },
+          {
+            "source": "trading",
+            "id": "T889B9213E7AF0C6F"
+          },
+          {
+            "source": "trading",
+            "id": "T9706E6966549DE07"
+          },
+          {
+            "source": "trading",
+            "id": "T9B98B170B3463A12"
+          },
+          {
+            "source": "trading",
+            "id": "T9F0F6442F588EB63"
+          },
+          {
+            "source": "trading",
+            "id": "TA38BE0B8669877FB"
+          },
+          {
+            "source": "trading",
+            "id": "TB6BE80E7A2778C71"
+          },
+          {
+            "source": "trading",
+            "id": "TB88A83C7F564EE0B"
+          },
+          {
+            "source": "trading",
+            "id": "TC2455EA1030E318B"
+          },
+          {
+            "source": "trading",
+            "id": "TCE330707A10149EF"
+          },
+          {
+            "source": "trading",
+            "id": "TD908C91DE1B6C2F3"
+          },
+          {
+            "source": "trading",
+            "id": "TDA584467C645FD22"
+          },
+          {
+            "source": "trading",
+            "id": "TEFD8309852991BA4"
+          },
+          {
+            "source": "trading",
+            "id": "TF55D6497AB4AAC25"
+          },
+          {
+            "source": "trading",
+            "id": "TFDBAF23B8B6B34C9"
+          }
+        ],
+        "status": "resolved_scope",
+        "by_company": [
+          {
+            "name": "Meridian Global Holdings",
+            "kyc_id": "K41C2E6C503760455",
+            "control": "parent",
+            "components_usd": {
+              "drawn": 85000000,
+              "undrawn": 30000000,
+              "derivatives": 14000000,
+              "guarantees": 8000000
+            },
+            "total_usd": 137000000,
+            "rating": {
+              "review_id": "V809A871616C5F64A",
+              "subject_id": "R28FB8A59FEFB5C0E",
+              "effective": "2025-09-21",
+              "grade": "BB",
+              "outlook": "positive",
+              "stale": false
+            }
+          },
+          {
+            "name": "Meridian Logistics",
+            "kyc_id": "K435B22F1720297D0",
+            "control": "direct",
+            "components_usd": {
+              "drawn": 40000000,
+              "undrawn": 15000000,
+              "derivatives": 8000000,
+              "guarantees": 10000000
+            },
+            "total_usd": 73000000,
+            "rating": {
+              "review_id": "V7EC41DFA75A49865",
+              "subject_id": "R5919C93FA7242765",
+              "effective": "2025-10-28",
+              "grade": "CCC",
+              "outlook": "positive",
+              "stale": false
+            }
+          },
+          {
+            "name": "Meridian Treasury",
+            "kyc_id": "K5D579C0D614EDD36",
+            "control": "direct",
+            "components_usd": {
+              "drawn": 15000000,
+              "undrawn": 10000000,
+              "derivatives": 6000000,
+              "guarantees": 4000000
+            },
+            "total_usd": 35000000,
+            "rating": {
+              "review_id": "V9D4B121349DAB0F3",
+              "subject_id": "R3DBF6B1B8021C52C",
+              "effective": "2025-10-02",
+              "grade": "BB",
+              "outlook": "stable",
+              "stale": false
+            }
+          },
+          {
+            "name": "Meridian Components",
+            "kyc_id": "K78C6D6D04D0AF19F",
+            "control": "indirect",
+            "components_usd": {
+              "drawn": 24200000,
+              "undrawn": 12600000,
+              "derivatives": 8400000,
+              "guarantees": 4800000
+            },
+            "total_usd": 50000000,
+            "rating": {
+              "review_id": "V2EBDEE09D7A37A2D",
+              "subject_id": "R622BC0286B5DB809",
+              "effective": "2024-06-19",
+              "grade": "A",
+              "outlook": "negative",
+              "stale": true
+            }
+          },
+          {
+            "name": "Meridian Freight Services",
+            "kyc_id": "K83DE5D9C9FDBCFA5",
+            "control": "indirect",
+            "components_usd": {
+              "drawn": 20000000,
+              "undrawn": 5000000,
+              "derivatives": 2000000,
+              "guarantees": 0
+            },
+            "total_usd": 27000000,
+            "rating": {
+              "review_id": "V0A965B9FF26D1DBF",
+              "subject_id": "RADA7D6F64B1B4853",
+              "effective": "2024-09-03",
+              "grade": "BBB",
+              "outlook": "positive",
+              "stale": true
+            }
+          }
+        ],
+        "control_rule": "controlsDirectly implies controls. Transitive controls includes indirectly controlled subsidiaries once.",
+        "indirect_usage_usd": 77000000,
+        "control_sources": [
+          {
+            "parent": "Meridian Global Holdings",
+            "child": "Meridian Logistics",
+            "source_id": "E206A87F371FA753B"
+          },
+          {
+            "parent": "Meridian Global Holdings",
+            "child": "Meridian Treasury",
+            "source_id": "E4C15B104D83DD7A8"
+          },
+          {
+            "parent": "Meridian Logistics",
+            "child": "Meridian Components",
+            "source_id": "E15558860C7A37AF4"
+          },
+          {
+            "parent": "Meridian Logistics",
+            "child": "Meridian Freight Services",
+            "source_id": "E3303DD8BA6A55ED6"
+          }
+        ],
+        "as_of": "2025-12-31",
+        "scope_note": "Matched records only. Unmatched identities without candidates cannot be attributed to a group.",
+        "excluded_relationships": [
+          {
+            "_id": "E1E25A96F64B5F63C",
+            "holder": "K41C2E6C503760455",
+            "investee": "K808570EEC1A9DFF3",
+            "right": "minority",
+            "stake_bp": 3627,
+            "valid_from": "2020-01-01",
+            "valid_until": ""
+          },
+          {
+            "_id": "E2844CAB89E2AC7B8",
+            "holder": "K41C2E6C503760455",
+            "investee": "K82C1249C0B7EA181",
+            "right": "control",
+            "stake_bp": 7500,
+            "valid_from": "2020-01-01",
+            "valid_until": "2024-08-01"
+          }
+        ],
+        "exception_count": 0,
+        "table_reads": [
+          {
+            "system": "kyc",
+            "table": "ownership",
+            "calls": 3
+          },
+          {
+            "system": "kyc",
+            "table": "parties",
+            "calls": 1
+          },
+          {
+            "system": "trading",
+            "table": "fx",
+            "calls": 1
+          },
+          {
+            "system": "lending",
+            "table": "lines",
+            "calls": 1
+          },
+          {
+            "system": "core",
+            "table": "accounts",
+            "calls": 2
+          },
+          {
+            "system": "lending",
+            "table": "pledges",
+            "calls": 1
+          },
+          {
+            "system": "lending",
+            "table": "sureties",
+            "calls": 1
+          },
+          {
+            "system": "trading",
+            "table": "marks",
+            "calls": 1
+          },
+          {
+            "system": "risk",
+            "table": "ceilings",
+            "calls": 1
+          },
+          {
+            "system": "risk",
+            "table": "ratings",
+            "calls": 1
+          }
+        ]
+      },
+      "ms": 197
+    },
+    {
+      "type": "request",
+      "round": 4,
+      "model": "gpt-6-luna",
+      "reasoning_effort": "low"
+    },
+    {
+      "type": "usage",
+      "round": 4,
+      "input_tokens": 3491,
+      "output_tokens": 279
+    },
+    {
+      "type": "answer",
+      "text": "The indirectly controlled companies counting toward Meridian Global Holdings (GB)’s group limit are:\n\n- Meridian Components: $50,000,000\n- Meridian Freight Services: $27,000,000\n- Indirect-company subtotal: $77,000,000\n\nBoth are controlled through Meridian Logistics: Meridian Global Holdings → Meridian Logistics → each subsidiary. The control records are E206A87F371FA753B, E15558860C7A37AF4, and E3303DD8BA6A55ED6.\n\nTotal group usage is $322,000,000 against the approved limit of $250,000,000, an excess of $72,000,000. Limit and exposure records: L5DCCFD070625628D; underlying exposure records include F32DD8645E4243714, F9A347B5BB373E7A6, F9DC7EB78B78E58AE, FC9D7D96F0A0E83CD, FCDA2141F45AAF79F, FD311D31286A6FC06, FE32F19B364EA6861, and FEA5D786593A62BF1.\n\nThe internal usage measure is synthetic gross commitment exposure, not regulatory EAD or loss; collateral is shown separately and not deducted.",
+      "round": 4,
+      "unverified_ids": []
+    }
+  ]
+}

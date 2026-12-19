@@ -1,0 +1,17 @@
+@prefix esi: <https://example.org/esi/finance#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix le: <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LegalPersons/> .
+@prefix debt: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/> .
+@prefix ps: <https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/> .
+
+<https://example.org/esi/fibo-alignment> a owl:Ontology ;
+    dct:source <https://github.com/edmcouncil/fibo/tree/2d73435a4419b66b7c9f44cb9763e35fe8ac7890> ;
+    owl:versionInfo "master_2026Q3" .
+
+# These subclass assertions apply only to this synthetic commercial bank.
+esi:LegalEntity rdfs:subClassOf le:BusinessEntity .
+esi:CreditFacility rdfs:subClassOf debt:CreditFacility .
+esi:Collateral rdfs:subClassOf debt:Collateral .
+esi:DerivativePosition rdfs:subClassOf ps:Position .

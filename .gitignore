@@ -1,0 +1,25 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+*.egg-info/
+output/
+*.pyc
+
+.DS_Store
+.ruff_cache/
+dist/
+build/
+.coverage
+.env.*
+
+# Local evaluation tools and generated reports
+node_modules/
+.promptfoo/
+promptfoo-results.*
+*.log
+
+# Local environments and credentials
+venv/
+*.pem
+*.key

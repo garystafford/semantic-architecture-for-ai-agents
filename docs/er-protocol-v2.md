@@ -1,0 +1,23 @@
+# Incremental ER6–ER8 protocol
+
+## Decision and controls
+
+Predict that dated identity evidence plus separate source corroboration reduces the share of groups needing manual identity review while preserving every ER5 match. Success requires strictly below 10%, no added false links, and no wrong released exposure reports. A smaller safe reduction remains useful. Count every controlled group with at least one unresolved candidate, including nonfinancial candidates. Track review profiles, link recall, and blocked exposure reports separately. Retain the ER5 exposure policy throughout.
+
+Use the original 25,000-group bank, 500-group holdout, and 2,000-group fresh cohort. All three have now been inspected. Use one untouched 2,000-group synthetic replication (seed 161803, excluding both fixed examples) after freezing decisions. Compare paired groups once per deterministic condition. No hosted calls or external purchases. Use a small pilot only for setup. Record elapsed wall time from run initialization to saved grading and integrity checks. Keep failed attempts. Correct only harness or input faults before rerunning in a new directory. No threshold changes based on results.
+
+- Existing uses only the five sources. No registry credential is available at ER6.
+- Supplemented uses the unchanged v1 registry credentials and onboarding history. These are simulated and share a generator with the sources.
+- Expanded starts from exactly the supplemented ER5 assignments. It adds simulated business filings and archived customer records. This is an evidence availability scenario, not a measured property of a real enterprise. No new evidence is retroactively applied to ER5. No changes to synthetic defect rates, labels, or controlled membership.
+
+## Interventions
+
+1. ER6 requires a unique candidate with exactly one disputed identifier, a unique surviving identifier, matching jurisdiction, name, incorporation date and city, and an effective registry credential. Reject plausible rivals, other contradictions, and disagreeing valid evidence. In expanded, also allow a unique current filing matching the complete business description and both master identifiers when the bad value points to no known alternate company. A split between two assigned IDs requires separate customer-bound proof or later corroboration.
+2. ER7 uses valid dated onboarding history, or an archived record with a continuous legal identity through the observation date to the snapshot. Check effective dates, revocation, identifier continuity, aliases and name changes. A successor, reassigned ID, or ambiguous history cannot inherit identity. Also accept stale exact legal names or aliases with unique incorporation and city evidence when a later KYC review confirms the identity. No automatic propagation of ownership transitions.
+3. ER8 estimates per-directory identifier reliability from a separate 4,000-family training simulation (seed 141421). Use smoothed log odds for observed fields and corroboration from other directories linked by ER0 identifiers. Count a directory once. Require combined odds of at least 100 to 1 as a score, not a calibrated probability. Require an independently supported correction for single ID conflicts. For competing assigned IDs require a current filing and an independent source supporting the corrected field. For missing IDs require corroborated incorporation or a verified servicing agreement. No name-only rule, no circular evidence from newly linked rows.
+
+Expanded simulation fixes filing availability at 95% per company and archive availability at 60% per local profile, independent of review status. Include expired filings, broken continuity, revocation, and wrong-company archives. These assumptions explore substantial investments in data acquisition. They are not calibrated to the bank. Record the actual evidence counts. Archive events model former names and reorganizations, with no claim that the base snapshot supplies a real event log.
+
+## Checks and interpretation
+
+Verify preserved ER0 indexes, prior result files and evidence using hashes and exact prediction replay. Require parity before interpreting new results. Persist incremental assignments, supporting evidence, and every group disposition. Freeze all assignments before opening the evaluation labels for scoring. Check every existing and new assignment including orphans, controlled membership, all released exposure components, collateral, limits and breaches. Identify unsafe results even if coverage improves. Report new and remaining groups at each step. Use one-sided 95% zero-event bounds for new links on the replication as an illustrative sensitivity calculation. Dependence within groups and a shared synthetic generator limit generalization.

@@ -1,0 +1,187 @@
+# Enterprise Semantic Intelligence (ESI)
+
+**Beyond Text-to-SQL: ontology-augmented AI agents for the enterprise.**
+
+Version 0.3.0 | Financial services demonstrator | All data is synthetic.
+
+A fictional multinational bank needs to understand whether a corporate group exceeds its internal credit limit. No single operational system has all the necessary information. ESI materializes a shared business vocabulary and relationships from five independent source systems and provides read-only domain tools for an AI agent. Python computes each total and returns the source IDs behind it.
+
+## Start here — Meridian credit review
+
+**[Open the interactive financial demo](demo/index.html)** in a browser. From a local Mac checkout, run `open demo/index.html`. It contains a validated snapshot from the five local databases. The first six tabs work offline. For the live AI Agent, use the local server below.
+
+1. **Overview** introduces Harbor’s credit review and the five banking systems. Choose **Trace the $77M** for a three-step explanation of the two indirect subsidiaries.
+2. **Exposure** compares the parent and direct subsidiaries ($245M) with the entire controlled group ($322M). The current $72M excess stays visible in both views. Select Components to inspect its internal grade and effective date.
+3. **Scenarios** compares current and proposed positions. Try a $350M limit with a $50M additional commitment. Usage would be $22M above the proposal. A 30% haircut values the two distinct collateral assets at $70M without changing usage.
+4. **Source references** links 98 company references to 95 distinct source records. Select a source ID to inspect its context or export a filtered CSV. References overlap and must not be summed.
+5. **[Ontology](demo/index.html#ontology)** retains the Model view and adds an [interactive graph](demo/index.html#ontology/graph). Select a class or relationship to explore its connections and supporting records. Inspect the Meridian example or open **Definitions and validation** for OWL, local FIBO mappings, and SHACL.
+6. **[Semantic Layer](demo/index.html#semantic)** walks through four financial questions. Select a relationship to open its ontology graph, or select a measure to inspect its definition, inputs, and source references. Change the proposed commitment or collateral haircut to recalculate an answer. **Agent tools** illustrates the read-only calls using saved data.
+7. **[AI Agent](http://127.0.0.1:8765/#agent)** uses the CLI’s OpenAI Responses API loop. Ask a question, watch the model choose tools, and expand each **Full result** to see the JSON returned to the model. Each round shows the model and reasoning effort. The app checks recognizable enterprise record IDs in the answer against the report and flags unknown IDs. An ID match alone does not verify a financial claim.
+
+### Start the local AI Agent
+
+Use the seeded enterprise dataset and identity index described in the [enterprise guide](docs/enterprise.md). Set `OPENAI_API_KEY` in the server environment or set `ESI_OPENAI_ENV_FILE` to the path of an existing dotenv file containing that key. The environment key takes precedence. Keep the key outside the repository. From the project root, run
+
+```bash
+.venv/bin/python -m pip install -e '.[ai,databases]'
+docker compose up -d --wait
+export ESI_MODEL=gpt-6-luna
+.venv/bin/python -m demo.server
+```
+
+Open [the local analyst](http://127.0.0.1:8765/#agent). The web default is `gpt-6-luna` with low reasoning effort. Use a model available to your OpenAI project. Each submission sends the question and tool results, including synthetic source IDs, to OpenAI and incurs API usage charges. The browser keeps the last eight questions and their traces in memory until cleared or reloaded. Each question starts a separate analysis.
+
+Try “Which subsidiaries make Meridian exceed its credit limit?” The model calls `find_entities` to distinguish the UK parent from a similarly named Irish company. With the chosen ID, `analyze_exposure` reads the five systems and validates a graph. The graph follows control through intermediate companies. This adds $77M to the $245M direct scope. The semantic layer calculates $322M of usage against a $250M limit. Inspect the source IDs, amounts, and control paths alongside the answer.
+
+For “What if we lend another $50M with a proposed $350M limit?”, the model can call `project_credit` after the report. The projected excess is $22M. Python validates arguments and calculates the scenario. The model receives each result before choosing its next action. The tools cannot issue SQL supplied by the model, approve loans, modify records, or query historical trends.
+
+The [ontology](esi/finance.ttl) defines direct control, indirect control, and minority interests. The graph builder follows those relationships, and the credit calculation sums the instruments of the controlled entities. The interface is a snapshot of the synthetic Meridian case as of December 31, 2025. To refresh it from the existing bank, run `.venv/bin/python demo/refresh.py` with the five services running. The refresh validates the graph and checks the exposure total before updating the embedded snapshot.
+
+## Enterprise snapshot
+
+The enterprise profile uses independent party directories, point-in-time ownership, multiple accounts and currencies, and an explicit identity review queue. The existing `fixture` and `database` profiles remain available as simple baselines. Use `--source enterprise` for the new data.
+
+With the local bank snapshot loaded, run these from the repository root.
+
+```bash
+docker compose up -d --wait
+.venv/bin/python -m esi.enterprise inspect
+.venv/bin/python -m esi --source enterprise --haircut 30 --validate
+.venv/bin/python -m esi.enterprise inspect --entity "Mariner Distribution Ltd"
+.venv/bin/python -m esi.enterprise review --limit 5
+```
+
+See the [enterprise data guide](docs/enterprise.md) for setup, raw tables, matching rules, and verification. For the new Meridian case, five companies contribute to the original $322M total. The separate Irish company with a similar name illustrates why a registration number alone is insufficient.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    KYC[MongoDB: Customer / KYC] --> M[Source mappings and identity resolution]
+    CORE[PostgreSQL: Core banking] --> M
+    LEND[MySQL: Lending and collateral] --> M
+    TR[ClickHouse: Trading and treasury] --> M
+    RISK[PostgreSQL: Risk and compliance] --> M
+    M --> KG[RDF knowledge graph]
+    OWL[OWL domain ontology] --> KG
+    KG --> S[Semantic tools and exposure rules]
+    M --> S
+    S --> AI[Responses API agent]
+    AI --> USER[Risk analyst]
+```
+
+| Source | Technology | Source records |
+|---|---|---|
+| Customer / KYC | MongoDB | legal entities, direct control, minority interests |
+| Core banking | PostgreSQL | drawn balances, facility references, signed transaction history |
+| Lending / collateral | MySQL | commitments, guarantees, collateral assets |
+| Trading / treasury | ClickHouse | counterparty positions and exposure |
+| Risk / compliance | PostgreSQL (separate instance) | consolidated risk limits |
+
+ESI materializes RDF in memory and can export it to Turtle. The [ontology guide](ontology/README.md) covers the four FIBO subclass mappings, SHACL constraints, and a SPARQL query for checking the group perimeter.
+
+## Run the small fixture
+
+Use Python 3.11 from the project root. The fixture needs no containers or API key.
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[test]'
+python -m pytest -q
+python -m esi --groups 1 --haircut 30 --validate --graph output/fixture.ttl
+```
+
+## Query the original database baseline
+
+From a configured project with seeded volumes, run the following commands. The database query builds a graph for the named company, its control hierarchy, and direct minority holdings of those companies. Only controlled companies and the root contribute to exposure. The graph excludes transaction history.
+
+```bash
+docker compose up -d --wait
+.venv/bin/python -m esi --source database --haircut 30 --validate --graph output/meridian.ttl
+.venv/bin/python -m esi --source database --entity 'Meridian Logistics'
+ESI_TEST_DATABASES=1 .venv/bin/python -m pytest -q
+```
+
+## Create a fresh baseline deployment
+
+**Seeding replaces the demo collections and tables across all five services.** Use dedicated local volumes. Skip this step if you want to keep the existing data. Seeding commits each system separately. If interrupted, repeat it and verify before querying.
+
+```bash
+source .venv/bin/activate
+python -m pip install -e '.[databases,test]'
+docker compose up -d --wait
+python -m esi --seed-db --groups 25000 --history 50 --seed 42
+python -m esi --verify-db --groups 25000 --history 50 --seed 42
+```
+
+For a smaller run use `--groups 100 --history 10` for both commands. The default history length is zero. Each group generates 26 snapshot records across four companies. At 25,000 groups, this yields 650,000 snapshot records. Fifty signed entries per account add five million transactions over 2023–2025. Keep in-memory fixture runs small because they materialize every group's graph.
+
+The services bind only to localhost on ports 27018, 5433, 3307, 8124, and 5434. Credentials are for this local demo only. Use `docker compose stop` to release runtime resources and retain the data.
+
+## Replay the agent offline
+
+Run `python3 evals/meridian/replay.py` to check three saved traces without an API key or Docker. The [offline evaluation guide](evals/meridian/README.md) includes the Promptfoo command and the limits of these checks.
+
+## Run the agent from the CLI
+
+The CLI shares [the Responses loop](esi/agent.py) with the web app. Set `OPENAI_API_KEY` in your shell and choose a model with `--model` or `ESI_MODEL`. The CLI uses the SDK’s environment configuration. The file pointer above is specific to the web server.
+
+```bash
+python -m pip install -e '.[ai,databases]'
+python -m esi --source enterprise --model gpt-6-luna --ask 'What is our consolidated exposure to Meridian Global Holdings in the UK and what happens if collateral falls by 30%?'
+```
+
+Omit `--source enterprise` for the in-memory fixture or use `--source database` for the original five-service baseline. The loop allows up to eight model responses per question and requests `store=False`. For the API protocol see [OpenAI function calling](https://developers.openai.com/api/docs/guides/function-calling).
+
+## Original baseline scenario for Meridian Global Holdings
+
+Meridian controls Meridian Logistics, which controls Meridian Components. Meridian Ventures is a minority holding and must not be included merely because Meridian owns a minority interest. The group names are fictional. The entity mapping uses common synthetic registration references and contract IDs, not an LLM matching names.
+
+| Metric | Expected USD |
+|---|---:|
+| Drawn balances | 184,200,000 |
+| Undrawn commitments | 72,600,000 |
+| Derivative counterparty exposure | 38,400,000 |
+| Separate guarantee obligations | 26,800,000 |
+| Gross commitment exposure | **322,000,000** |
+| Group limit | 250,000,000 |
+| Limit breach | 72,000,000 |
+| Unique collateral value | 100,000,000 |
+| Collateral after 30% haircut | 70,000,000 |
+
+Internal group limit usage includes drawn balances, all undrawn commitments, reported positive derivative exposures, and guarantees assumed to be separate bank-issued obligations at face value. The enterprise snapshot converts source amounts to USD using dated rates. The example excludes credit conversion factors, netting, collateral deductions, and regulatory exposure or loss calculations. Collateral is shown separately and counted once per asset. Real-world risk reporting needs validated policies, financial data controls, temporal snapshots and reconciliation.
+
+## Baseline verification and scope
+
+- The original Meridian example remains fixed. Other groups vary in control structure, balances, and limits. Their seeded values changed in 0.2.0.
+- Database verification compares every snapshot row with its seeded projection, checks transaction counts and closing balances for every account, and validates up to four group reports against a separate ledger calculation. See [evaluation](docs/evaluation.md) for limits.
+- The project includes an offline agent test. Live model quality, costs, and the proposed comparison of four architectures remain unmeasured.
+- The [roadmap](docs/architecture.md) covers graph persistence, richer data, and the planned article with four additional industry examples.
+
+## Entity resolution experiment
+
+The [ER0–ER5 comparison](docs/er-results.md) measures manual review and incorrect links across 25,000 groups. The [protocol](docs/er-protocol.md) separates the existing five sources from a scenario with simulated registry and onboarding evidence. The experiment reads the saved baseline and writes a separate directory. The enterprise commands above still use ER0.
+
+Run the 2,000-group replication locally with a new output path.
+
+```bash
+.venv/bin/python -m esi.linkage output/er-study/replication --snapshots fresh
+.venv/bin/python scripts/er_residuals.py output/er-study/replication/fresh
+```
+
+### Extending ER5 through ER8
+
+The [continuation results](docs/er-results-v2.md) and [protocol](docs/er-protocol-v2.md) cover conflict adjudication, identity history, and source reliability. The command below replays the saved ER0–ER5 decisions, verifies their file hashes, and writes new decisions to a separate folder. The expanded scenario adds simulated filings and archival records. It never rewrites the operational data or the original results.
+
+With the v1 artifacts in place, run a new synthetic replication without the database services.
+
+```bash
+.venv/bin/python -m esi.linkage.continuation output/er-study/v2-replication --snapshots replication
+```
+
+For a new checkout, first run the ER0–ER5 replication above and append `--prior output/er-study/replication` to the continuation command. See the results for the full four-cohort command.
+
+### Optional ER9 study
+
+The [offline comparison and API estimate](docs/er9-offline.md) cover supporting record linkage. The demo runs independently of this study.
