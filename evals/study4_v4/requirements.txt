@@ -1,0 +1,8 @@
+owlrl==7.6.2
+rdflib==7.6.0
+sqlglot==30.41.0
+openai==2.54.0
+psycopg[binary]==3.3.10
+PyMySQL[rsa]==1.2.4
+clickhouse-connect==0.15.1
+pymongo==4.20.3

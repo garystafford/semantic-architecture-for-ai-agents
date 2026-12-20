@@ -1,0 +1,224 @@
+{
+  "app_html_sha256": "1ecb63176f140c4bb8b01728772b0f5cd323a7e1dea8c2a13e50f5511e6e468d",
+  "app_status": {
+    "configured": true,
+    "model": "gpt-6-luna",
+    "reasoning_effort": "low"
+  },
+  "bank_hashes_equal_across_three_scans": true,
+  "bank_records_checked": 10942531,
+  "code": {
+    "deadline": 300,
+    "effort": "low",
+    "files": {
+      "compose.yaml": "1561f6a16c7adf40f64a36ca5f8ad827f754e45555f3532c4d47bab5329a98f7",
+      "docs/native-query-study-design-draft-3-2.md": "bbdf6c414124ffa810321a131d55924ff2f2a151bbcd7897d4d3e6e2922a39da",
+      "esi/enterprise/schema.py": "83522db6e69c3ee705ff4f5433aaeee67a857e0f1fe9529f7b005c1b4591eb14",
+      "esi/enterprise/store.py": "c0f0de9557f054bbbdf9ec172fe9beea10aed8dc26c983050a85895490a10f1c",
+      "esi/fibo.ttl": "d451f69231d05a7e82ac77d72bcc1cdc4b4bd095be78d5e06f9178220272abc1",
+      "esi/finance.ttl": "3daa156ad1189a9214c302584d1a638c00df37587ebc65bf2c715611b5e23772",
+      "esi/local_auth.py": "c646d7f214f31f95f481d030fca552c2596f093dd771d75ffbf2a1969dfb3c9f",
+      "esi/storage.py": "0d1b8e873cb56c9d0d5746073bfd934c39c3aa5b6cc5275da8e1dcdb90a8a6b9",
+      "evals/native/__init__.py": "ed319d32535f35b9504ee03b03fee6023f2b8cf545dd1e8b77dc18fce3483a17",
+      "evals/native/audit.py": "26a215b0ce72a912241cb83324e731529b9d657e089e2429c13fb05421015071",
+      "evals/native/contract.py": "f161e4d93a88d77004dd9bfd04ffc09a4a32de6595f84a224cb884af20de9dac",
+      "evals/native/grading.py": "99164b34e2bd77569f93a42670db849518d6d52078c0940970991a89fdf5ba7a",
+      "evals/native/knowledge.py": "7196080f1a9a4e2feaf576a1d84894c6e5048feaca972e8fd83234964879c4a7",
+      "evals/native/measures.py": "a89730e153fc331406cbcc696a176a1d1557b547a322b88bf2c62469a7961484",
+      "evals/native/queries.py": "c5f7d343ac7f033ceda4cf4a5a9417a8e04b857ddc7982e28fbd7dd6c107a12a",
+      "evals/native/requirements.txt": "2ca6fc247cd93ef9ac0fa8b3ac72b79500c11e2882caa36717f42c698ea38b1a",
+      "evals/native/review.py": "f75a6c92cf9b4b0ab2d400ef4050c4ca8dccb0ca779c7cfef4ef837fa9d23cea",
+      "evals/native/run.py": "28cec19ed73753f241477ea1d6c42bff2849059c9ed5fde8e7a9628fdcdf009a",
+      "evals/native/sources.py": "3a2ab8903d4f9ca9bdbf5888d604af343bc380ef6706506a6b20c4f476449c57",
+      "evals/native/test_native.py": "73ee9bd09074af4ccf933c5c55df55e7de3dd63d97a953572c35590b29de6088",
+      "evals/native/test_offline.py": "fa7790120984399beb09e8da97ca664851a1f4b8a1f68d9b87ffc229c83958b0",
+      "evals/native/tools.py": "57d24ec3a3a0988b677832d1732e51ab834aa119ac0fd09c820f9762b3223da2",
+      "scripts/provision_native.py": "8077b9305bcd889e6aa9c661082d7117366ae453d5b4496d4ff2820f4f21869f"
+    },
+    "model": "gpt-6-luna",
+    "output": 2200,
+    "prompt": "1fd70c784c6f7a2d6926e9096c7e9ccdb977e0df38d215de72b6f0d29df7fd4a",
+    "rounds": 24,
+    "tools": {
+      "A": "4cdb6c013949363ce1613d716c6ee4745e2ea182825cbdd8ec309f0ccd6cd9c4",
+      "B": "887f5549b0518613d08201c3e37faa17f5ae7d8d3809c7f6d048bc0184fc1c32",
+      "E": "d0b6dd4056270315599e2bf7bb20beb727ea3d7f1fe78df97989d253bf973e4e"
+    }
+  },
+  "code_sha256": "3d432dfa78fdc558ffd641d2e0e70a441517f85d99bc01de07910b86a432785f",
+  "kyc_collections_matched": 8,
+  "local_artifact_sha256": {
+    "before.json": "a94e3f254fcd3046ea86f939587bc2d131c2517d4c40627f335032dfab8df5cd",
+    "end.json": "73d9d06a8d4501004fdd4f69225ca05a32ea3698480646961a81d0244fd7b5fd",
+    "full.txt": "32704f695b13e13d3892a89afd7a47bad9b287584d777f48905f6901cd870001",
+    "kyc.archive.gz": "2f50f1f0866872fca1245fc2b3488f9101e4f8331aa19ebd202edf18bb372f0d",
+    "native-first.txt": "cd648a7ab05e79c74bb046121c84214f7953cf143f8913dee16e59233f8a37d3",
+    "native-second.txt": "4534033ab4333a32e0c76f03ee19ec0e5b2fc8e53b56639e0512aae161b488f7",
+    "start.json": "73d9d06a8d4501004fdd4f69225ca05a32ea3698480646961a81d0244fd7b5fd"
+  },
+  "original_history": {
+    "archived_files_changed_in_workspace": [
+      "esi/storage.py"
+    ],
+    "archived_originals": 335,
+    "authenticated_storage_sha256": "0d1b8e873cb56c9d0d5746073bfd934c39c3aa5b6cc5275da8e1dcdb90a8a6b9",
+    "original_storage_sha256": "1776d00368a417d19f5f041a0fa1f9199afeb69c37fc7589f706682bca3e022f",
+    "protected_in_place": 376,
+    "study2": 781,
+    "study3": 327
+  },
+  "paid_requests": 0,
+  "scope": "native offline qualification only",
+  "scored_attempts": 0,
+  "source_state": {
+    "as_of": "2025-12-31",
+    "bank": {
+      "manifest.json": "0f838937c29a947841bf34f47ae13c7cd00566224733e9b5407f7657d22380f6",
+      "resolution.sqlite": "da3b6f4726086c6a5140923f256820c05ce52f3b3c50c4eb21178546774eb734"
+    },
+    "tables": {
+      "accounts": [
+        266978,
+        "0x2098276b412fc57da6b10f377ab3242e10af879fe420579c09398c614afb1d7b18502"
+      ],
+      "borrowers": [
+        114457,
+        "0xdf676522b454ab30b0f6fc75f83a1d10f1f26eb4a10174857bcdc2056029c8dfa7ce"
+      ],
+      "ceilings": [
+        50000,
+        "0x61b49a09272a82a8b4d6f81b9158c587cd227406877360c0315c8355dec597c1bb97"
+      ],
+      "counterparties": [
+        74083,
+        "0x90c2dd6fc7c762e965fb1c48bd0ce638590ff201fb6ac342d82485ca496cbb195094"
+      ],
+      "customers": [
+        107415,
+        "0xd2b6cfd68f361c25eadd219cc86fba870095d94149a08cb19eb19d60bbbe01af8041"
+      ],
+      "fx": [
+        8,
+        "0x328f83d03a77d36f4078b2a899c9d3632f3fd6aced3a432f6c4f57b44dd64dc4c"
+      ],
+      "lines": [
+        166519,
+        "0x1455c182bd9cfcaa1e8bf3320d1f9830caad74624d3179e8eb8b76c7f1ccc40f9ab3d"
+      ],
+      "marks": [
+        668540,
+        "0x51aea7875eaabdd3faa7cb5915528132423236487eb534dd834188dc06f62429011fb"
+      ],
+      "ownership": [
+        90916,
+        "0xb1ecf9e1aeba017595a387fda3d1d7a12433f60e00cece29cfe165deb8fd5edea695"
+      ],
+      "parties": [
+        115916,
+        "0xe2d43940fe37b9a8a6a58c0e5bd38e3fa7f3ba9e2fe8be1501937f12e229664fc1d1"
+      ],
+      "pledges": [
+        57652,
+        "0x70a618b94cff6db515bfcc131fb32879de34c7e2526a970ea02b607c6cdce406e958"
+      ],
+      "postings": [
+        8817939,
+        "0x434eb5663ffafb772892b18cb1cc62d413d864afe8645f75ad8f4b240d4eba669e3daa"
+      ],
+      "ratings": [
+        231832,
+        "0x1c4e49518f975926d8368b3b15ebf170f3f963e9009205292793ad355eb85d1861e26"
+      ],
+      "subjects": [
+        127196,
+        "0xf8768890720de938c50d923d7a30e77f4f720d408017c6e6484c948d28c9ae22ce54"
+      ],
+      "sureties": [
+        53080,
+        "0x67a6baa3c9abc4120c8e8d62687b0ee6fc2f2d9d1cdd6795fb4e0432769ecd65a553"
+      ]
+    },
+    "versions": {
+      "core": [
+        "PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+        [
+          [
+            "e3_bank_accounts",
+            "SELECT"
+          ],
+          [
+            "e3_bank_customers",
+            "SELECT"
+          ],
+          [
+            "e3_bank_postings",
+            "SELECT"
+          ]
+        ]
+      ],
+      "kyc": [
+        "7.0.50",
+        [
+          {
+            "actions": [
+              "find"
+            ],
+            "resource": {
+              "collection": "e3_bank_ownership",
+              "db": "kyc"
+            }
+          },
+          {
+            "actions": [
+              "find"
+            ],
+            "resource": {
+              "collection": "e3_bank_parties",
+              "db": "kyc"
+            }
+          }
+        ]
+      ],
+      "lending": [
+        "8.4.13",
+        [
+          "GRANT SELECT ON `lending`.`e3_bank_borrowers` TO `study4_lending`@`%`",
+          "GRANT SELECT ON `lending`.`e3_bank_lines` TO `study4_lending`@`%`",
+          "GRANT SELECT ON `lending`.`e3_bank_pledges` TO `study4_lending`@`%`",
+          "GRANT SELECT ON `lending`.`e3_bank_sureties` TO `study4_lending`@`%`",
+          "GRANT USAGE ON *.* TO `study4_lending`@`%`"
+        ]
+      ],
+      "risk": [
+        "PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+        [
+          [
+            "e3_bank_ceilings",
+            "SELECT"
+          ],
+          [
+            "e3_bank_ratings",
+            "SELECT"
+          ],
+          [
+            "e3_bank_subjects",
+            "SELECT"
+          ]
+        ]
+      ],
+      "trading": [
+        "25.3.14.14",
+        [
+          "GRANT SELECT ON trading.e3_bank_counterparties TO study4_trading",
+          "GRANT SELECT ON trading.e3_bank_fx TO study4_trading",
+          "GRANT SELECT ON trading.e3_bank_marks TO study4_trading"
+        ]
+      ]
+    }
+  },
+  "test_passes": {
+    "evals/native/test_native.py": 15,
+    "evals/native/test_offline.py": 41,
+    "tests/": 82
+  }
+}

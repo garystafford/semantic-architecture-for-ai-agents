@@ -9,7 +9,7 @@ from demo.agent import answer, api_key, model
 from esi.agent import LoopError, reasoning_effort
 
 HOST = "127.0.0.1"
-PORT = 8765
+PORT = 8876
 SLOT = BoundedSemaphore(1)
 
 

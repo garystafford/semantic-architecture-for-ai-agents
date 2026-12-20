@@ -16,7 +16,7 @@ A fictional multinational bank needs to understand whether a corporate group exc
 4. **Source references** links 98 company references to 95 distinct source records. Select a source ID to inspect its context or export a filtered CSV. References overlap and must not be summed.
 5. **[Ontology](demo/index.html#ontology)** retains the Model view and adds an [interactive graph](demo/index.html#ontology/graph). Select a class or relationship to explore its connections and supporting records. Inspect the Meridian example or open **Definitions and validation** for OWL, local FIBO mappings, and SHACL.
 6. **[Semantic Layer](demo/index.html#semantic)** walks through four financial questions. Select a relationship to open its ontology graph, or select a measure to inspect its definition, inputs, and source references. Change the proposed commitment or collateral haircut to recalculate an answer. **Agent tools** illustrates the read-only calls using saved data.
-7. **[AI Agent](http://127.0.0.1:8765/#agent)** uses the CLI’s OpenAI Responses API loop. Ask a question, watch the model choose tools, and expand each **Full result** to see the JSON returned to the model. Each round shows the model and reasoning effort. The app checks recognizable enterprise record IDs in the answer against the report and flags unknown IDs. An ID match alone does not verify a financial claim.
+7. **[AI Agent](http://127.0.0.1:8876/#agent)** uses the CLI’s OpenAI Responses API loop. Ask a question, watch the model choose tools, and expand each **Full result** to see the JSON returned to the model. Each round shows the model and reasoning effort. The app checks recognizable enterprise record IDs in the answer against the report and flags unknown IDs. An ID match alone does not verify a financial claim.
 8. **[Evaluations](demo/index.html#evaluations)** shows three saved questions and answers alongside their Promptfoo scores. Expand each model round to inspect token counts, tool arguments, and returned records. Select **Download trace** to save the question and event history as JSON. Viewing this tab requires no API key or running databases.
 
 ### Start the local AI Agent
@@ -30,7 +30,7 @@ export ESI_MODEL=gpt-6-luna
 .venv/bin/python -m demo.server
 ```
 
-Open [the local analyst](http://127.0.0.1:8765/#agent). The web default is `gpt-6-luna` with low reasoning effort. Use a model available to your OpenAI project. Each submission sends the question and tool results, including synthetic source IDs, to OpenAI and incurs API usage charges. The browser keeps the last eight questions and their traces in memory until cleared or reloaded. Each question starts a separate analysis.
+Open [the local analyst](http://127.0.0.1:8876/#agent). The web default is `gpt-6-luna` with low reasoning effort. Use a model available to your OpenAI project. Each submission sends the question and tool results, including synthetic source IDs, to OpenAI and incurs API usage charges. The browser keeps the last eight questions and their traces in memory until cleared or reloaded. Each question starts a separate analysis.
 
 Try “Which subsidiaries make Meridian exceed its credit limit?” The model calls `find_entities` to distinguish the UK parent from a similarly named Irish company. With the chosen ID, `analyze_exposure` reads the five systems and validates a graph. The graph follows control through intermediate companies. This adds $77M to the $245M direct scope. The semantic layer calculates $322M of usage against a $250M limit. Inspect the source IDs, amounts, and control paths alongside the answer.
 
@@ -55,6 +55,8 @@ docker compose up -d --wait
 See the [enterprise data guide](docs/enterprise.md) for setup, raw tables, matching rules, and verification. For the new Meridian case, five companies contribute to the original $322M total. The separate Irish company with a similar name illustrates why a registration number alone is insufficient.
 
 ## Architecture
+
+Harbor Credit runs one agent with three read-only tools. [How an agentic application can evolve](docs/agent-evolution.md) explores when to add finer tools, delegate work to specialists, or introduce independent verification.
 
 ```mermaid
 flowchart LR
@@ -93,6 +95,10 @@ python -m pytest -q
 python -m esi --groups 1 --haircut 30 --validate --graph output/fixture.ttl
 ```
 
+## Local database access
+
+MongoDB now requires authentication. Preserve the private local files in `~/.config/enterprise-semantic-intelligence/` along with the existing volumes. The app uses its own KYC login. [Native qualification and setup](evals/native/native-review.md) describes the separate read-only study accounts. Never reseed a populated bank to fix a login problem.
+
 ## Query the original database baseline
 
 From a configured project with seeded volumes, run the following commands. The database query builds a graph for the named company, its control hierarchy, and direct minority holdings of those companies. Only controlled companies and the root contribute to exposure. The graph excludes transaction history.
@@ -112,6 +118,7 @@ ESI_TEST_DATABASES=1 .venv/bin/python -m pytest -q
 source .venv/bin/activate
 python -m pip install -e '.[databases,test]'
 docker compose up -d --wait
+python -m scripts.provision_native bootstrap-kyc
 python -m esi --seed-db --groups 25000 --history 50 --seed 42
 python -m esi --verify-db --groups 25000 --history 50 --seed 42
 ```
@@ -157,7 +164,7 @@ Internal group limit usage includes drawn balances, all undrawn commitments, rep
 
 - The original Meridian example remains fixed. Other groups vary in control structure, balances, and limits. Their seeded values changed in 0.2.0.
 - Database verification compares every snapshot row with its seeded projection, checks transaction counts and closing balances for every account, and validates up to four group reports against a separate ledger calculation. See [evaluation](docs/evaluation.md) for limits.
-- The project includes an offline agent test. Live model quality, costs, and the proposed comparison of four architectures remain unmeasured.
+- Three [recorded agent runs](evals/meridian/README.md) support offline regression checks. The controlled comparison of data access variants and the proposed agent architecture changes remain untested.
 - The [roadmap](docs/architecture.md) covers graph persistence, richer data, and the planned article with four additional industry examples.
 
 ## Entity resolution experiment

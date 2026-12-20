@@ -14,6 +14,10 @@ The primary demonstration is financial services: consolidated credit and counter
 4. Keep gross commitment exposure separate from regulatory measures and collateral-adjusted metrics. No write-capable tools. Record source IDs, snapshot versions, query time, transformation version, and eventual inference paths. Enterprise reports use eight currencies and a fixed closing date. Arbitrary historical dates remain future work.
 5. Build a single service interface and allow alternate backends for controlled experiments. Run the agent via bounded Responses API tools; later add MCP if useful for portability. Add a graph explorer and side-by-side evaluation UI only after the calculations are trustworthy.
 
+## Agent architecture
+
+The current application uses one agent. The [four-stage recommendation](agent-evolution.md) uses recorded Meridian questions to explain when finer tools, specialist agents, or independent verification might help. These are optional changes to test separately from the data access variants in M4.
+
 ## Roadmap
 
 | Milestone | Deliverable | Acceptance |

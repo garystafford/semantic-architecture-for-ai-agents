@@ -2,6 +2,8 @@
 
 A bank has two customer files for Meridian Global Holdings. One says `MERIDIAN GLOBAL HLDGS PLC` and lacks both registration and tax identifiers. Another company in Ireland has almost the same name and the same registration number as the British parent. How much exposure belongs to the British group?
 
+See [Phase 1 enterprise data](enterprise-phase1.md) for the expanded groups, 13 monthly valuations, and a comparison with the original bank.
+
 ## Inspect the existing bank
 
 Run these commands from the project directory with Docker Desktop running. The first query shows source fields before normalization, the matching evidence, and competing candidates.
@@ -29,6 +31,7 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[databases,test]'
 docker compose up -d --wait
+python -m scripts.provision_native bootstrap-kyc
 python -m esi.enterprise seed --snapshot example --groups 100 --seed 42
 python -m esi.enterprise resolve --snapshot example
 python -m esi.enterprise verify --snapshot example

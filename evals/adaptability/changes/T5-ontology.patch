@@ -1,0 +1,38 @@
+--- ontology
++++ T5
+@@ -11,7 +11,24 @@
+ 
+ class Domain:
+     def define(self):
++        self.latest = {}
++        for row in self.rows:
++            node = A[row["ref"]]
++            self.g.add((node, E.recordedAt, Literal(row["seen"])))
++            if row["start"] <= DAY and (not row["end"] or DAY <= row["end"]):
++                self.g.add((node, E.revisionOf, A[row["key"]]))
++        for key in set(self.g.objects(None, E.revisionOf)):
++            candidates = list(self.g.subjects(E.revisionOf, key))
++            received = {
++                node: str(self.g.value(node, E.recordedAt)) for node in candidates
++            }
++            latest = max(received.values())
++            winners = [n for n in candidates if received[n] == latest]
++            if len(winners) != 1:
++                raise ValueError("Conflicting latest revision")
++            self.latest[key] = winners[0]
+         self.predicates = {
++            "withdrawal": E.terminatesControl,
+             "control": E.controlsDirectly,
+             "minority": E.ownsMinorityInterestIn,
+         }
+@@ -19,6 +36,10 @@
+     def classify(self, r):
+         if r["start"] > DAY or (r["end"] and r["end"] < DAY):
+             return "inactive"
++        if self.latest[A[r["key"]]] != A[r["ref"]]:
++            return "superseded"
++        if r["kind"] == "withdrawal":
++            return "revoked"
+         prop = self.predicates.get(r["kind"], E.otherLink)
+         if E.controls in self.g.transitive_objects(prop, RDFS.subPropertyOf):
+             return "control"

@@ -1,0 +1,29 @@
+--- relational
++++ T4
+@@ -7,6 +7,7 @@
+ 
+ class Domain:
+     categories = """case when start>:day or (finish<>'' and finish<:day) then 'inactive'
++        when kind='guarantor' and :policy='combined' then 'review'
+         when kind='control' then 'control' else 'other' end"""
+     sql = "select ref, {categories} as state from edges"
+ 
+@@ -32,10 +33,17 @@
+                   join claims c on e.ref=c.ref where c.state='control')
+                   select a,b from reach""").fetchall()
+             self.paths = set(paths)
++            self.review_links = db.execute(
++                "select parent,child from edges join claims using(ref) where state='review'"
++            ).fetchall()
+ 
+     def resolve(self, root):
+         members = {root} | {b for a, b in self.paths if a == root}
+-        return members, set()
++        return (
++            members,
++            {external for obligor, external in self.review_links if obligor in members}
++            - members,
++        )
+ 
+     def weight(self):
+         return (1, 1)

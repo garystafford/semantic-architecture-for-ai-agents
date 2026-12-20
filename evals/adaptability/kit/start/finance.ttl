@@ -1,0 +1,26 @@
+@prefix esi: <https://example.org/esi/finance#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+<https://example.org/esi/finance> a owl:Ontology ; rdfs:comment "Local educational ontology with a separate FIBO alignment module." .
+esi:LegalEntity a owl:Class .
+esi:GroupParent a owl:Class ; rdfs:subClassOf esi:LegalEntity .
+esi:FinancialInstrument a owl:Class .
+esi:CreditFacility a owl:Class ; rdfs:subClassOf esi:FinancialInstrument .
+esi:DerivativePosition a owl:Class ; rdfs:subClassOf esi:FinancialInstrument .
+esi:Guarantee a owl:Class ; rdfs:subClassOf esi:FinancialInstrument .
+esi:Collateral a owl:Class .
+esi:RiskLimit a owl:Class .
+esi:SourceRecord a owl:Class .
+esi:controlsDirectly a owl:ObjectProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:LegalEntity ; rdfs:subPropertyOf esi:controls .
+esi:controls a owl:ObjectProperty, owl:TransitiveProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:LegalEntity .
+esi:ownsMinorityInterestIn a owl:ObjectProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:LegalEntity .
+esi:hasInstrument a owl:ObjectProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:FinancialInstrument .
+esi:securedBy a owl:ObjectProperty ; rdfs:domain esi:CreditFacility ; rdfs:range esi:Collateral .
+esi:hasRiskLimit a owl:ObjectProperty ; rdfs:domain esi:LegalEntity ; rdfs:range esi:RiskLimit .
+esi:hasSourceRecord a owl:ObjectProperty ; rdfs:range esi:SourceRecord .
+esi:amountUSD a owl:DatatypeProperty ; rdfs:range xsd:integer .
+esi:sourceSystem a owl:DatatypeProperty ; rdfs:range xsd:string .
+esi:sourceId a owl:DatatypeProperty ; rdfs:range xsd:string .
+esi:drawnUSD a owl:DatatypeProperty ; rdfs:domain esi:CreditFacility ; rdfs:range xsd:integer .
+esi:commitmentUSD a owl:DatatypeProperty ; rdfs:domain esi:CreditFacility ; rdfs:range xsd:integer .

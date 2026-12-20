@@ -1,0 +1,12 @@
+--- ontology
++++ T2
+@@ -11,7 +11,9 @@
+ 
+ class Domain:
+     def define(self):
++        self.g.add((E.managementControl, RDFS.subPropertyOf, E.controlsDirectly))
+         self.predicates = {
++            "management": E.managementControl,
+             "control": E.controlsDirectly,
+             "minority": E.ownsMinorityInterestIn,
+         }

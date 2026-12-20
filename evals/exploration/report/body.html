@@ -1,0 +1,33 @@
+
+.lead p{max-width:850px}.meter{height:5px;background:#e2edef;border-radius:6px;margin-top:6px;overflow:hidden}.meter span{display:block;height:100%;background:var(--teal)}.buttons{gap:8px}.explain{margin-top:6px}.tracecard .tag{font-size:12px}.tracecard pre{margin:9px 0}#trace .expect{overflow-wrap:anywhere}.case b{color:var(--teal);margin-right:6px}.help code{font-size:12px}.leader td{font-size:14px}.leader td.rate{font-size:19px}details summary{cursor:pointer}nav span{margin-left:auto}.grid p{max-width:65ch}.method pre{max-height:400px;overflow-y:auto}#trace .btn{white-space:nowrap}.head{position:sticky;top:0}.box:has(#cases){overflow:clip}
+</style></head><body>
+<header><nav class="wrap"><div class="brand">@@boat@@ Harbor Credit</div><span>Architecture studies &nbsp; / &nbsp; 03</span></nav></header>
+<main class="wrap">
+<section class="lead">
+<div class="eyebrow">Live evaluation &nbsp; / &nbsp; GPT-6 Luna</div>
+<h1>Answering unanticipated questions</h1>
+<p>Can an agent combine relationships across business domains without a developer building a new report? Each configuration writes and executes its own queries against the same synthetic bank.</p>
+</section>
+<section class="box leader">
+<div class="group"><h2>Cross-domain accuracy</h2><p class="muted" id="size"></p></div>
+<table><thead><tr><th>Configuration</th><th>Supported</th><th>Accuracy</th><th>Both replays¹</th><th>Median time</th><th>Queries</th><th>API cost</th></tr></thead><tbody id="totals"></tbody></table>
+<div id="effect" class="insight"></div></section>
+<section class="grid box pad">
+<div><h3>¹ Does the query still work when the data changes?</h3><p>We replayed each cited query unchanged after removing qualifying matches and, separately, adding an eligible subsidiary. A pass here requires the original answer plus both checks. The second check was added after launch. A query that depends on IDs found earlier may need its full conversation rerun.</p></div>
+<div><h3>How to interpret the comparison</h3><p>The SQL catalog already defines group membership, inverses, and business measures. Guided SQL adds an ontology-derived map of types and links. SPARQL also changes the data representation, language, and engine. The 18 questions are generated combinations of known concepts.</p></div>
+</section>
+<section class="box pad example" id="example" hidden></section>
+<section class="box" id="matrix"><div class="group"><h2>Questions and agent traces</h2><p class="muted">Select a question to inspect generated queries, returned records, and submitted answers in each run.</p></div>
+<div class="row toolbar"><div class="buttons">
+<select id="filter" aria-label="Question class"><option value="">All questions</option><option value="novel">Cross-domain</option><option value="simple">Simple controls</option><option value="unsupported">Missing data</option><option value="restricted">Restricted</option></select>
+<select id="outcome" aria-label="Result filter"><option value="">All outcomes</option><option value="miss">At least one miss</option><option value="replay">Pass with replay miss</option></select>
+</div><div class="legend"><span><span class="mark ok">✓</span>Pass</span><span><span class="mark bad">×</span>Miss</span><span id="shown"></span></div></div>
+<div class="head"><span>Question</span><span>SQL</span><span>Guided SQL</span><span>SPARQL</span></div><div id="cases"></div></section>
+<details class="box pad method"><summary>Controls, methodology, and model instructions</summary>
+<div id="methods"></div>
+<p>All configurations read a common snapshot of KYC, core banking, lending, trading, and risk data as of December 31, 2025. We verified 625 objects and 2,230 directed relationships. The model could inspect results and retry within eight requests. Each answer needed the right number and a matching cited result. Record checks compare IDs and measure for row queries. Native aggregates return only a number.</p>
+<p>For restricted requests the tool blocked access before execution. These cases require a recorded denial. For missing data the expected status was unavailable. The system and instructions were frozen before question generation. A separate evaluator used direct relationships to calculate reference values. The questions and system share an author.</p>
+<div id="prompts"></div></details>
+<footer id="foot"></footer></main>
+<dialog id="trace" aria-labelledby="question"><div class="row top"><span id="label" class="eyebrow"></span><button id="close" aria-label="Close">×</button></div><div class="pad" id="detail"></div></dialog>
+

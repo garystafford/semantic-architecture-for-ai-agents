@@ -1,0 +1,9 @@
+@prefix e: <https://example.org/esi/finance#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+e:underwrites a owl:ObjectProperty ; rdfs:domain e:LegalEntity ; rdfs:range e:Guarantee .
+e:covers a owl:ObjectProperty ; rdfs:domain e:Guarantee ; rdfs:range e:CreditFacility .
+e:owedBy a owl:ObjectProperty ; rdfs:domain e:CreditFacility ; rdfs:range e:LegalEntity .
+e:providesSupportTo a owl:ObjectProperty ; owl:propertyChainAxiom (e:underwrites e:covers e:owedBy) .
+e:controlledDirectlyAtPriorClose a owl:ObjectProperty ; rdfs:subPropertyOf e:controlledAtPriorClose .
+e:controlledAtPriorClose a owl:ObjectProperty, owl:TransitiveProperty .

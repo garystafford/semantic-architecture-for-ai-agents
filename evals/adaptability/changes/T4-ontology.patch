@@ -1,0 +1,32 @@
+--- ontology
++++ T4
+@@ -14,12 +14,15 @@
+         self.predicates = {
+             "control": E.controlsDirectly,
+             "minority": E.ownsMinorityInterestIn,
++            "guarantor": E.guaranteedBy,
+         }
+ 
+     def classify(self, r):
+         if r["start"] > DAY or (r["end"] and r["end"] < DAY):
+             return "inactive"
+         prop = self.predicates.get(r["kind"], E.otherLink)
++        if self.policy == "combined" and prop == E.guaranteedBy:
++            return "review"
+         if E.controls in self.g.transitive_objects(prop, RDFS.subPropertyOf):
+             return "control"
+         return "other"
+@@ -62,7 +65,12 @@
+         members = {root} | {
+             str(b)[len(I) :] for b in self.g.objects(I[root], E.controls)
+         }
+-        return members, set()
++        review = {
++            str(party)[len(I) :]
++            for k in members
++            for party in self.g.objects(I[k], E.guaranteedBy)
++        }
++        return members, review - members
+ 
+     def weight(self):
+         return (1, 1)

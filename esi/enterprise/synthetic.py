@@ -231,7 +231,7 @@ def country_post(rng, cc):
     return str(n)
 
 
-def companies(rng, g):
+def companies(rng, g, *, division_size=None):
     brand = rng.choice(PREFIX) + rng.choice(SUFFIX)
     sector = rng.choice(SECTORS)
     size = rng.choices([1, 2, 3, 4, 5, 6, 8, 12, 18], [9, 18, 17, 17, 13, 10, 8, 5, 3])[
@@ -239,7 +239,28 @@ def companies(rng, g):
     ]
     size = len(MERIDIAN) if g == 0 else (len(SPECIAL) if g == 1 else size)
     home = rng.choice(list(OFFICES))
-    roles = rng.sample(ROLES, size - 1)
+    if division_size is None:
+        roles = rng.sample(ROLES, size - 1)
+    else:
+        # A multinational division can have several regional operating companies.
+        size = division_size
+        regions = (
+            "Global",
+            "Asia",
+            "Pacific",
+            "North",
+            "South",
+            "Americas",
+            "Europe",
+            "Western",
+            "Eastern",
+            "Central",
+            "EMEA",
+            "Atlantic",
+            "International",
+        )
+        roles = rng.sample([f"{r} {job}" for r in regions for job in ROLES], size - 1)
+        depth = rng.randint(5, 9)
     people = []
     scale = rng.choice([1, 2, 3, 5, 10, 25])
     for i in range(size):
@@ -250,6 +271,9 @@ def companies(rng, g):
             if i
             else None
         )
+        if division_size is not None and 0 < i <= depth:
+            # Non-controlling and divested branches still occur outside the spine.
+            parent, kind = i - 1, "control"
         name = f"{brand} {sector} {roles[i - 1] if i else 'Holdings'} {OFFICES[cc][1]}"
         if g == 0:
             name, cc, parent, kind, *amounts = MERIDIAN[i]
@@ -425,10 +449,12 @@ def local(usd, ccy):
     return (usd * 1000000 + RATES[ccy] // 2) // RATES[ccy]
 
 
-def group(g, seed=42, *, observe=None):
+def group(g, seed=42, *, observe=None, division_size=None):
     rng = Random(f"esi3/{seed}/{g}")
     rows = defaultdict(list)
-    people = companies(rng, g)
+    if division_size is not None and (g < 2 or not 2 <= division_size <= 250):
+        raise ValueError("A division needs 2–250 companies and a non-anchor group")
+    people = companies(rng, g, division_size=division_size)
     labels = []
     assets = []
     for _ in range(max(2, len(people) // 2)):

@@ -1,0 +1,17 @@
+--- relational
++++ T3
+@@ -7,8 +7,13 @@
+ 
+ class Domain:
+     categories = """case when start>:day or (finish<>'' and finish<:day) then 'inactive'
++        when kind='exclude' and policy=:policy then 'exclusion'
++        when kind='control' and child in (select child from excluded) then 'blocked'
+         when kind='control' then 'control' else 'other' end"""
+-    sql = "select ref, {categories} as state from edges"
++    sql = """with excluded as (
++            select child from edges where kind='exclude' and policy=:policy and start<=:day
++              and (finish='' or finish>=:day))
++          select ref, {categories} as state from edges"""
+ 
+     def __init__(self, rows, policy, cut):
+         self.policy = policy

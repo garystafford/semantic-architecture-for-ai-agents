@@ -89,9 +89,14 @@ def relational(system):
 def mongo():
     from pymongo import MongoClient
 
+    from .local_auth import local_password
+
     return MongoClient(
         "127.0.0.1",
         int(os.getenv("ESI_MONGO_PORT", "27018")),
+        username="esi_app",
+        password=os.getenv("ESI_MONGO_APP_PASSWORD") or local_password("mongo_app"),
+        authSource="kyc",
         serverSelectionTimeoutMS=5000,
     )
 
