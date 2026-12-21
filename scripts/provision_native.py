@@ -159,7 +159,9 @@ if __name__ == "__main__":
             raise SystemExit("expected a source name")
         try:
             provision(source)
-        except Exception as exc:  # noqa: BLE001 - never print commands containing passwords
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 - never print commands containing passwords
             raise SystemExit(
                 f"{source} stopped: {type(exc).__name__}, code {getattr(exc, 'code', None)}. Inspect roles before resuming."
             ) from None

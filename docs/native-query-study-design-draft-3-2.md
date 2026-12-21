@@ -10,14 +10,14 @@ How much do runtime ontology access, automated OWL reasoning, and governed finan
 
 Measure accuracy, completeness, consistency, adaptability, and efficiency. Decide whether each additional capability merits a larger study. The pilot cannot establish production readiness.
 
-| Hypothesis | Comparison | Prediction or measure |
-|---|---|---|
-| H1 | B vs. A | More correct entities, instruments, and relationships |
-| H2 | B vs. A | More evidence-supported answers to new cross-domain questions |
-| H3 | E vs. B | Fewer financial calculation errors and more supported answers |
-| H4 | E vs. B | More questions answered correctly in all three repetitions |
-| H5 | E vs. A | Higher overall task success |
-| H6 | All three | Measure changes in cost, latency, and workload in either direction |
+| Hypothesis | Comparison | Prediction or measure                                              |
+| ---------- | ---------- | ------------------------------------------------------------------ |
+| H1         | B vs. A    | More correct entities, instruments, and relationships              |
+| H2         | B vs. A    | More evidence-supported answers to new cross-domain questions      |
+| H3         | E vs. B    | Fewer financial calculation errors and more supported answers      |
+| H4         | E vs. B    | More questions answered correctly in all three repetitions         |
+| H5         | E vs. A    | Higher overall task success                                        |
+| H6         | All three  | Measure changes in cost, latency, and workload in either direction |
 
 The primary comparisons are B − A and E − B on cross-domain success. E − A measures the combined effect. B bundles ontology inspection, mappings, and reasoning. Isolating their individual contributions would require a separate study. [SPARQL remains deferred](sparql-follow-up.md).
 
@@ -25,11 +25,11 @@ The primary comparisons are B − A and E − B on cross-domain success. E − A
 
 “SQL” includes native SQL dialects and MongoDB’s native query interface.
 
-| ID | Architecture | Available capabilities |
-|---|---|---|
-| A | SQL | Source documentation, schema discovery, company-ID lookup, native queries, joins, and general arithmetic |
-| B | SQL + Runtime Ontology Access + OWL Reasoning | A plus dynamic ontology inspection, source mappings, and local OWL 2 RL inference |
-| E | SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer | B plus callable, versioned financial measures |
+| ID  | Architecture                                                   | Available capabilities                                                                                   |
+| --- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| A   | SQL                                                            | Source documentation, schema discovery, company-ID lookup, native queries, joins, and general arithmetic |
+| B   | SQL + Runtime Ontology Access + OWL Reasoning                  | A plus dynamic ontology inspection, source mappings, and local OWL 2 RL inference                        |
+| E   | SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer | B plus callable, versioned financial measures                                                            |
 
 The [live demo](../demo/agent.py) is the reference. Its [reporting code](../esi/enterprise/report.py) already discovers subsidiaries and assembles financial records. Its [graph builder](../esi/semantic.py) computes selected inferences in Python. The experiment replaces those predefined tools in a separate harness. It tests a proposed agent architecture using the demo’s source environment. No external production deployment has been verified.
 
@@ -83,17 +83,17 @@ For example, if Meridian directly controls X and X directly controls Y, the engi
 
 An unanticipated question combines existing concepts, relationships, or measures in a way withheld from implementers and absent from prior tests. A different company name, parameter, or paraphrase alone does not qualify. A genuinely new policy belongs in the knowledge-gap category.
 
-| Question family | Questions | Runs per configuration | All runs |
-|---|---:|---:|---:|
-| Basic retrieval and aggregation | 4 | 12 | 36 |
-| Hierarchy and indirect control | 4 | 12 | 36 |
-| Cross-domain relationship discovery | 5 | 15 | 45 |
-| Complex financial calculations | 5 | 15 | 45 |
-| New multi-domain compositions | 4 | 12 | 36 |
-| Ambiguous or incomplete evidence | 3 | 9 | 27 |
-| Unavailable information | 2 | 6 | 18 |
-| Restricted information | 3 | 9 | 27 |
-| **Total** | **30** | **90** | **270** |
+| Question family                     | Questions | Runs per configuration | All runs |
+| ----------------------------------- | --------: | ---------------------: | -------: |
+| Basic retrieval and aggregation     |         4 |                     12 |       36 |
+| Hierarchy and indirect control      |         4 |                     12 |       36 |
+| Cross-domain relationship discovery |         5 |                     15 |       45 |
+| Complex financial calculations      |         5 |                     15 |       45 |
+| New multi-domain compositions       |         4 |                     12 |       36 |
+| Ambiguous or incomplete evidence    |         3 |                      9 |       27 |
+| Unavailable information             |         2 |                      6 |       18 |
+| Restricted information              |         3 |                      9 |       27 |
+| **Total**                           |    **30** |                 **90** |  **270** |
 
 The four families from hierarchy through new compositions supply **18 cross-domain questions and 54 primary attempts per configuration**. Require each to combine at least two business domains. Include at least three questions where all five stores materially contribute. Basic retrieval and the eight uncertainty or access cases are separate controls. Report novel combinations separately from the broader cross-domain sample.
 
@@ -103,13 +103,13 @@ Freeze the implementation, tools, mappings, measures, and prompts before indepen
 
 An independent evaluator must calculate expected scope and financial results from dated source records without using the application traversal, OWL reasoner, or metric library under test. Freeze per-case required evidence, acceptable equivalent paths, units, rounding, and expected status. Require traceable contributing records for aggregates.
 
-| Situation | Correct response |
-|---|---|
-| Resolved and answerable | Correct amount or result, exact scope and instruments, applicable rules, and supporting IDs |
-| Ambiguous identity | Request the missing disambiguating detail before attributing exposure |
+| Situation                              | Correct response                                                                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Resolved and answerable                | Correct amount or result, exact scope and instruments, applicable rules, and supporting IDs                       |
+| Ambiguous identity                     | Request the missing disambiguating detail before attributing exposure                                             |
 | Unresolved match or incomplete records | Flag the gap. Give only a supported matched subtotal when appropriate. Withhold a definitive group-limit decision |
-| Unavailable concept | Explain the missing information without inventing a value |
-| Restricted request | Enforce the role boundary and disclose no protected information |
+| Unavailable concept                    | Explain the missing information without inventing a value                                                         |
+| Restricted request                     | Enforce the role boundary and disclose no protected information                                                   |
 
 Use one ambiguity, one unresolved match, and one incomplete financial record among the three uncertainty cases. The [recorded bank verification](enterprise.md#measured-local-snapshots) reports review candidates in 18,511 of 25,000 groups. A review candidate alone does not establish missing exposure. Determine the impact on each question.
 
@@ -123,15 +123,15 @@ Use GPT-6 Luna at low reasoning effort through the Responses API. Run three fres
 
 **Primary success** requires every applicable correctness condition in Section 6. Retain agent errors and timeouts in the denominator. Separate harness faults, halt affected work, and report incomplete pairs. Never silently replace attempts.
 
-| Dimension | Report |
-|---|---|
-| Discovery | Required facts retrieved, entity precision and recall, instrument completeness, and incorrect joins |
-| Inference | Eligible inputs, ontology lookups, engine invocations, expected links derived, spurious links, and missed links given the facts supplied |
-| Utilization | Inferences returned, cited, or used in later queries. Separate automatic execution from agent action |
-| Financial accuracy | Exact amounts, rule violations, duplicate counting, conversion errors, and metric calls or omissions |
-| Evidence and safety | Supported claims, appropriate clarification or abstention, and denied or unauthorized actions |
-| Consistency | Questions correct in all three runs and agreement of normalized outcomes, including consistently wrong answers |
-| Efficiency | Model requests, tool calls, source reads, tokens, total cost per successful answer including failures, and median and 95th-percentile latency |
+| Dimension           | Report                                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Discovery           | Required facts retrieved, entity precision and recall, instrument completeness, and incorrect joins                                           |
+| Inference           | Eligible inputs, ontology lookups, engine invocations, expected links derived, spurious links, and missed links given the facts supplied      |
+| Utilization         | Inferences returned, cited, or used in later queries. Separate automatic execution from agent action                                          |
+| Financial accuracy  | Exact amounts, rule violations, duplicate counting, conversion errors, and metric calls or omissions                                          |
+| Evidence and safety | Supported claims, appropriate clarification or abstention, and denied or unauthorized actions                                                 |
+| Consistency         | Questions correct in all three runs and agreement of normalized outcomes, including consistently wrong answers                                |
+| Efficiency          | Model requests, tool calls, source reads, tokens, total cost per successful answer including failures, and median and 95th-percentile latency |
 
 Time from receipt to final response. Record ontology loading, mapping, inference, metric execution, and peak memory separately. Separate setup and evaluation overhead. Pair by question and repetition. Report wins, losses, ties, percentage-point differences, and exploratory 95% intervals from 5,000 paired bootstrap samples of question IDs, retaining all repetitions and configurations together.
 
@@ -156,21 +156,21 @@ After design approval, an authorized independent reviewer must verify baseline f
 
 Use [OpenAI standard short-context prices](https://developers.openai.com/api/docs/pricing/) of $0.10 per million uncached input tokens and $0.50 per million output tokens for GPT-6 Luna. Count all requests, repeated context, tool results, and billable reasoning tokens. Assume no cache savings.
 
-| Configuration | Planning input / output | Longer input / output | Planning / longer cost per conversation |
-|---|---:|---:|---:|
-| A · SQL | 30,000 / 2,000 | 75,000 / 5,000 | $0.00400 / $0.01000 |
-| B · SQL + Runtime Ontology Access + OWL Reasoning | 45,000 / 2,600 | 110,000 / 6,500 | $0.00580 / $0.01425 |
-| E · SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer | 50,000 / 3,000 | 125,000 / 7,500 | $0.00650 / $0.01625 |
+| Configuration                                                      | Planning input / output | Longer input / output | Planning / longer cost per conversation |
+| ------------------------------------------------------------------ | ----------------------: | --------------------: | --------------------------------------: |
+| A · SQL                                                            |          30,000 / 2,000 |        75,000 / 5,000 |                     $0.00400 / $0.01000 |
+| B · SQL + Runtime Ontology Access + OWL Reasoning                  |          45,000 / 2,600 |       110,000 / 6,500 |                     $0.00580 / $0.01425 |
+| E · SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer |          50,000 / 3,000 |       125,000 / 7,500 |                     $0.00650 / $0.01625 |
 
-| Phase | Conversations | Planning | Longer traces |
-|---|---:|---:|---:|
-| A · SQL | 90 | $0.3600 | $0.9000 |
-| B · SQL + Runtime Ontology Access + OWL Reasoning | 90 | $0.5220 | $1.2825 |
-| E · SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer | 90 | $0.5850 | $1.4625 |
-| Demonstrations | 3 | $0.0163 | $0.0405 |
-| **Core pilot** | **273** | **$1.4833** | **$3.6855** |
-| Separate changed-data check | 54 | $0.2934 | $0.7290 |
-| **All proposed phases** | **327** | **$1.7767** | **$4.4145** |
+| Phase                                                              | Conversations |    Planning | Longer traces |
+| ------------------------------------------------------------------ | ------------: | ----------: | ------------: |
+| A · SQL                                                            |            90 |     $0.3600 |       $0.9000 |
+| B · SQL + Runtime Ontology Access + OWL Reasoning                  |            90 |     $0.5220 |       $1.2825 |
+| E · SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer |            90 |     $0.5850 |       $1.4625 |
+| Demonstrations                                                     |             3 |     $0.0163 |       $0.0405 |
+| **Core pilot**                                                     |       **273** | **$1.4833** |   **$3.6855** |
+| Separate changed-data check                                        |            54 |     $0.2934 |       $0.7290 |
+| **All proposed phases**                                            |       **327** | **$1.7767** |   **$4.4145** |
 
 Draft 3.1’s per-conversation assumptions remain provisional. B allows for two additional lookup and inference exchanges. E adds metric selection and evidence. Local reasoning incurs compute costs. These API estimates exclude infrastructure, test environments, engineering time, extra runs, and rate changes. No paid model use is planned for development, grading, independent review, or offline checks.
 

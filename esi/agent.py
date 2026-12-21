@@ -251,9 +251,11 @@ def ask(bank, question, model, *, client=None, emit=None, context=""):
                 result = turn.run(call.name, args)
             except ValueError as exc:
                 result = {
-                    "error": str(exc)[:300]
-                    if isinstance(exc, ToolInputError)
-                    else "Unable to validate this report. Check the entity and source data."
+                    "error": (
+                        str(exc)[:300]
+                        if isinstance(exc, ToolInputError)
+                        else "Unable to validate this report. Check the entity and source data."
+                    )
                 }
             except Exception:  # noqa: BLE001 - never forward driver diagnostics
                 send(

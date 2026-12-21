@@ -4,6 +4,8 @@ A bank has two customer files for Meridian Global Holdings. One says `MERIDIAN G
 
 See [Phase 1 enterprise data](enterprise-phase1.md) for the expanded groups, 13 monthly valuations, and a comparison with the original bank.
 
+See [Phase 1.1](enterprise-phase11.md) for the calibrated portfolio, identity histories, and validation results across all 25,000 groups.
+
 ## Inspect the existing bank
 
 Run these commands from the project directory with Docker Desktop running. The first query shows source fields before normalization, the matching evidence, and competing candidates.
@@ -44,13 +46,13 @@ Each seed creates new tables and collections. Existing snapshot names are refuse
 
 Every table or collection below has the prefix `e3_bank_` for the default snapshot. For example, use `SELECT * FROM e3_bank_customers LIMIT 5` in the core PostgreSQL database.
 
-| Service | Collections or tables | Grain and sources of variation |
-|---|---|---|
-| MongoDB, kyc | parties, ownership | KYC master with addresses, aliases, incorporation dates, review dates, and industry. Dated control or minority rights and ownership percentages. |
-| PostgreSQL, core | customers, accounts, postings | Independent CIFs, branch and currency, one or more accounts per credit line, and 12–54 irregular postings per account. |
-| MySQL, lending | borrowers, lines, sureties, pledges | Commitments, servicing references, maturities, spreads, guarantee forms, and dated shared collateral appraisals. |
-| ClickHouse, trading | counterparties, marks, fx | Shortened trading names, derivatives by book and product, two valuation dates per trade, and eight synthetic FX rates. |
-| PostgreSQL, risk | subjects, ratings, ceilings | Dated grade and outlook changes, stale credit reviews, and prior and current policy limits. |
+| Service             | Collections or tables               | Grain and sources of variation                                                                                                                   |
+| ------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| MongoDB, kyc        | parties, ownership                  | KYC master with addresses, aliases, incorporation dates, review dates, and industry. Dated control or minority rights and ownership percentages. |
+| PostgreSQL, core    | customers, accounts, postings       | Independent CIFs, branch and currency, one or more accounts per credit line, and 12–54 irregular postings per account.                           |
+| MySQL, lending      | borrowers, lines, sureties, pledges | Commitments, servicing references, maturities, spreads, guarantee forms, and dated shared collateral appraisals.                                 |
+| ClickHouse, trading | counterparties, marks, fx           | Shortened trading names, derivatives by book and product, two valuation dates per trade, and eight synthetic FX rates.                           |
+| PostgreSQL, risk    | subjects, ratings, ceilings         | Dated grade and outlook changes, stale credit reviews, and prior and current policy limits.                                                      |
 
 The generator creates families of 1–18 companies in 12 jurisdictions. A family can contain a divested business and descendants of a minority investment. Only active control edges as of December 31, 2025 contribute to consolidation. The ontology materializes indirect control. No source party file outside KYC contains the KYC key. The servicing reference links a contract in lending to its accounts in core. Both customer identities must independently agree before the loan is counted.
 
@@ -80,16 +82,16 @@ Values use minor currency units and fixed synthetic closing rates, rounded to wh
 
 ## Measured local snapshots
 
-| Measure | bank, seed 42 | holdout, seed 1199 |
-|---|---:|---:|
-| Corporate groups | 25,000 | 500 |
-| Source records | 10,942,531 | 220,629 |
-| Profiles checked against KYC | 423,151 | 8,568 |
-| Automatic links | 364,705 | 7,393 |
-| Manual review | 54,874 | 1,103 |
-| Unmatched | 3,572 | 72 |
-| Incorrect automatic links observed | 0 | 0 |
-| Recall among linkable profiles | 86.92% | 87.02% |
-| Groups with one or more review candidates | 18,511 | 353 |
+| Measure                                   | bank, seed 42 | holdout, seed 1199 |
+| ----------------------------------------- | ------------: | -----------------: |
+| Corporate groups                          |        25,000 |                500 |
+| Source records                            |    10,942,531 |            220,629 |
+| Profiles checked against KYC              |       423,151 |              8,568 |
+| Automatic links                           |       364,705 |              7,393 |
+| Manual review                             |        54,874 |              1,103 |
+| Unmatched                                 |         3,572 |                 72 |
+| Incorrect automatic links observed        |             0 |                  0 |
+| Recall among linkable profiles            |        86.92% |             87.02% |
+| Groups with one or more review candidates |        18,511 |                353 |
 
 The error scenarios deliberately stress the review queue. The group count includes uncertain records that may lack current financial products. It measures review workload under this policy. The 18,511 affected groups are 74.0% of the main snapshot. This rate is sensitive to the injected defect mix and the decision to flag every plausible candidate. The second seed was run after choosing matching rules and shares the same generator and two anchor scenarios.

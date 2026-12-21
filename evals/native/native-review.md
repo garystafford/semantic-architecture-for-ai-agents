@@ -10,13 +10,13 @@ The user approved enabling MongoDB authentication, configuring five read-only cr
 
 All 138 tests passed with no skips. The total includes 82 app tests, 41 isolated study tests and 15 native checks. Zero hosted model requests were made. The five databases remained separate. KYC restarted on the original named volume. The four other database services stayed up. The web server restarted with the original application and key-file reference. Its page checksum, configured status, model and reasoning setting matched the pre-change state.
 
-| System | Local engine | Study principal | Permitted bank objects | Restricted read | Zero-row write |
-|---|---|---|---|---|---|
-| KYC | MongoDB 7.0.50 | study4_kyc | parties, ownership | Denied | Denied |
-| Core | PostgreSQL 16.16 | study4_core | customers, accounts, postings | Denied | Denied |
-| Lending | MySQL 8.4.13 | study4_lending | borrowers, lines, pledges, sureties | Denied | Denied |
-| Trading | ClickHouse 25.3.14.14 | study4_trading | counterparties, marks, fx | Denied | Denied |
-| Risk | PostgreSQL 16.16 | study4_risk | subjects, ratings, ceilings | Denied | Denied |
+| System  | Local engine          | Study principal | Permitted bank objects              | Restricted read | Zero-row write |
+| ------- | --------------------- | --------------- | ----------------------------------- | --------------- | -------------- |
+| KYC     | MongoDB 7.0.50        | study4_kyc      | parties, ownership                  | Denied          | Denied         |
+| Core    | PostgreSQL 16.16      | study4_core     | customers, accounts, postings       | Denied          | Denied         |
+| Lending | MySQL 8.4.13          | study4_lending  | borrowers, lines, pledges, sureties | Denied          | Denied         |
+| Trading | ClickHouse 25.3.14.14 | study4_trading  | counterparties, marks, fx           | Denied          | Denied         |
+| Risk    | PostgreSQL 16.16      | study4_risk     | subjects, ratings, ceilings         | Denied          | Denied         |
 
 All bank object names use the `e3_bank_` prefix. At the database boundary, tests targeted existing pilot objects with empty predicates and attempted writes matching zero rows. All five engines denied both operations. MongoDB also refused an anonymous collection listing and an anonymous find. Its study role permits find on two collections. The app retains a separate KYC read/write account for its existing data loading functions. The administrator is separate from both. Existing SQL app logins were left untouched.
 
@@ -50,4 +50,3 @@ For a **fresh installation only**, start Compose and run `python -m scripts.prov
 ## Next review gate
 
 Independent holdout selection and sealed answers remain separate. The three paid Meridian demonstrations have not run. User review and separate spending authorization are required before any hosted call. Scoring needs its own approval following demonstration review. The native verification record is an offline checkpoint, not an execution authorization.
-

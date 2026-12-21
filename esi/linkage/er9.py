@@ -118,9 +118,9 @@ def grade(state, cases, folder, cohort, arm, stages=STAGES, paired=None):
             "profiles_pending": len(cases) - len(accepted),
             "new_links": added,
             "matched": matched + len(accepted),
-            "recall": (matched + len(accepted) - len(errors)) / linkable
-            if linkable
-            else None,
+            "recall": (
+                (matched + len(accepted) - len(errors)) / linkable if linkable else None
+            ),
             "false_links": len(errors),
             "wrong_proposals": raw_wrong,
             "blocked": len(blocks),
@@ -133,9 +133,9 @@ def grade(state, cases, folder, cohort, arm, stages=STAGES, paired=None):
             "losses": losses,
             "calls": timing.get(s, {}).get("calls", 0),
             "usage_upper_usd": cost,
-            "upper_cost_per_new_link": cost / added
-            if added and cost and not errors
-            else None,
+            "upper_cost_per_new_link": (
+                cost / added if added and cost and not errors else None
+            ),
         }
         result.append(row)
         previous, held = current, blocked

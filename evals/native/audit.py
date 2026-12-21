@@ -110,9 +110,9 @@ def check_proofs(proofs, seen, role):
         elif kind == "type":
             ref = p["rows"][0]
             typ = {
-                "parties": "GroupParent"
-                if seen[ref].get("is_parent")
-                else "LegalEntity",
+                "parties": (
+                    "GroupParent" if seen[ref].get("is_parent") else "LegalEntity"
+                ),
                 "lines": "CreditFacility",
                 "marks": "DerivativePosition",
                 "pledges": "Collateral",

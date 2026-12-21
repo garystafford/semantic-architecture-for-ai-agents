@@ -8,26 +8,26 @@ The [protocol](er-protocol.md) counts a group once if any controlled member has 
 
 Each row adds one intervention. New links and groups cleared are changes from the immediately preceding row. ER1 and ER2 require feeds absent from the five databases, so those stages had no effect in the existing-data run.
 
-| Stage | Existing data, groups in review | With simulated feeds, groups in review | New links with feeds | Groups cleared with feeds |
-|---|---:|---:|---:|---:|
-| ER0 · Frozen baseline | 18,511 (74.04%) | 18,511 (74.04%) | — | — |
-| ER1 · Registry credential | 18,511 (74.04%) | 16,697 (66.79%) | 11,953 | 1,814 |
-| ER2 · Verified onboarding history | 18,511 (74.04%) | 14,972 (59.89%) | 8,826 | 1,725 |
-| ER3 · Fellegi–Sunter scoring | 16,935 (67.74%) | 13,960 (55.84%) | 5,923 | 1,012 |
-| ER4 · Servicing contracts | 16,098 (64.39%) | 13,513 (54.05%) | 1,624 | 447 |
-| ER5 · Exposure policy | 16,098 (64.39%) | 13,513 (54.05%) | 0 | 0 |
+| Stage                             | Existing data, groups in review | With simulated feeds, groups in review | New links with feeds | Groups cleared with feeds |
+| --------------------------------- | ------------------------------: | -------------------------------------: | -------------------: | ------------------------: |
+| ER0 · Frozen baseline             |                 18,511 (74.04%) |                        18,511 (74.04%) |                    — |                         — |
+| ER1 · Registry credential         |                 18,511 (74.04%) |                        16,697 (66.79%) |               11,953 |                     1,814 |
+| ER2 · Verified onboarding history |                 18,511 (74.04%) |                        14,972 (59.89%) |                8,826 |                     1,725 |
+| ER3 · Fellegi–Sunter scoring      |                 16,935 (67.74%) |                        13,960 (55.84%) |                5,923 |                     1,012 |
+| ER4 · Servicing contracts         |                 16,098 (64.39%) |                        13,513 (54.05%) |                1,624 |                       447 |
+| ER5 · Exposure policy             |                 16,098 (64.39%) |                        13,513 (54.05%) |                    0 |                         0 |
 
 With existing data, ER3 added 15,776 links and cleared 1,576 groups. ER4 added 3,986 links and cleared 837 more. The two runs overlap because a match accepted by ER1 or ER2 is no longer eligible for ER3 or ER4.
 
-| Bank metric | ER0 | ER5 existing | ER5 with simulated feeds |
-|---|---:|---:|---:|
-| Profiles linked out of 423,151 | 364,705 | 384,467 | 393,031 |
-| Recall among 419,579 linkable profiles | 86.92% | 91.63% | 93.67% |
-| Profiles awaiting review | 54,874 | 35,112 | 26,548 |
-| Unmatched profiles | 3,572 | 3,572 | 3,572 |
-| False links observed | 0 | 0 | 0 |
-| Exposure reports blocked | 18,511 (74.04%) | 14,224 (56.90%) | 11,644 (46.58%) |
-| Incorrect reports / reports released | 0 / 6,489 | 0 / 10,776 | 0 / 13,356 |
+| Bank metric                            |             ER0 |    ER5 existing | ER5 with simulated feeds |
+| -------------------------------------- | --------------: | --------------: | -----------------------: |
+| Profiles linked out of 423,151         |         364,705 |         384,467 |                  393,031 |
+| Recall among 419,579 linkable profiles |          86.92% |          91.63% |                   93.67% |
+| Profiles awaiting review               |          54,874 |          35,112 |                   26,548 |
+| Unmatched profiles                     |           3,572 |           3,572 |                    3,572 |
+| False links observed                   |               0 |               0 |                        0 |
+| Exposure reports blocked               | 18,511 (74.04%) | 14,224 (56.90%) |          11,644 (46.58%) |
+| Incorrect reports / reports released   |       0 / 6,489 |      0 / 10,776 |               0 / 13,356 |
 
 ER5 allows a current exposure report when the remaining identity concerns have no bearing on current financial products or limits and consistency checks pass. This released 1,874 additional reports using existing data and 1,869 with supplemental evidence. All open identity concerns remain in the queue. Meridian Global Holdings retained its $322M gross exposure and $72M excess over its $250M limit.
 
@@ -35,11 +35,11 @@ ER5 allows a current exposure report when the remaining identity concerns have n
 
 An independent audit reconstructed the ER5 queue from frozen ER0 candidates, controlled group membership, and the saved changes. The following categories are mutually exclusive.
 
-| Remaining concern | Existing data | With simulated feeds |
-|---|---:|---:|
-| Identifier conflict only | 6,817 | 9,187 |
-| Identifier conflict and another concern | 4,654 | 2,284 |
-| Other concern only | 4,627 | 2,042 |
+| Remaining concern                       | Existing data | With simulated feeds |
+| --------------------------------------- | ------------: | -------------------: |
+| Identifier conflict only                |         6,817 |                9,187 |
+| Identifier conflict and another concern |         4,654 |                2,284 |
+| Other concern only                      |         4,627 |                2,042 |
 
 Across both runs, 12,805 profiles had registration conflicts and 8,211 had tax conflicts. These touched 11,471 groups. Including ambiguous and competing candidates brings the number of groups protected by these rules to **11,770 (47.08%)**. Lowering the ER3 score threshold alone cannot clear them.
 
@@ -47,11 +47,11 @@ Even if every identifier conflict were correctly resolved while everything else 
 
 ## Validation and limits
 
-| Cohort | ER0 review | ER5 existing | ER5 with feeds | ER5 exposure blocked with feeds |
-|---|---:|---:|---:|---:|
-| Bank, 25,000 groups | 74.04% | 64.39% | 54.05% | 46.58% |
-| Previously inspected, 500 groups | 70.60% | 62.80% | 53.00% | 46.80% |
-| Fresh, 2,000 groups | 74.75% | 64.50% | 53.80% | 45.70% |
+| Cohort                           | ER0 review | ER5 existing | ER5 with feeds | ER5 exposure blocked with feeds |
+| -------------------------------- | ---------: | -----------: | -------------: | ------------------------------: |
+| Bank, 25,000 groups              |     74.04% |       64.39% |         54.05% |                          46.58% |
+| Previously inspected, 500 groups |     70.60% |       62.80% |         53.00% |                          46.80% |
+| Fresh, 2,000 groups              |     74.75% |       64.50% |         53.80% |                          45.70% |
 
 All 36 cohort, stage, and evidence combinations had zero observed false links and zero incorrect released reports. The grader checked withheld profile identities, control scope, exposure components, collateral, limits, and excess amounts. ER0 decisions and candidate lists matched the stored indexes. Their file digests were unchanged.
 

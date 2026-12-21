@@ -47,12 +47,15 @@ def simulate(arm, engine, case, profile):
             ),
         )
 
-    with tempfile.TemporaryDirectory() as tmp, openai.OpenAI(
-        api_key="local",
-        base_url="https://example.invalid/v1",
-        max_retries=0,
-        http_client=httpx.Client(transport=httpx.MockTransport(respond)),
-    ) as client:
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        openai.OpenAI(
+            api_key="local",
+            base_url="https://example.invalid/v1",
+            max_retries=0,
+            http_client=httpx.Client(transport=httpx.MockTransport(respond)),
+        ) as client,
+    ):
         result = attempt(client, Budget(CAP), Path(tmp), case, 1, arm, "test", engine)
         assert result["grade"]["passed"] and count == 2
         assert not graded(None, result["calls"], case)["passed"]

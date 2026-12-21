@@ -233,6 +233,19 @@ def resolve(db):
         index.executescript(
             "CREATE INDEX by_party ON decisions(kyc); CREATE INDEX impacted ON concerns(kyc);"
         )
+        metadata = json.loads((db.folder / "manifest.json").read_text())
+        if metadata.get("profile") == "phase11-v1":
+            from .review11 import apply_history
+
+            changes = apply_history(db, index, resolver, metadata["identity_history"])
+            print("Verified history promotions", changes, flush=True)
+            for t in PARTIES:
+                summary[t] = dict(
+                    index.execute(
+                        "SELECT status,count(*) FROM decisions WHERE directory=? GROUP BY status",
+                        (t,),
+                    )
+                )
         index.commit()
     pending.replace(db.folder / "resolution.sqlite")
     return summary

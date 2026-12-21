@@ -2,12 +2,12 @@
 
 The study must not assume an ontology wins. Baselines should be given adequate schema documentation, identity information and equivalent access to the relevant source facts. Evaluate the effect of each abstraction, not an artificially weak baseline.
 
-| Variant | Access pattern |
-|---|---|
-| V0 | Direct read-only access to source databases, documented schemas and keys |
-| V1 | Conventional semantic layer, centralized mappings and shared metric definitions |
-| V2 | Same mappings and metrics, plus ontology-backed graph navigation |
-| V3 | Same graph and metrics, plus explicit inference and reusable domain rule tools |
+| Variant | Access pattern                                                                  |
+| ------- | ------------------------------------------------------------------------------- |
+| V0      | Direct read-only access to source databases, documented schemas and keys        |
+| V1      | Conventional semantic layer, centralized mappings and shared metric definitions |
+| V2      | Same mappings and metrics, plus ontology-backed graph navigation                |
+| V3      | Same graph and metrics, plus explicit inference and reusable domain rule tools  |
 
 Control the model, inference effort, dataset snapshot, questions, token budget, tool permissions and repetitions. Give all variants access to equivalent deterministic arithmetic; track differences in tool affordances explicitly. Use a separate canonical generator and oracle for correctness. Report failures, timeouts, and ambiguous questions, not just successful responses. Avoid leakage of oracle data into the tools.
 

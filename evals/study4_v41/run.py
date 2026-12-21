@@ -119,9 +119,12 @@ class Ledger:
         self.pending = maximum
 
     def reconcile(self, i, o, cached=0, writes=None):
-        if not self.pending or not (0 <= i <= self.maximum_input and 0 <= o <= MAX_OUTPUT):
+        if not self.pending or not (
+            0 <= i <= self.maximum_input and 0 <= o <= MAX_OUTPUT
+        ):
             raise Halt("unreconciled usage")
         from .billing import metered
+
         self.spent += metered(i, o, cached, writes)
         self.pending = 0
 
@@ -175,7 +178,8 @@ def converse(
                     }
                 ),
                 tools=session.specs,
-                store=False, service_tier="default",
+                store=False,
+                service_tier="default",
                 parallel_tool_calls=False,
                 include=["reasoning.encrypted_content"],
                 timeout=left,
@@ -191,9 +195,15 @@ def converse(
                 response=r.id,
                 effort=getattr(getattr(r, "reasoning", None), "effort", None),
                 api_status=r.status,
-                cache_write_tokens=getattr(getattr(r.usage,"input_tokens_details",None),"cache_write_tokens",None),
-                incomplete_reason=getattr(getattr(r,"incomplete_details",None),"reason",None),
-                tier=getattr(r,"service_tier",None),
+                cache_write_tokens=getattr(
+                    getattr(r.usage, "input_tokens_details", None),
+                    "cache_write_tokens",
+                    None,
+                ),
+                incomplete_reason=getattr(
+                    getattr(r, "incomplete_details", None), "reason", None
+                ),
+                tier=getattr(r, "service_tier", None),
                 step=step,
                 cached=getattr(
                     getattr(r.usage, "input_tokens_details", None), "cached_tokens", 0
@@ -205,10 +215,18 @@ def converse(
                 ),
             )
             details = getattr(r.usage, "input_tokens_details", None)
-            ledger.reconcile(i, o, getattr(details, "cached_tokens", 0), getattr(details, "cache_write_tokens", None))
-            if not offline and getattr(r,"service_tier",None)!="default":
+            ledger.reconcile(
+                i,
+                o,
+                getattr(details, "cached_tokens", 0),
+                getattr(details, "cache_write_tokens", None),
+            )
+            if not offline and getattr(r, "service_tier", None) != "default":
                 raise Halt("service tier mismatch")
-            if not offline and getattr(getattr(r, "reasoning", None), "effort", None) != "medium":
+            if (
+                not offline
+                and getattr(getattr(r, "reasoning", None), "effort", None) != "medium"
+            ):
                 raise Halt("unconfirmed reasoning effort")
             if r.model != MODEL:
                 raise Halt("model drift")
@@ -317,5 +335,3 @@ def verify_readiness(manifest):
             or set(value) - set("0123456789abcdef")
         ):
             raise Halt("missing freeze evidence for " + item)
-
-

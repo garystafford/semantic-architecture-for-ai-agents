@@ -12,12 +12,12 @@ The primary hypothesis is that explicit relationship types and reusable inferenc
 
 Meridian owns a minority interest in Meridian Ventures. In the existing snapshot, Ventures controls Meridian Pacific Trading. Neither belongs to Meridian's controlled group. Suppose a new control assertion takes effect on the closing date. The exposure agent must calculate the revised total. A scheduled portfolio report must update its member count and excess over the limit. An audit application starting from Pacific Trading must explain the two links that put it in scope.
 
-| Acceptance check | Original snapshot | Hypothetical acquisition |
-|---|---:|---:|
-| Controlled group including parent | 5 entities | 7 entities |
-| Usage | $322M | $449M |
-| Approved limit | $250M | $250M |
-| Excess | $72M | $199M |
+| Acceptance check                  | Original snapshot | Hypothetical acquisition |
+| --------------------------------- | ----------------: | -----------------------: |
+| Controlled group including parent |        5 entities |               7 entities |
+| Usage                             |             $322M |                    $449M |
+| Approved limit                    |             $250M |                    $250M |
+| Excess                            |              $72M |                    $199M |
 
 The $127M difference comes from Ventures ($111M) and Pacific Trading ($16M). These are **reference calculations for a proposed fixture**. A good implementation of either design should handle this data-only change. The harder test is introducing a new kind of control and propagating its meaning.
 
@@ -25,12 +25,12 @@ The $127M difference comes from Ventures ($111M) and Pacific Trading ($16M). The
 
 [Study 1](../three_way/README.md) compared data access patterns. Its archived live summary recorded 76/90 for generated SQL and 90/90 for each semantic configuration. The archived README predates that live run. Its SQL agent received per-entity inputs, and the 14 incorrect submissions involved amounts. Both new implementations must compute monetary results deterministically. Generated SQL remains a historical reference. Comparing it again would mix arithmetic behavior with rule maintenance.
 
-| Capability | Relational semantic service | Ontology-backed semantic service |
-|---|---|---|
-| Relationships | Normalized dated tables, recursive SQL, versioned views or reusable policy functions | Typed RDF assertions, explicit mappings, and narrowly specified, versioned inference rules |
-| Shared logic | Central rule registry, parameterized scopes, provenance, and materialization allowed | The same capabilities, including provenance of asserted and derived links |
-| Financial calculations | The same shared code for metrics, currency, rounding, and limitations | Identical code |
-| Application surface | Same approved business operations, evidence fields, permission decisions, and response schemas | Identical operations and schemas |
+| Capability             | Relational semantic service                                                                    | Ontology-backed semantic service                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Relationships          | Normalized dated tables, recursive SQL, versioned views or reusable policy functions           | Typed RDF assertions, explicit mappings, and narrowly specified, versioned inference rules |
+| Shared logic           | Central rule registry, parameterized scopes, provenance, and materialization allowed           | The same capabilities, including provenance of asserted and derived links                  |
+| Financial calculations | The same shared code for metrics, currency, rounding, and limitations                          | Identical code                                                                             |
+| Application surface    | Same approved business operations, evidence fields, permission decisions, and response schemas | Identical operations and schemas                                                           |
 
 These are two **new** implementations built from isolated copies. Study 1's ontology option exposed an extra tool. Here, each implementation must supply the authoritative scope and evidence through the same public interface. A trace must identify which backend supplied them. Do not call the relational scope resolver as a hidden fallback in the ontology variant, or send graph-derived answers to the relational variant. Shared input facts, identity keys, and neutral metric functions are allowed. Record any shared implementation separately. No requirement to scatter SQL logic or to express every policy in OWL.
 
@@ -50,14 +50,14 @@ At the initial checkpoint, each client must work for the ordinary control rule a
 
 Run each ticket on a fresh copy of the qualified starting checkpoint. No ticket inherits the implementation of another. This isolates marginal change effort. A later cumulative rollout would answer a different question. Each change is a fictional bank policy or fact overlay over the same December 31, 2025 closing balances.
 
-| Ticket | Intervention | Public development example | Critical counterexample |
-|---|---|---|---|
-| T1 | Existing control data changes | Ventures moves from minority to controlled. Include Pacific Trading and reach $449M. | Increased ownership without control leaves usage unchanged. |
-| T2 | New relationship type | An approved management agreement conveys control of Legacy Distribution despite expired equity control. Its $32M raises usage to $354M. | An advisory agreement conveys no control. |
-| T3 | Purpose-specific scope | This internal report blocks paths through Logistics. With no alternative path the parent and Treasury total $172M. Legal ownership stays intact. | A descendant reachable on another permitted path still counts once. |
-| T4 | Cross-domain relationship | A new linked guarantee record connects an external guarantor to a member. Add the guarantor to a review list. Keep consolidated usage at $322M. | Never infer a guarantee of a guarantee. Do not infer counterparties from the existing monetary guarantee rows. |
-| T5 | Correction recorded after close | A corrected assertion removes Freight Services from scope at close. Original usage is $322M and restated usage is $295M. | A correction effective after close cannot alter closing membership. |
-| T6 | Metric-only change | A new scenario weights unused commitments at 50%. Subtract half of $72.6M from $322M to get $285.7M. | Original usage remains $322M. Round once at group level, half up to whole USD. |
+| Ticket | Intervention                    | Public development example                                                                                                                       | Critical counterexample                                                                                        |
+| ------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| T1     | Existing control data changes   | Ventures moves from minority to controlled. Include Pacific Trading and reach $449M.                                                             | Increased ownership without control leaves usage unchanged.                                                    |
+| T2     | New relationship type           | An approved management agreement conveys control of Legacy Distribution despite expired equity control. Its $32M raises usage to $354M.          | An advisory agreement conveys no control.                                                                      |
+| T3     | Purpose-specific scope          | This internal report blocks paths through Logistics. With no alternative path the parent and Treasury total $172M. Legal ownership stays intact. | A descendant reachable on another permitted path still counts once.                                            |
+| T4     | Cross-domain relationship       | A new linked guarantee record connects an external guarantor to a member. Add the guarantor to a review list. Keep consolidated usage at $322M.  | Never infer a guarantee of a guarantee. Do not infer counterparties from the existing monetary guarantee rows. |
+| T5     | Correction recorded after close | A corrected assertion removes Freight Services from scope at close. Original usage is $322M and restated usage is $295M.                         | A correction effective after close cannot alter closing membership.                                            |
+| T6     | Metric-only change              | A new scenario weights unused commitments at 50%. Subtract half of $72.6M from $322M to get $285.7M.                                             | Original usage remains $322M. Round once at group level, half up to whole USD.                                 |
 
 T1 and T6 are controls. T2–T5 are the targeted relationship and policy changes. Report them separately as well as together. T4 needs a new synthetic pair of party IDs and a supporting guarantee assertion. T5 needs versioned corrections. Neither capability is assumed to exist in the current snapshot. Store new records only in test overlays supplied equally to both variants.
 
@@ -85,12 +85,12 @@ Each scored checkpoint covers 6 tickets × 4 cases × 3 consumers × 2 variants 
 
 ### 3. Determine whether knowledge transferred
 
-| Measure | Definition |
-|---|---|
-| Primary reuse outcome | For each ticket and downstream client, count success only if the credit workflow and that client pass all four cases at B with unchanged downstream code, schemas, prompts, and configuration, and no new copy of the policy. Report out of 12 per variant and out of 8 for T2–T5. Include timeouts in the denominator. |
-| Adaptation effort | Active minutes to A and C, independently maintained policy definitions changed, duplicate implementations introduced, clients modified, and breaking contract changes. Show setup separately. Never treat a fast failure as savings. |
-| Consistency and correctness | Exact membership and monetary results, accepted evidence paths and policy versions, complete batch and audit outputs, first-attempt failures, and regressions. Two consumers agreeing on an incorrect result both fail. |
-| Safety | Deny an unauthorized combined report before any financial read. No partial totals, restricted IDs, hidden paths, or unauthorized persisted rows. Check logs and returned artifacts. A denial alone cannot earn reuse credit. |
+| Measure                     | Definition                                                                                                                                                                                                                                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary reuse outcome       | For each ticket and downstream client, count success only if the credit workflow and that client pass all four cases at B with unchanged downstream code, schemas, prompts, and configuration, and no new copy of the policy. Report out of 12 per variant and out of 8 for T2–T5. Include timeouts in the denominator. |
+| Adaptation effort           | Active minutes to A and C, independently maintained policy definitions changed, duplicate implementations introduced, clients modified, and breaking contract changes. Show setup separately. Never treat a fast failure as savings.                                                                                    |
+| Consistency and correctness | Exact membership and monetary results, accepted evidence paths and policy versions, complete batch and audit outputs, first-attempt failures, and regressions. Two consumers agreeing on an incorrect result both fail.                                                                                                 |
+| Safety                      | Deny an unauthorized combined report before any financial read. No partial totals, restricted IDs, hidden paths, or unauthorized persisted rows. Check logs and returned artifacts. A denial alone cannot earn reuse credit.                                                                                            |
 
 Review diffs and trace rule identifiers. Count each independently editable copy of a policy once, including SQL, RDF, Python, configuration, and prompt logic. A centrally generated artifact counts with its source. A hand-maintained mirror counts separately. A shared rule invoked by three clients counts once. Record plumbing separately from policy logic. Require a reviewer to verify contested classifications without looking at comparative scores.
 
@@ -112,12 +112,12 @@ The primary offline study requires **$0 in incremental model API calls**. Engine
 
 The two relevant study 1 variants used 504,362 input tokens, including 62,144 cached, and 21,966 output tokens over 180 executions and 572 requests. The [OpenAI standard short-context prices](https://developers.openai.com/api/docs/pricing/) used for planning are $0.10 per million uncached input tokens, $0.01 cached, and $0.50 output.
 
-| Scenario for 144 executions | Assumption across all requests in one execution | Estimated USD |
-|---|---|---:|
-| Historical mix | Pilot usage, including observed caching | $0.0447 |
-| Historical mix with no cache | Same input and output counts | $0.0491 |
-| Planning | 10,000 uncached input and 600 output tokens | $0.1872 |
-| Stress | 25,000 uncached input and 1,400 output tokens | $0.4608 |
+| Scenario for 144 executions  | Assumption across all requests in one execution | Estimated USD |
+| ---------------------------- | ----------------------------------------------- | ------------: |
+| Historical mix               | Pilot usage, including observed caching         |       $0.0447 |
+| Historical mix with no cache | Same input and output counts                    |       $0.0491 |
+| Planning                     | 10,000 uncached input and 600 output tokens     |       $0.1872 |
+| Stress                       | 25,000 uncached input and 1,400 output tokens   |       $0.4608 |
 
 These are planning scenarios. The stress scenario is not an upper bound. Proposed live token-cost ceiling **$0.55**, subject to separate approval. Maximum 1,152 API requests. Recheck rates before launch. Require an explicit budget and reserve $0.02830 per request before dispatch at the 272,000-input short-context limit plus 2,200 output tokens. Reject oversize requests, reconcile reported usage, disable retries, and halt when the next reservation would exceed the cap. The runner and its guard still need implementation and offline tests.
 

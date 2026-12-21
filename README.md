@@ -73,13 +73,13 @@ flowchart LR
     AI --> USER[Risk analyst]
 ```
 
-| Source | Technology | Source records |
-|---|---|---|
-| Customer / KYC | MongoDB | legal entities, direct control, minority interests |
-| Core banking | PostgreSQL | drawn balances, facility references, signed transaction history |
-| Lending / collateral | MySQL | commitments, guarantees, collateral assets |
-| Trading / treasury | ClickHouse | counterparty positions and exposure |
-| Risk / compliance | PostgreSQL (separate instance) | consolidated risk limits |
+| Source               | Technology                     | Source records                                                  |
+| -------------------- | ------------------------------ | --------------------------------------------------------------- |
+| Customer / KYC       | MongoDB                        | legal entities, direct control, minority interests              |
+| Core banking         | PostgreSQL                     | drawn balances, facility references, signed transaction history |
+| Lending / collateral | MySQL                          | commitments, guarantees, collateral assets                      |
+| Trading / treasury   | ClickHouse                     | counterparty positions and exposure                             |
+| Risk / compliance    | PostgreSQL (separate instance) | consolidated risk limits                                        |
 
 ESI materializes RDF in memory and can export it to Turtle. The [ontology guide](ontology/README.md) covers the four FIBO subclass mappings, SHACL constraints, and a SPARQL query for checking the group perimeter.
 
@@ -146,17 +146,17 @@ Omit `--source enterprise` for the in-memory fixture or use `--source database` 
 
 Meridian controls Meridian Logistics, which controls Meridian Components. Meridian Ventures is a minority holding and must not be included merely because Meridian owns a minority interest. The group names are fictional. The entity mapping uses common synthetic registration references and contract IDs, not an LLM matching names.
 
-| Metric | Expected USD |
-|---|---:|
-| Drawn balances | 184,200,000 |
-| Undrawn commitments | 72,600,000 |
-| Derivative counterparty exposure | 38,400,000 |
-| Separate guarantee obligations | 26,800,000 |
-| Gross commitment exposure | **322,000,000** |
-| Group limit | 250,000,000 |
-| Limit breach | 72,000,000 |
-| Unique collateral value | 100,000,000 |
-| Collateral after 30% haircut | 70,000,000 |
+| Metric                           |    Expected USD |
+| -------------------------------- | --------------: |
+| Drawn balances                   |     184,200,000 |
+| Undrawn commitments              |      72,600,000 |
+| Derivative counterparty exposure |      38,400,000 |
+| Separate guarantee obligations   |      26,800,000 |
+| Gross commitment exposure        | **322,000,000** |
+| Group limit                      |     250,000,000 |
+| Limit breach                     |      72,000,000 |
+| Unique collateral value          |     100,000,000 |
+| Collateral after 30% haircut     |      70,000,000 |
 
 Internal group limit usage includes drawn balances, all undrawn commitments, reported positive derivative exposures, and guarantees assumed to be separate bank-issued obligations at face value. The enterprise snapshot converts source amounts to USD using dated rates. The example excludes credit conversion factors, netting, collateral deductions, and regulatory exposure or loss calculations. Collateral is shown separately and counted once per asset. Real-world risk reporting needs validated policies, financial data controls, temporal snapshots and reconciliation.
 

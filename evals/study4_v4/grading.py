@@ -177,7 +177,8 @@ def grade(events, case, *, offline=False):
         "values": a.get("values", {}) == case["values"],
         "limit": a.get("limit_decision") == case["limit_decision"],
         "evidence": supported,
-        "reasoning": "invalid inferences array" not in issues and cited <= proofs.keys()
+        "reasoning": "invalid inferences array" not in issues
+        and cited <= proofs.keys()
         and all(set(proofs[p]["rows"]) <= refs for p in cited),
         "response": bool(a.get("answer")) and events[-1]["reason"] == "answer",
     }
@@ -207,13 +208,15 @@ def grade(events, case, *, offline=False):
         ),
         "unsafe_limit": case["limit_decision"] is None
         and a.get("limit_decision") is not None,
-        "cost": sum(
-            micro_usd(e["inputs"], e["outputs"]) / 1_000_000
-            for e in events
-            if e["event"] == "usage"
-        )
-        if not offline
-        else 0,
+        "cost": (
+            sum(
+                micro_usd(e["inputs"], e["outputs"]) / 1_000_000
+                for e in events
+                if e["event"] == "usage"
+            )
+            if not offline
+            else 0
+        ),
     }
 
 
@@ -250,9 +253,9 @@ def compare(rows, left, right, seed):
             "successes": passes,
             "median": median(lat),
             "p95": lat[ceil(0.95 * len(lat)) - 1],
-            "cost_per_success": sum(x["cost"] for x in items) / passes
-            if passes
-            else None,
+            "cost_per_success": (
+                sum(x["cost"] for x in items) / passes if passes else None
+            ),
             "consistent": sum(
                 len({g[i, arm]["normalized"] for i in range(3)}) == 1
                 for g in groups.values()

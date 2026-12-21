@@ -49,6 +49,13 @@ def decisions(db, members):
     trace = []
     concerns = []
     with closing(open_index(db)) as index:
+        if (db.folder / "manifest.json").exists() and json.loads(
+            (db.folder / "manifest.json").read_text()
+        ).get("profile") == "phase11-v1":
+            if index.execute("SELECT * FROM policy").fetchall() != [
+                ("phase11-v1", db.name, 3)
+            ]:
+                raise ValueError("Identity index and snapshot differ")
         for k in sorted(members):
             for t, ident, reason, ranked in index.execute(
                 "SELECT directory,local_id,reason,candidates FROM decisions WHERE kyc=? ORDER BY directory,local_id",
@@ -83,6 +90,15 @@ def decisions(db, members):
 def assemble(db, root):
     parties, edges, members, expired = ownership(db, root)
     links, trace, issues = decisions(db, members)
+    advisories = []
+    if (
+        issues
+        and json.loads((db.folder / "manifest.json").read_text()).get("profile")
+        == "phase11-v1"
+    ):
+        from .review11 import separate_reviews
+
+        issues, advisories = separate_reviews(db, issues)
     fx = {r["ccy"]: r["usd_per_10000"] for r in db.read("fx") if r["rate_date"] == DAY}
 
     def usd(amount, ccy):
@@ -255,6 +271,11 @@ def assemble(db, root):
         "fx_usd_per_10000": fx,
         "scope_note": "Matched records only. Unmatched identities without candidates cannot be attributed to a group.",
     }
+    if advisories:
+        extra["pending_identity_reviews"] = advisories
+        extra[
+            "scope_note"
+        ] += f" {len(advisories)} open identity concern(s) have no current product, limit or rating reference."
     return bank, extra
 
 
@@ -283,11 +304,11 @@ def _agent_detail(bank, extra, result, root_key):
             {
                 "name": bank.names[entity],
                 "kyc_id": key,
-                "control": "parent"
-                if entity == root
-                else "direct"
-                if entity in direct
-                else "indirect",
+                "control": (
+                    "parent"
+                    if entity == root
+                    else "direct" if entity in direct else "indirect"
+                ),
                 "components_usd": parts,
                 "total_usd": sum(parts.values()),
                 "rating": extra["ratings"].get(key),

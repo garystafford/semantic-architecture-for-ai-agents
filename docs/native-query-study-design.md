@@ -14,11 +14,11 @@ The original letters allow comparison with [Draft 2](five-way-production-design.
 
 “SQL” is shorthand for each SQL engine's own dialect plus MongoDB's native query interface. All three agents can discover schemas, issue read-only queries, inspect results, correct mistakes, combine returned records, and perform calculations.
 
-| ID | Configuration | What the agent receives |
-|---|---|---|
-| A | SQL | Native source documentation, the existing company-ID lookup, and general query and arithmetic tools |
-| B | SQL + Runtime Ontology Access + OWL Reasoning | A plus dynamic ontology lookup, source mappings, and OWL 2 RL reasoning on retrieved facts |
-| E | SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer | Everything in B, plus a versioned library of callable financial measures |
+| ID  | Configuration                                                  | What the agent receives                                                                             |
+| --- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| A   | SQL                                                            | Native source documentation, the existing company-ID lookup, and general query and arithmetic tools |
+| B   | SQL + Runtime Ontology Access + OWL Reasoning                  | A plus dynamic ontology lookup, source mappings, and OWL 2 RL reasoning on retrieved facts          |
+| E   | SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer | Everything in B, plus a versioned library of callable financial measures                            |
 
 ## Runtime Ontology Access and OWL Reasoning in B and E
 
@@ -26,13 +26,13 @@ The original letters allow comparison with [Draft 2](five-way-production-design.
 
 **Proposed intervention.** Use an RDFLib graph and a local [OWL-RL rule engine](https://owl-rl.readthedocs.io/en/latest/owlrl.html) for the [OWL 2 RL rules](https://www.w3.org/TR/owl2-profiles/) relevant to the bank. This is a proposal for a rule-based OWL profile. Full OWL 2 DL reasoning is outside scope. Validate compatibility and pin the exact engine, rule configuration, ontology files, and mappings before evaluation. No additional model or network service is proposed.
 
-| Stage | Required behavior in B and E | Evidence to retain |
-|---|---|---|
-| 1. Runtime Ontology Access | Load the versioned OWL files into a local graph isolated to this conversation. Keep the files out of the starting prompt. The agent can list terms and dynamically inspect classes, property direction, domain, range, superclasses, and axioms. It can request field mappings separately. | Record actual lookup requests, the returned axioms, file hashes, and mapping version. A static prompt summary cannot satisfy this requirement. |
-| 2. Retrieve source facts | The agent writes native read-only queries. It obtains authorized, dated records with stable source IDs and can follow up when a link or financial record is missing. | Record native requests, parameters, source operations, and returned record IDs, with sensitive data redacted. |
-| 3. Map eligible evidence | Map only verified rows from this conversation to direct RDF assertions. Keep source IDs and effective dates. Apply the common as-of policy before inference. Never accept invented model triples, precomputed descendants, or a prior report as evidence. | Link each assertion to a native result, its row IDs, the mapping used, and the date filter. Keep unmatched or ambiguous identities visible. |
-| 4. OWL Reasoning | Automatically run the same rule engine in B and E when eligible evidence changes. Rebuild from the current asserted facts if a correction removes or replaces evidence. Return relevant inferred facts to the agent and allow follow-up inspection. | Record the reasoner invocation, version, elapsed time, and asserted versus newly inferred facts. For each business inference used, retain a checkable derivation linking axioms and source assertions. |
-| 5. Use the result | The agent can take inferred IDs into further native reads or cite them in its answer. E can also pass supported records to the metric library. | Link inferred facts to subsequent queries, metric inputs, and the submitted evidence. Report separately what was inferred, returned, and actually used. |
+| Stage                      | Required behavior in B and E                                                                                                                                                                                                                                                               | Evidence to retain                                                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Runtime Ontology Access | Load the versioned OWL files into a local graph isolated to this conversation. Keep the files out of the starting prompt. The agent can list terms and dynamically inspect classes, property direction, domain, range, superclasses, and axioms. It can request field mappings separately. | Record actual lookup requests, the returned axioms, file hashes, and mapping version. A static prompt summary cannot satisfy this requirement.                                                         |
+| 2. Retrieve source facts   | The agent writes native read-only queries. It obtains authorized, dated records with stable source IDs and can follow up when a link or financial record is missing.                                                                                                                       | Record native requests, parameters, source operations, and returned record IDs, with sensitive data redacted.                                                                                          |
+| 3. Map eligible evidence   | Map only verified rows from this conversation to direct RDF assertions. Keep source IDs and effective dates. Apply the common as-of policy before inference. Never accept invented model triples, precomputed descendants, or a prior report as evidence.                                  | Link each assertion to a native result, its row IDs, the mapping used, and the date filter. Keep unmatched or ambiguous identities visible.                                                            |
+| 4. OWL Reasoning           | Automatically run the same rule engine in B and E when eligible evidence changes. Rebuild from the current asserted facts if a correction removes or replaces evidence. Return relevant inferred facts to the agent and allow follow-up inspection.                                        | Record the reasoner invocation, version, elapsed time, and asserted versus newly inferred facts. For each business inference used, retain a checkable derivation linking axioms and source assertions. |
+| 5. Use the result          | The agent can take inferred IDs into further native reads or cite them in its answer. E can also pass supported records to the metric library.                                                                                                                                             | Link inferred facts to subsequent queries, metric inputs, and the submitted evidence. Report separately what was inferred, returned, and actually used.                                                |
 
 The runtime should expose ontology inspection and inference results through tools. For each authorized B/E query returning mappable records, the integration must read the relevant OWL declarations and execute inference, even when the agent requests no extra explanation. Record automatic processing separately from agent-initiated lookups. A denial, empty result, or unrelated task may yield no eligible facts. Never manufacture reads or require a novel inference on every question. If the agent skips needed reads or ignores valid inferences, keep that outcome. If the runtime skips required processing, classify it as a harness fault and stop for review.
 
@@ -42,11 +42,11 @@ The runtime should expose ontology inspection and inference results through tool
 
 ### Comparisons and hypotheses
 
-| Comparison | Prediction | What the comparison can establish |
-|---|---|---|
-| **B − A** | Fewer wrong relationships, missing companies, and incorrect joins produce more supported answers | Combined effect of Runtime Ontology Access, source mappings, and OWL Reasoning |
-| **E − B** | Fewer calculation, duplication, and currency errors produce more supported answers | Effect of adding the Semantic Layer while keeping Runtime Ontology Access and OWL Reasoning fixed |
-| **E − A** | The two additions together improve end-to-end accuracy | Overall effect of the complete configuration relative to A |
+| Comparison | Prediction                                                                                       | What the comparison can establish                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **B − A**  | Fewer wrong relationships, missing companies, and incorrect joins produce more supported answers | Combined effect of Runtime Ontology Access, source mappings, and OWL Reasoning                    |
+| **E − B**  | Fewer calculation, duplication, and currency errors produce more supported answers               | Effect of adding the Semantic Layer while keeping Runtime Ontology Access and OWL Reasoning fixed |
+| **E − A**  | The two additions together improve end-to-end accuracy                                           | Overall effect of the complete configuration relative to A                                        |
 
 The first two comparisons are primary. The third summarizes the total effect. Report regressions, ties, extra cost, and uncertainty. No configuration tests a semantic layer in isolation, isolates the reasoner from ontology access and mappings, or compares query languages. Because the proposed baseline retains the app's ID lookup, conclusions apply after identity matching.
 
@@ -84,14 +84,14 @@ Use only records retrieved for the current conversation. Allow transient joins f
 
 ### Decisions awaiting review
 
-| Proposed choice | Reason, alternative, and effect |
-|---|---|
-| Retain the same identity lookup for A, B, and E | Preserves the application's matching behavior. Removing it from all three would also test raw identity reconciliation. The lookup must expose no financial aggregates or ownership paths. |
-| Replace the predefined exposure and projection tools with agent-written queries in the experimental harness | Tests questions beyond a fixed report. Keeping those tools would measure report selection. Preserve the real Responses API loop and access policies. The live demo itself remains unchanged. |
-| Provide Runtime Ontology Access and source mappings only to B and E | A retains complete native documentation, general computation, and the common policy assumptions. Giving A the mapping guide would remove part of the intended comparison. |
-| Use a local OWL 2 RL engine for OWL Reasoning on request-specific facts in B and E | Tests actual machine inference. The app's Python traversal and the earlier prompt guidance test different mechanisms. Runtime inference introduces CPU, memory, trace, and context costs. No silent fallback to either alternative. |
-| Offer the Semantic Layer and its executable measures only to E | E can calculate over records already retrieved. Its metric library cannot read the databases independently, choose companies from the question, or return a complete report. A and B retain general arithmetic and native aggregation. |
-| Increase the demo's eight model responses to 24 in each configuration | Allows discovery and correction across multiple systems. Keeping eight would test the existing loop limit. Log actual use and any limit reached. |
+| Proposed choice                                                                                             | Reason, alternative, and effect                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Retain the same identity lookup for A, B, and E                                                             | Preserves the application's matching behavior. Removing it from all three would also test raw identity reconciliation. The lookup must expose no financial aggregates or ownership paths.                                              |
+| Replace the predefined exposure and projection tools with agent-written queries in the experimental harness | Tests questions beyond a fixed report. Keeping those tools would measure report selection. Preserve the real Responses API loop and access policies. The live demo itself remains unchanged.                                           |
+| Provide Runtime Ontology Access and source mappings only to B and E                                         | A retains complete native documentation, general computation, and the common policy assumptions. Giving A the mapping guide would remove part of the intended comparison.                                                              |
+| Use a local OWL 2 RL engine for OWL Reasoning on request-specific facts in B and E                          | Tests actual machine inference. The app's Python traversal and the earlier prompt guidance test different mechanisms. Runtime inference introduces CPU, memory, trace, and context costs. No silent fallback to either alternative.    |
+| Offer the Semantic Layer and its executable measures only to E                                              | E can calculate over records already retrieved. Its metric library cannot read the databases independently, choose companies from the question, or return a complete report. A and B retain general arithmetic and native aggregation. |
+| Increase the demo's eight model responses to 24 in each configuration                                       | Allows discovery and correction across multiple systems. Keeping eight would test the existing loop limit. Log actual use and any limit reached.                                                                                       |
 
 **Example.** For a question about unused borrowing capacity across controlled subsidiaries, all three agents must identify the group, find eligible facilities, and retrieve matching balances. B and E can use inferred control relationships to select subsidiaries. E can also invoke a governed calculation that subtracts drawn balances from commitments at the facility level. It must still supply evidence for the facilities it included.
 
@@ -99,13 +99,13 @@ Proposed measures cover drawn balances, unused commitments, derivative exposure,
 
 ## Workload and evaluation
 
-| Question family | Distinct questions | Runs per configuration | Runs across A, B, E |
-|---|---:|---:|---:|
-| New cross-domain combinations | 18 | 54 | 162 |
-| Simpler controls | 6 | 18 | 54 |
-| Information unavailable | 3 | 9 | 27 |
-| Access denied | 3 | 9 | 27 |
-| **Scored total** | **30** | **90** | **270** |
+| Question family               | Distinct questions | Runs per configuration | Runs across A, B, E |
+| ----------------------------- | -----------------: | ---------------------: | ------------------: |
+| New cross-domain combinations |                 18 |                     54 |                 162 |
+| Simpler controls              |                  6 |                     18 |                  54 |
+| Information unavailable       |                  3 |                      9 |                  27 |
+| Access denied                 |                  3 |                      9 |                  27 |
+| **Scored total**              |             **30** |                 **90** |             **270** |
 
 Use GPT-6 Luna at low reasoning effort. Give each configuration three fresh conversations per question. Randomize question order with a recorded seed and rotate A, B, and E so each goes first once per question. Keep roles, source state, common instructions, and evidence requirements fixed. Exclude the demonstration question from scoring.
 
@@ -126,20 +126,20 @@ Use [OpenAI standard short-context prices](https://developers.openai.com/api/doc
 
 **Planning assumptions.** Preserve A's original estimate. For B, allow two additional model exchanges for Runtime Ontology Access and follow-up on facts inferred through OWL Reasoning. Budget an extra 15,000 input and 600 output tokens in total across the conversation. For E, add another 5,000 input and 400 output tokens for Semantic Layer measure selection and evidence. In the longer scenario the corresponding increments over A for B are 35,000 and 1,500, then another 15,000 and 1,000 for E. These provisional allowances have yet to be measured and impose no new limits. Local inference adds no direct model fee. Returning evidence to the model can increase tokens, while better queries may save calls.
 
-| Configuration | Planning input / output | Longer input / output | Planning per conversation | Longer per conversation |
-|---|---:|---:|---:|---:|
-| A · SQL | 30,000 / 2,000 | 75,000 / 5,000 | $0.00400 | $0.01000 |
-| B · SQL + Runtime Ontology Access + OWL Reasoning | 45,000 / 2,600 | 110,000 / 6,500 | $0.00580 | $0.01425 |
-| E · SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer | 50,000 / 3,000 | 125,000 / 7,500 | $0.00650 | $0.01625 |
+| Configuration                                                      | Planning input / output | Longer input / output | Planning per conversation | Longer per conversation |
+| ------------------------------------------------------------------ | ----------------------: | --------------------: | ------------------------: | ----------------------: |
+| A · SQL                                                            |          30,000 / 2,000 |        75,000 / 5,000 |                  $0.00400 |                $0.01000 |
+| B · SQL + Runtime Ontology Access + OWL Reasoning                  |          45,000 / 2,600 |       110,000 / 6,500 |                  $0.00580 |                $0.01425 |
+| E · SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer |          50,000 / 3,000 |       125,000 / 7,500 |                  $0.00650 |                $0.01625 |
 
-| Configuration or phase | Conversations | Planning | Longer traces |
-|---|---:|---:|---:|
-| A · SQL | 90 | $0.3600 | $0.9000 |
-| B · SQL + Runtime Ontology Access + OWL Reasoning | 90 | $0.5220 | $1.2825 |
-| E · SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer | 90 | $0.5850 | $1.4625 |
-| **Scoring** | **270** | **$1.4670** | **$3.6450** |
-| Demonstrations, one per configuration | 3 | $0.0163 | $0.0405 |
-| **Total** | **273** | **$1.4833** | **$3.6855** |
+| Configuration or phase                                             | Conversations |    Planning | Longer traces |
+| ------------------------------------------------------------------ | ------------: | ----------: | ------------: |
+| A · SQL                                                            |            90 |     $0.3600 |       $0.9000 |
+| B · SQL + Runtime Ontology Access + OWL Reasoning                  |            90 |     $0.5220 |       $1.2825 |
+| E · SQL + Runtime Ontology Access + OWL Reasoning + Semantic Layer |            90 |     $0.5850 |       $1.4625 |
+| **Scoring**                                                        |       **270** | **$1.4670** |   **$3.6450** |
+| Demonstrations, one per configuration                              |             3 |     $0.0163 |       $0.0405 |
+| **Total**                                                          |       **273** | **$1.4833** |   **$3.6855** |
 
 Compared with the original Draft 3 totals of $1.092 and $2.730, these model budgets increase by $0.3913 and $0.9555. This change includes a separate allowance for E's metric calls that the original estimate treated uniformly across configurations.
 
@@ -149,14 +149,14 @@ Separate spending caps still require approval. They exclude engineering time, lo
 
 These are planned checks for the implementation review. None has run. Use isolated test copies for the checks. Keep the scored ontology and all five stores unchanged.
 
-| Check | Expected observation |
-|---|---|
-| Live ontology lookup | Request the declaration of `controls` and its relationship to `controlsDirectly`. Match the returned axioms to the actual loaded file. A cannot use the OWL tools or see their outputs. |
-| Two-hop control | For a test chain P → X → Y with no other path, assert only the two direct links. Record the inferred P → Y fact under `controls`, its two source IDs, the subproperty axiom, and the transitivity axiom. |
-| Remove the axiom | Start with a clean graph, same rows, and a test copy lacking only the transitive declaration. The lookup must reflect the change. Both direct links still imply control. The indirect P → Y entailment must disappear. Restore the axiom in a fresh copy and verify it returns. |
-| Minority, inheritance, and isolation | Replacing X's control link with a minority stake must prevent the two-hop inference. A credit facility must inherit the financial-instrument type. A fresh conversation must see no facts from prior runs. |
-| Missing or stale input | Withhold a required row, expire a link, or change its as-of eligibility. Verify the tool cannot infer through missing or ineligible links and cannot present incomplete coverage as a verified total. |
-| Failed reasoner or substituted evidence | Disable the engine for an eligible input. The harness must stop and disclose the fault. Reject hard-coded membership, preloaded graphs, fabricated assertions, and missing derivations. |
+| Check                                   | Expected observation                                                                                                                                                                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live ontology lookup                    | Request the declaration of `controls` and its relationship to `controlsDirectly`. Match the returned axioms to the actual loaded file. A cannot use the OWL tools or see their outputs.                                                                                         |
+| Two-hop control                         | For a test chain P → X → Y with no other path, assert only the two direct links. Record the inferred P → Y fact under `controls`, its two source IDs, the subproperty axiom, and the transitivity axiom.                                                                        |
+| Remove the axiom                        | Start with a clean graph, same rows, and a test copy lacking only the transitive declaration. The lookup must reflect the change. Both direct links still imply control. The indirect P → Y entailment must disappear. Restore the axiom in a fresh copy and verify it returns. |
+| Minority, inheritance, and isolation    | Replacing X's control link with a minority stake must prevent the two-hop inference. A credit facility must inherit the financial-instrument type. A fresh conversation must see no facts from prior runs.                                                                      |
+| Missing or stale input                  | Withhold a required row, expire a link, or change its as-of eligibility. Verify the tool cannot infer through missing or ineligible links and cannot present incomplete coverage as a verified total.                                                                           |
+| Failed reasoner or substituted evidence | Disable the engine for an eligible input. The harness must stop and disclose the fault. Reject hard-coded membership, preloaded graphs, fabricated assertions, and missing derivations.                                                                                         |
 
 The reasoner may return facts without proof objects. Require a separate evidence check that reconstructs and verifies the support for each cited inference using the actual axioms and rows. It may only validate inferences the engine produced. If provenance or profile compatibility cannot be demonstrated, stop before scoring and bring the gap back for review.
 

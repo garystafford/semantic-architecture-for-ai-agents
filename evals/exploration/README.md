@@ -4,11 +4,11 @@
 
 ## Comparison
 
-| Configuration | Same synthetic bank and read permissions | Runtime query |
-|---|---|---|
-| SQL | Fully documented relational objects and directed links, including controlled descendants, inverse links and governed measures | Generated SQLite SELECT, including joins, recursive CTEs, subqueries and aggregates |
-| SQL + ontology | The same SQLite database and instructions plus a type, inverse, subproperty and transitivity guide derived from the ontology | Same SQL interface |
-| SPARQL + ontology | Same facts and typed relationships materialized in RDF, with the same ontology guide | Generated SPARQL 1.1 SELECT over a local RDFLib graph |
+| Configuration     | Same synthetic bank and read permissions                                                                                      | Runtime query                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| SQL               | Fully documented relational objects and directed links, including controlled descendants, inverse links and governed measures | Generated SQLite SELECT, including joins, recursive CTEs, subqueries and aggregates |
+| SQL + ontology    | The same SQLite database and instructions plus a type, inverse, subproperty and transitivity guide derived from the ontology  | Same SQL interface                                                                  |
+| SPARQL + ontology | Same facts and typed relationships materialized in RDF, with the same ontology guide                                          | Generated SPARQL 1.1 SELECT over a local RDFLib graph                               |
 
 SQL versus guided SQL is primary. It isolates the incremental guidance over a competent relational catalog, which already encodes business definitions. The SPARQL comparison changes language, engine and representation together. It cannot establish the intrinsic speed of a graph database. We use a common in-memory projection rather than forwarding model text to the five operational databases. Ordinary SQL can express recursive relationships, and SPARQL property paths express connectivity. An ontology can be used over relational storage.
 

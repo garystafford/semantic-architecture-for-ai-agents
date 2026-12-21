@@ -480,9 +480,11 @@ def group(g, seed=42, *, observe=None, division_size=None):
                     "holder": people[entry["parent"]]["owner"]["_id"],
                     "investee": k,
                     "right": "minority" if kind == "minority" else "control",
-                    "stake_bp": rng.randint(500, 4800)
-                    if kind == "minority"
-                    else rng.choice([5100, 6700, 7500, 10000]),
+                    "stake_bp": (
+                        rng.randint(500, 4800)
+                        if kind == "minority"
+                        else rng.choice([5100, 6700, 7500, 10000])
+                    ),
                     "valid_from": "2020-01-01",
                     "valid_until": "2024-08-01" if kind == "divested" else "",
                 }
@@ -536,7 +538,13 @@ def group(g, seed=42, *, observe=None, division_size=None):
                 )
                 if observe is not None:
                     # Optional synthetic evidence feed. No KYC key, labels or defect type.
-                    observe(table, r[PARTIES[table][0]], p["jurisdiction"], p["registration"], p["tax_id"])
+                    observe(
+                        table,
+                        r[PARTIES[table][0]],
+                        p["jurisdiction"],
+                        p["registration"],
+                        p["tax_id"],
+                    )
                 rows[table].append(r)
                 client_id = r[PARTIES[table][0]]
                 clients[table].append(client_id)

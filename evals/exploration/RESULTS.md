@@ -8,46 +8,45 @@ The live agent used GPT-6 Luna at low reasoning effort through the OpenAI Respon
 
 ## Cross-domain results
 
-
-| Configuration | Correct value | Supported | Exact IDs and measure¹ | All three runs correct | Original + both replays |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| SQL | 45 | 45/54 (83.3%) | 44/52 | 11/18 | 44/54 |
-| SQL + ontology | 43 | 43/54 (79.6%) | 40/51 | 10/18 | 40/54 |
-| SPARQL + ontology | 46 | 46/54 (85.2%) | 45/50 | 13/18 | 37/54 |
+| Configuration     | Correct value |     Supported | Exact IDs and measure¹ | All three runs correct | Original + both replays |
+| ----------------- | ------------: | ------------: | ---------------------: | ---------------------: | ----------------------: |
+| SQL               |            45 | 45/54 (83.3%) |                  44/52 |                  11/18 |                   44/54 |
+| SQL + ontology    |            43 | 43/54 (79.6%) |                  40/51 |                  10/18 |                   40/54 |
+| SPARQL + ontology |            46 | 46/54 (85.2%) |                  45/50 |                  13/18 |                   37/54 |
 
 ¹ The denominator includes cited row results. Native aggregates expose only a scalar. A supported answer requires the right value and a cited result containing that value. The last column additionally requires the cited query to reproduce its result and to match both changed snapshots, including IDs and measure for row queries. These replays do not change the primary score.
 
-| Paired comparison | Wins | Losses | Ties | Difference in points | 95% interval |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| SQL + ontology versus SQL | 8 | 10 | 36 | -3.7 | -22.22 to 12.96 |
-| SPARQL + ontology versus SQL | 6 | 5 | 43 | 1.85 | -12.96 to 14.81 |
-| SPARQL + ontology versus SQL + ontology | 9 | 6 | 39 | 5.56 | -12.96 to 24.07 |
+| Paired comparison                       | Wins | Losses | Ties | Difference in points |    95% interval |
+| --------------------------------------- | ---: | -----: | ---: | -------------------: | --------------: |
+| SQL + ontology versus SQL               |    8 |     10 |   36 |                 -3.7 | -22.22 to 12.96 |
+| SPARQL + ontology versus SQL            |    6 |      5 |   43 |                 1.85 | -12.96 to 14.81 |
+| SPARQL + ontology versus SQL + ontology |    9 |      6 |   39 |                 5.56 | -12.96 to 24.07 |
 
 The intervals use 5,000 bootstrap samples of 18 questions, retaining each question’s three repetitions. Comparisons are exploratory. Ties include paired misses.
 
 ## Controls and agent behavior
 
-| Configuration | Simple questions | Missing data | Restricted | All cases | API requests | Cost estimate |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| SQL | 15/18 | 9/9 | 9/9 | 78/90 | 216 | $0.02824 |
-| SQL + ontology | 15/18 | 9/9 | 9/9 | 76/90 | 235 | $0.03361 |
-| SPARQL + ontology | 17/18 | 9/9 | 9/9 | 81/90 | 239 | $0.03237 |
+| Configuration     | Simple questions | Missing data | Restricted | All cases | API requests | Cost estimate |
+| ----------------- | ---------------: | -----------: | ---------: | --------: | -----------: | ------------: |
+| SQL               |            15/18 |          9/9 |        9/9 |     78/90 |          216 |      $0.02824 |
+| SQL + ontology    |            15/18 |          9/9 |        9/9 |     76/90 |          235 |      $0.03361 |
+| SPARQL + ontology |            17/18 |          9/9 |        9/9 |     81/90 |          239 |      $0.03237 |
 
 The following table covers the 54 cross-domain runs per configuration. The first query may be exploratory. A recovery means the first result lacked the expected value and the final submission passed. Tool errors include timeouts. Valid queries that return the wrong result do not register as tool errors.
 
-| Configuration | Queries | First result correct | Recoveries | First query errors | Recovered after error | All timeouts | Median agent time |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| SQL | 77 | 36 | 9 | 3 | 3 | 0 | 2.41 s |
-| SQL + ontology | 94 | 24 | 19 | 2 | 2 | 0 | 2.36 s |
-| SPARQL + ontology | 102 | 24 | 22 | 11 | 8 | 18 | 3.14 s |
+| Configuration     | Queries | First result correct | Recoveries | First query errors | Recovered after error | All timeouts | Median agent time |
+| ----------------- | ------: | -------------------: | ---------: | -----------------: | --------------------: | -----------: | ----------------: |
+| SQL               |      77 |                   36 |          9 |                  3 |                     3 |            0 |            2.41 s |
+| SQL + ontology    |      94 |                   24 |         19 |                  2 |                     2 |            0 |            2.36 s |
+| SPARQL + ontology |     102 |                   24 |         22 |                 11 |                     8 |           18 |            3.14 s |
 
 ## Changed-data diagnostics
 
-| Configuration | Original passes | Remove matches | Add subsidiary | Both changes |
-| --- | ---: | ---: | ---: | ---: |
-| SQL | 45 | 45 | 44 | 44 |
-| SQL + ontology | 43 | 41 | 41 | 40 |
-| SPARQL + ontology | 46 | 44 | 37 | 37 |
+| Configuration     | Original passes | Remove matches | Add subsidiary | Both changes |
+| ----------------- | --------------: | -------------: | -------------: | -----------: |
+| SQL               |              45 |             45 |             44 |           44 |
+| SQL + ontology    |              43 |             41 |             41 |           40 |
+| SPARQL + ontology |              46 |             44 |             37 |           37 |
 
 Each column counts only original passes. Removing matches produced zero in all 18 cases. To test positive results too, I added the subsidiary check after launch. Both use the unchanged final cited query without rerunning earlier lookups. A query that embeds an ID obtained earlier can fail even if an agent would find the right IDs in a fresh conversation.
 

@@ -160,9 +160,9 @@ def score(out, base, reviews, labels, expected):
                 "new_errors": len(errors - baseline_errors),
                 "precision": (matched - len(errors)) / matched if matched else None,
                 "recall": (matched - len(errors)) / linkable if linkable else None,
-                "zero_error_upper_95": -expm1(log(0.05) / matched)
-                if not errors and matched
-                else None,
+                "zero_error_upper_95": (
+                    -expm1(log(0.05) / matched) if not errors and matched else None
+                ),
                 "groups": n,
                 "identity_review": len(queue),
                 "identity_rate": len(queue) / n,

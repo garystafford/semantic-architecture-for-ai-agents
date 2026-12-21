@@ -537,9 +537,11 @@ def test_schedule_and_screen():
             "id": f + str(i),
             "family": f,
             "sources": list(SOURCES),
-            "kind": ["ambiguous", "unresolved", "incomplete"][i]
-            if f == "uncertainty"
-            else "",
+            "kind": (
+                ["ambiguous", "unresolved", "incomplete"][i]
+                if f == "uncertainty"
+                else ""
+            ),
         }
         for f, n in FAMILIES.items()
         for i in range(n)

@@ -1,4 +1,5 @@
 """Shared bank documents. No task data or example queries."""
+
 DOCUMENTS = {
     "Credit manual · group limits · 2025-12-31": """
 The reporting group includes the parent and all entities under effective direct or

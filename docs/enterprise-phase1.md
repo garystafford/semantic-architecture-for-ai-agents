@@ -15,17 +15,17 @@ Rockford Mining Holdings Limited has 250 linked companies. Only 104, including t
 
 ## Measured changes
 
-| Measure | Original bank | Phase 1 |
-|---|---:|---:|
-| Corporate group roots | 25,000 | 25,000 |
-| Legal entities | 115,916 | 128,917 |
-| Groups with 50–250 linked companies | 0 | 125 |
-| Longest active chain of control, in ownership links | 9 | 16 |
-| Distinct ownership start dates | 1 | 9,490 |
-| Assets pledged by multiple legal companies | 38,114 of 57,652 | 53,269 of 63,875 |
-| Valuations per trade | 2 | 13 |
-| Trade valuation records | 668,540 | 4,829,032 |
-| Total source records | 10,942,531 | 16,204,567 |
+| Measure                                             |    Original bank |          Phase 1 |
+| --------------------------------------------------- | ---------------: | ---------------: |
+| Corporate group roots                               |           25,000 |           25,000 |
+| Legal entities                                      |          115,916 |          128,917 |
+| Groups with 50–250 linked companies                 |                0 |              125 |
+| Longest active chain of control, in ownership links |                9 |               16 |
+| Distinct ownership start dates                      |                1 |            9,490 |
+| Assets pledged by multiple legal companies          | 38,114 of 57,652 | 53,269 of 63,875 |
+| Valuations per trade                                |                2 |               13 |
+| Trade valuation records                             |          668,540 |        4,829,032 |
+| Total source records                                |       10,942,531 |       16,204,567 |
 
 The [generator](../esi/enterprise/phase1.py) expands one group in 200. Group size includes minority and former holdings. Active control covers 27–151 companies in each expanded family. Existing ownership rights retain their reporting-date eligibility. Some facilities change collateral assignments to increase sharing while preserving the count-once appraisal total for existing portfolios.
 

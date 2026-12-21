@@ -1,0 +1,19 @@
+cell,roots,cold_seconds,warm_seconds,cold_rounds,warm_rounds,result_sets,differing_sets,sources,statements,longest_statement,tools,proofs,measures,lineage_handles
+S4-A,25000,25.412,22.331,6,6,4,,core identity kyc lending risk trading,10,2.442,91,,,88
+S4-B,25000,25.906,32.678,6,6,4,,core identity kyc lending risk trading,10,1.936,90,controls,,87
+S4-E,25000,20.753,21.333,3,3,4,,core identity kyc lending risk trading,11,2.147,30,controls,gross limits,37
+S1-A,25000,18.42,19.216,7,7,8,,core identity kyc lending risk trading,9,2.012,97,,,94
+S1-B,25000,23.263,23.162,8,8,8,,core identity kyc lending risk trading,9,1.884,95,backs controls,,92
+S1-E,25000,70.654,67.648,13,13,16,,core identity kyc lending risk trading,38,2.447,103,backs controls,calls facilities gross,141
+S6-A,25000,18.249,17.519,6,6,6,,core identity kyc lending risk trading,10,1.898,97,,,94
+S6-B,25000,19.446,18.255,7,7,6,,core identity kyc lending risk trading,10,1.783,95,backs controls,,92
+S6-E,25000,34.476,33.978,5,5,8,,core identity kyc lending risk trading,22,1.831,46,backs controls,facilities gross limits net protection,65
+S2-A,25000,14.289,13.3,4,4,4,,core identity kyc lending trading,8,1.819,54,,,49
+S2-B,25000,14.204,13.924,5,5,4,,core identity kyc lending trading,8,1.957,54,sharesSecurity,,49
+S2-E,25000,68.752,67.464,4,4,7,,core identity kyc lending trading,17,1.83,51,sharesSecurity,facilities protection,58
+S5-A,25000,33.472,33.491,6,6,6,,core identity kyc lending trading,9,1.758,104,,,100
+S5-B,25000,44.73,44.427,10,10,6,,core identity kyc lending trading,9,1.777,102,controls hasPartner,,98
+S5-E,25000,62.482,61.593,8,8,7,,core identity kyc lending trading,14,1.765,58,controls hasPartner,gross share,69
+S3-A,25000,63.995,60.595,10,10,12,,core identity kyc lending risk trading,23,4.9,188,,,185
+S3-B,25000,63.405,63.617,11,11,12,,core identity kyc lending risk trading,23,2.801,186,controls,,183
+S3-E,25000,65.451,66.243,7,7,12,,core identity kyc lending risk trading,35,2.799,85,controls,gross limits,104

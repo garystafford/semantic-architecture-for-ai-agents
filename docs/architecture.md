@@ -20,14 +20,14 @@ The current application uses one agent. The [four-stage recommendation](agent-ev
 
 ## Roadmap
 
-| Milestone | Deliverable | Acceptance |
-|---|---|---|
-| M0: vertical slice | 5 source adapters, ontology, generator, read-only calculations, CLI | Meridian golden case passes, five-database integration covered by opt-in tests |
-| M1: enterprise foundation | four pinned FIBO mappings and SHACL in place, named enterprise snapshots in place, persistent RDF store pending | documented mappings; validation and integration tests pass |
-| M2: realistic data | [enterprise profile](enterprise.md) with eight currencies, signed postings, dated relationships, stale records, and ambiguous identities | reproducible scale tiers; independent reconciliation |
-| M3: AI demo | Responses API tools, graph visualization, interactive risk scenario | agent answers scenario with traceable evidence, correct caveats |
-| M4: controlled study | four variants, 100 held-out questions, five repetitions | 2,000 completed or explicitly failed executions, raw traces and metrics |
-| M5: article | financial implementation, four industry architecture extensions | clearly separate measured findings from proposals |
+| Milestone                 | Deliverable                                                                                                                              | Acceptance                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| M0: vertical slice        | 5 source adapters, ontology, generator, read-only calculations, CLI                                                                      | Meridian golden case passes, five-database integration covered by opt-in tests |
+| M1: enterprise foundation | four pinned FIBO mappings and SHACL in place, named enterprise snapshots in place, persistent RDF store pending                          | documented mappings; validation and integration tests pass                     |
+| M2: realistic data        | [enterprise profile](enterprise.md) with eight currencies, signed postings, dated relationships, stale records, and ambiguous identities | reproducible scale tiers; independent reconciliation                           |
+| M3: AI demo               | Responses API tools, graph visualization, interactive risk scenario                                                                      | agent answers scenario with traceable evidence, correct caveats                |
+| M4: controlled study      | four variants, 100 held-out questions, five repetitions                                                                                  | 2,000 completed or explicitly failed executions, raw traces and metrics        |
+| M5: article               | financial implementation, four industry architecture extensions                                                                          | clearly separate measured findings from proposals                              |
 
 ## Reproducible scale tiers
 
@@ -39,12 +39,12 @@ The current application uses one agent. The [four-stage recommendation](agent-ev
 
 ## Follow-up article: industry extensions
 
-| Industry | Five source systems | Flagship question |
-|---|---|---|
-| Financial services | KYC, core banking, lending, trading, risk | What consolidated exposure does this distressed group create? |
-| Healthcare | EHR, laboratory, pharmacy, revenue cycle, clinical operations | Which patients have documented care gaps and operational barriers for clinician review? |
-| Life sciences | discovery, trial management, EDC, pharmacovigilance, manufacturing quality | Which trial safety signals correlate with batches or exposures? |
-| Insurance | policy, claims, underwriting, customer/distribution, reinsurance | What is modeled exposure and recoverable reinsurance in a catastrophe scenario? |
-| Manufacturing | ERP, PLM, MES, WMS, CRM | How will a supplier delay propagate to orders and revenue? |
+| Industry           | Five source systems                                                        | Flagship question                                                                       |
+| ------------------ | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Financial services | KYC, core banking, lending, trading, risk                                  | What consolidated exposure does this distressed group create?                           |
+| Healthcare         | EHR, laboratory, pharmacy, revenue cycle, clinical operations              | Which patients have documented care gaps and operational barriers for clinician review? |
+| Life sciences      | discovery, trial management, EDC, pharmacovigilance, manufacturing quality | Which trial safety signals correlate with batches or exposures?                         |
+| Insurance          | policy, claims, underwriting, customer/distribution, reinsurance           | What is modeled exposure and recoverable reinsurance in a catastrophe scenario?         |
+| Manufacturing      | ERP, PLM, MES, WMS, CRM                                                    | How will a supplier delay propagate to orders and revenue?                              |
 
 Other industry implementations are explicitly out of scope for the first project.

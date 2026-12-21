@@ -8,19 +8,19 @@ The original [ER0–ER5 results](er-results.md) and default resolver remain inta
 
 Each cell is the count and percentage of corporate groups with at least one open identity concern. The last two columns start with the same ER5 assignments.
 
-| Stage | Five sources only | Prior simulated feeds | Expanded simulation |
-|---|---:|---:|---:|
-| ER5 · Preserved baseline | 16,098 (64.39%) | 13,513 (54.05%) | 13,513 (54.05%) |
-| ER6 · Registry adjudication | 16,098 (64.39%) | 11,070 (44.28%) | 7,995 (31.98%) |
-| ER7 · Identity history | 16,073 (64.29%) | 8,728 (34.91%) | 4,095 (16.38%) |
-| ER8 · Source corroboration | 11,458 (45.83%) | 5,877 (23.51%) | 2,947 (11.79%) |
+| Stage                       | Five sources only | Prior simulated feeds | Expanded simulation |
+| --------------------------- | ----------------: | --------------------: | ------------------: |
+| ER5 · Preserved baseline    |   16,098 (64.39%) |       13,513 (54.05%) |     13,513 (54.05%) |
+| ER6 · Registry adjudication |   16,098 (64.39%) |       11,070 (44.28%) |      7,995 (31.98%) |
+| ER7 · Identity history      |   16,073 (64.29%) |        8,728 (34.91%) |      4,095 (16.38%) |
+| ER8 · Source corroboration  |   11,458 (45.83%) |        5,877 (23.51%) |      2,947 (11.79%) |
 
 | Increment | New links, prior feeds | Groups cleared, prior feeds | New links, expanded | Groups cleared, expanded |
-|---|---:|---:|---:|---:|
-| ER6 | 7,339 | 2,443 | 14,921 | 5,518 |
-| ER7 | 5,740 | 2,342 | 6,611 | 3,900 |
-| ER8 | 5,157 | 2,851 | 1,459 | 1,148 |
-| Total | 18,236 | 7,636 | 22,991 | 10,566 |
+| --------- | ---------------------: | --------------------------: | ------------------: | -----------------------: |
+| ER6       |                  7,339 |                       2,443 |              14,921 |                    5,518 |
+| ER7       |                  5,740 |                       2,342 |               6,611 |                    3,900 |
+| ER8       |                  5,157 |                       2,851 |               1,459 |                    1,148 |
+| Total     |                 18,236 |                       7,636 |              22,991 |                   10,566 |
 
 - **ER6** checked a surviving unique identifier against jurisdiction, exact name or alias, incorporation date, city, and dated evidence. A public filing alone could not resolve two assigned identifiers pointing to different entities. The five sources lack the required credential, so ER6 made zero changes there.
 - **ER7** checked verified onboarding records, archived registrations and name changes, and subsequent KYC reviews. Reassignments, successors, expired records, and contradictory histories failed the continuity test. Only 113 additional profiles qualified in the five-source run.
@@ -30,25 +30,25 @@ The prior feeds contain the v1 certificates and onboarding history. The expanded
 
 ## Identity quality and financial reporting
 
-| Bank metric | ER5 prior feeds | ER8 five sources | ER8 prior feeds | ER8 expanded |
-|---|---:|---:|---:|---:|
-| Linked profiles of 423,151 | 393,031 | 398,181 | 411,267 | 416,022 |
-| Recall of 419,579 linkable profiles | 93.67% | 94.90% | 98.02% | 99.15% |
-| Profiles in review | 26,548 | 21,398 | 8,312 | 3,557 |
-| False links observed | 0 | 0 | 0 | 0 |
-| Blocked exposure reports | 11,644 (46.58%) | 9,328 (37.31%) | 4,541 (18.16%) | 2,270 (9.08%) |
-| Incorrect / released reports | 0 / 13,356 | 0 / 15,672 | 0 / 20,459 | 0 / 22,730 |
+| Bank metric                         | ER5 prior feeds | ER8 five sources | ER8 prior feeds |  ER8 expanded |
+| ----------------------------------- | --------------: | ---------------: | --------------: | ------------: |
+| Linked profiles of 423,151          |         393,031 |          398,181 |         411,267 |       416,022 |
+| Recall of 419,579 linkable profiles |          93.67% |           94.90% |          98.02% |        99.15% |
+| Profiles in review                  |          26,548 |           21,398 |           8,312 |         3,557 |
+| False links observed                |               0 |                0 |               0 |             0 |
+| Blocked exposure reports            | 11,644 (46.58%) |   9,328 (37.31%) |  4,541 (18.16%) | 2,270 (9.08%) |
+| Incorrect / released reports        |      0 / 13,356 |       0 / 15,672 |      0 / 20,459 |    0 / 22,730 |
 
 The ER5 exposure policy stayed fixed. In the expanded run, 677 groups still had identity concerns while their exposure reports could be released. The 9.08% blocking rate therefore measures a different outcome from the 11.79% manual review rate. All 3,572 unmatched profiles remained unmatched. Meridian Global Holdings retained $322 million gross exposure, a $250 million limit, and $72 million in excess.
 
 ## Generalization and limitations
 
-| Cohort | ER8 five sources | ER8 prior feeds | ER8 expanded | Expanded groups with multiple candidates still open |
-|---|---:|---:|---:|---:|
-| Bank, 25,000 | 45.83% | 23.51% | 11.79% | 1,614 (6.46%) |
-| Prior holdout, 500 | 43.00% | 21.20% | 8.60% | 16 (3.20%) |
-| Prior fresh sample, 2,000 | 45.85% | 21.75% | 8.90% | 54 (2.70%) |
-| New replication, 2,000 | 46.90% | 21.80% | 9.45% | 67 (3.35%) |
+| Cohort                    | ER8 five sources | ER8 prior feeds | ER8 expanded | Expanded groups with multiple candidates still open |
+| ------------------------- | ---------------: | --------------: | -----------: | --------------------------------------------------: |
+| Bank, 25,000              |           45.83% |          23.51% |       11.79% |                                       1,614 (6.46%) |
+| Prior holdout, 500        |           43.00% |          21.20% |        8.60% |                                          16 (3.20%) |
+| Prior fresh sample, 2,000 |           45.85% |          21.75% |        8.90% |                                          54 (2.70%) |
+| New replication, 2,000    |           46.90% |          21.80% |        9.45% |                                          67 (3.35%) |
 
 Only the new replication was unseen during design. In the expanded scenario, it cleared the target with 189 groups in review. A larger fraction of bank groups had competing candidates. Size and seed vary together, so the cause of the difference remains uncertain.
 

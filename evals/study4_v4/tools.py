@@ -221,6 +221,7 @@ class Session:
             raise Denied()
         if tool == "policy":
             from .documentation import DOCUMENTS
+
             return DOCUMENTS
         if tool == "catalog":
             return catalog(self.role)

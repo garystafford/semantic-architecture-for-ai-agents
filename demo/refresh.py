@@ -158,9 +158,11 @@ def source_references(db, rows, extra, firms):
             r.update(
                 holder=names[edge["holder"]],
                 investee=names[edge["investee"]],
-                relationship="Direct control"
-                if edge["right"] == "control"
-                else "Minority interest",
+                relationship=(
+                    "Direct control"
+                    if edge["right"] == "control"
+                    else "Minority interest"
+                ),
                 stake_pct=edge["stake_bp"] / 100,
                 valid_from=edge["valid_from"],
                 valid_until=edge["valid_until"],
@@ -223,11 +225,7 @@ def analyze_case(db, haircut=0):
         tier = (
             "Parent"
             if m == root
-            else "Direct"
-            if m in direct
-            else "Indirect"
-            if m in members
-            else "Minority"
+            else "Direct" if m in direct else "Indirect" if m in members else "Minority"
         )
         parent = next(g.subjects(E.controlsDirectly, m), None)
         values = [0] * 4

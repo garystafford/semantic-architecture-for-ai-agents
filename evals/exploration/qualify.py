@@ -98,9 +98,10 @@ if __name__ == "__main__":
             for q in invalid:
                 assert "error" in e.query(q)
             assert e.execute(dict(text="", measure="count"), True) == {"denied": True}
-    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(
-        max_workers=3
-    ) as pool:
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        ThreadPoolExecutor(max_workers=3) as pool,
+    ):
         jobs = [pool.submit(mock, c, a, Path(tmp)) for c in pack for a in ARMS]
         for j in jobs:
             j.result()

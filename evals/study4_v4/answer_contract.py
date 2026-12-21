@@ -1,4 +1,5 @@
 """Draft 4.0 reporting schema and evidence checks."""
+
 INSTRUCTIONS = """
 Return one JSON object with the following fields:
 status (answered, clarify, partial or unavailable), answer (plain text covering the
@@ -12,10 +13,13 @@ inferences (only proof IDs returned in tool inferences and used, otherwise []).
 Use string arrays for entities, instruments, evidence and inferences. Cite all
 supporting rows of cited proofs. Put scenario and supplementary results in answer.
 """
+
+
 def valid_ids(value):
     return isinstance(value, list) and all(
         isinstance(v, str) and v.strip() and v == v.strip() for v in value
     )
+
 
 def citation_issues(answer, seen, proofs):
     """Assess citations independently of whether the numerical answer matches."""
@@ -45,4 +49,3 @@ def citation_issues(answer, seen, proofs):
         elif not set(proofs[key]["rows"]) <= refs:
             issues.append("uncited proof support")
     return sorted(set(issues))
-

@@ -29,24 +29,24 @@ flowchart TB
 
 The shared access box represents permissions, connectors, and the identity lookup. Each source retains its own schema, identifiers, and records. Trace source results through joins and calculations back to the answer.
 
-| Arm | What the agent can use | How the answer is produced |
-|---|---|---|
-| A · SQL | Source schemas, native documentation, identity lookup, and generic query and calculation tools | Agent writes native queries, combines returned records, and calculates the answer |
-| B · SQL + ontology | A plus explicit domain concepts, relationship directions, inference rules, and source mappings | Agent consults those definitions and writes native queries using the same tools as A |
-| C · SPARQL + ontology | The same domain knowledge and mappings as B, exposed through a proposed virtual RDF interface | Agent writes SPARQL. Middleware translates patterns into source reads and joins the returned data at request time. Record both query levels |
+| Arm                   | What the agent can use                                                                         | How the answer is produced                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| A · SQL               | Source schemas, native documentation, identity lookup, and generic query and calculation tools | Agent writes native queries, combines returned records, and calculates the answer                                                           |
+| B · SQL + ontology    | A plus explicit domain concepts, relationship directions, inference rules, and source mappings | Agent consults those definitions and writes native queries using the same tools as A                                                        |
+| C · SPARQL + ontology | The same domain knowledge and mappings as B, exposed through a proposed virtual RDF interface  | Agent writes SPARQL. Middleware translates patterns into source reads and joins the returned data at request time. Record both query levels |
 
 An **ontology** defines concepts and relationships. A **semantic layer** can supply reusable governed calculations such as credit usage, aggregation scope, and currency rules. **SPARQL** queries RDF. It can query a virtual graph backed by operational data. See the [W3C specification](https://www.w3.org/TR/sparql11-query/) and [an example of a metrics layer](https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl). A comparison of governed metrics would need a separate intervention.
 
 ## Decisions requiring approval
 
-| Proposed decision or difference from the app | Reason, alternative, and effect |
-|---|---|
-| Retain the existing ID lookup equally in A, B, and C | Preserves application identity handling and isolates reasoning after matching. This makes A a native-query baseline with identity support. Removing the lookup from all three tests raw-source reconciliation too and changes the production path. Never silently give matches to one arm |
-| Replace the fixed report tool with agent-generated read-only queries in all arms | Tests unanticipated questions. Retaining the report would test a narrower workflow. Retain the real agent loop and permissions. No new question-specific tools, prompts, or templates after freeze |
-| Exclude the existing ready-made exposure calculation from all arms | Have the agent perform the business calculation using common generic arithmetic. Put any necessary policy assumptions in the same question for every arm. Keeping a common metrics service would test navigation with governed calculations instead |
-| Withhold the ontology and its cross-source mapping guide from A | A retains native field documentation. B versus A measures the combined contribution of ontology and mappings. It cannot isolate formal inference alone |
-| Introduce runtime SPARQL translation for C | C versus B also changes the interface, planner, and execution engine. Validate feasibility over MongoDB and all SQL dialects before scoring. Document actual supported syntax, inference, and limits. If translation fails, stop and report the gap. No preloaded graph, merged database, offline export, or undisclosed fallback |
-| Freeze a synthetic as-of date and use the existing seeded databases | Recheck source versions and permissions while keeping the original engines. No access to customer systems. This tests the demo environment only |
+| Proposed decision or difference from the app                                     | Reason, alternative, and effect                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Retain the existing ID lookup equally in A, B, and C                             | Preserves application identity handling and isolates reasoning after matching. This makes A a native-query baseline with identity support. Removing the lookup from all three tests raw-source reconciliation too and changes the production path. Never silently give matches to one arm                                         |
+| Replace the fixed report tool with agent-generated read-only queries in all arms | Tests unanticipated questions. Retaining the report would test a narrower workflow. Retain the real agent loop and permissions. No new question-specific tools, prompts, or templates after freeze                                                                                                                                |
+| Exclude the existing ready-made exposure calculation from all arms               | Have the agent perform the business calculation using common generic arithmetic. Put any necessary policy assumptions in the same question for every arm. Keeping a common metrics service would test navigation with governed calculations instead                                                                               |
+| Withhold the ontology and its cross-source mapping guide from A                  | A retains native field documentation. B versus A measures the combined contribution of ontology and mappings. It cannot isolate formal inference alone                                                                                                                                                                            |
+| Introduce runtime SPARQL translation for C                                       | C versus B also changes the interface, planner, and execution engine. Validate feasibility over MongoDB and all SQL dialects before scoring. Document actual supported syntax, inference, and limits. If translation fails, stop and report the gap. No preloaded graph, merged database, offline export, or undisclosed fallback |
+| Freeze a synthetic as-of date and use the existing seeded databases              | Recheck source versions and permissions while keeping the original engines. No access to customer systems. This tests the demo environment only                                                                                                                                                                                   |
 
 ## Proposed protocol
 
@@ -64,9 +64,9 @@ An **ontology** defines concepts and relationships. A **semantic layer** can sup
 
 For planning only, 30,000 aggregate input tokens and 2,000 output tokens per conversation give $0.004 per run at [standard short-context rates](https://developers.openai.com/api/docs/pricing/) of $0.10 and $0.50 per million respectively. Three unscored conversations would cost about $0.012 and 270 scored runs about $1.08. At 75,000 input and 5,000 output tokens, those estimates become $0.03 and $2.70. These assumptions exclude discounts, paid development, infrastructure, and additional retries. They are neither measurements nor spending caps. Refresh rates and estimates before any paid call.
 
-| Decision | Status |
-|---|---|
-| Production reference, identity choice, deviations, capability limits, and version | Pending user approval |
-| Preflight spending | Pending separate authorization |
-| Independent implementation review and preflight evidence | Pending approved design |
-| Scored execution and spending | Pending review and separate user decisions |
+| Decision                                                                          | Status                                     |
+| --------------------------------------------------------------------------------- | ------------------------------------------ |
+| Production reference, identity choice, deviations, capability limits, and version | Pending user approval                      |
+| Preflight spending                                                                | Pending separate authorization             |
+| Independent implementation review and preflight evidence                          | Pending approved design                    |
+| Scored execution and spending                                                     | Pending review and separate user decisions |

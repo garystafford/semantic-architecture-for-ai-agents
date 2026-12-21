@@ -103,5 +103,3 @@ def provision(s):
             )
             c.kyc.command("createUser", user, pwd=pw, roles=["study41_find"])
     print("Provisioned", user, flush=True)
-
-

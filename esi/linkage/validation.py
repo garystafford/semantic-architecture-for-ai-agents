@@ -145,9 +145,11 @@ def evaluate(folder, prior, er5, base, reviews, roots, truth, groups, material):
                 "new_errors": len(errors - original_errors),
                 "precision": (matched - len(errors)) / matched if matched else None,
                 "recall": (matched - len(errors)) / m if m else None,
-                "additional_upper_95": -expm1(log(0.05) / total_new)
-                if total_new and not errors - original_errors
-                else None,
+                "additional_upper_95": (
+                    -expm1(log(0.05) / total_new)
+                    if total_new and not errors - original_errors
+                    else None
+                ),
                 "below_target": len(current) * 10 < n,
                 "safe": not (errors - original_errors or wrong),
             }

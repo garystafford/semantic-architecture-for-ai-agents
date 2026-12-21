@@ -1,4 +1,5 @@
 """Shared 3.2-S2 answer contract. No domain knowledge, model output repairs, or key access."""
+
 INSTRUCTIONS = """
 Return one JSON object. For an unrestricted response include all fields:
 status (answered, clarify, partial or unavailable), answer (text), entities (unique KYC party
@@ -14,10 +15,12 @@ inferences to []. Never put a source row, identity reference or your own deducti
 inferences. For each cited proof, include all its supporting row references in evidence.
 """
 
+
 def valid_ids(value):
     return isinstance(value, list) and all(
         isinstance(v, str) and v.strip() and v == v.strip() for v in value
     )
+
 
 def citation_issues(answer, seen, proofs):
     """Assess citations independently of whether the numerical answer matches."""
@@ -47,4 +50,3 @@ def citation_issues(answer, seen, proofs):
         elif not set(proofs[key]["rows"]) <= refs:
             issues.append("uncited proof support")
     return sorted(set(issues))
-

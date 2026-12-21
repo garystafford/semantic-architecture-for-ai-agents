@@ -101,7 +101,9 @@ class Handler(BaseHTTPRequestHandler):
             raise
         except LoopError as exc:
             publish({"type": "error", "message": str(exc)})
-        except Exception as exc:  # noqa: BLE001 - never expose credentials or driver diagnostics
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 - never expose credentials or driver diagnostics
             self.log_error("Agent failed (%s)", type(exc).__name__)
             message = {
                 401: "OpenAI could not authenticate the configured key.",

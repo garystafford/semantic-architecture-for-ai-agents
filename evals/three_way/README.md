@@ -29,11 +29,11 @@ The [case register](cases.py) contains 30 analyst questions and evaluator-only l
 
 The read model joins KYC parties and dated edges, core account legs, lending commitments and guarantees, trading marks and FX, and risk ceilings. It aggregates account legs by facility before rounding, uses the most recent eligible mark per trade and the active group ceiling, and retains 408 instrument-level USD facts. The runner recreates this verified slice locally. It measures agent interaction with a fixed projection, not production database throughput or free-form federated SQL. No query is executed against a source database by the model.
 
-| Variant | Available capabilities |
-|---|---|
-| Generated SQL | Read-only SQLite, documented facts and entity keys, current membership with depth, and a pivoted balances view. The model writes SQL and chooses the metric calculation. |
-| Semantic | Governed metrics, filters for a single entity, group, descendants, direct or indirect control, and arbitrary ID lists. |
-| Ontology + semantic | Identical semantic tools plus optional navigation of the project's RDF control closure, immediate parents, and minority interests using SemanticBank. |
+| Variant             | Available capabilities                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Generated SQL       | Read-only SQLite, documented facts and entity keys, current membership with depth, and a pivoted balances view. The model writes SQL and chooses the metric calculation. |
+| Semantic            | Governed metrics, filters for a single entity, group, descendants, direct or indirect control, and arbitrary ID lists.                                                   |
+| Ontology + semantic | Identical semantic tools plus optional navigation of the project's RDF control closure, immediate parents, and minority interests using SemanticBank.                    |
 
 All variants receive the same analyst instructions, legal-name search, dated relationship records, identities, case order within each paired block, and final answer contract. The semantic layer includes a conventional group filter. Tool descriptions and result sizes can influence performance. A lift would apply to these implementations. The study does not isolate RDF from the design of a navigation tool.
 
@@ -50,11 +50,11 @@ All variants receive the same analyst instructions, legal-name search, dated rel
 
 [Standard short-context token prices](https://developers.openai.com/api/docs/pricing/) used here are $0.10 input, $0.01 cached input, and $0.50 output per million tokens. No caching discount is assumed in planning. Three historical Luna questions used 18,778 input and 876 output tokens across 11 requests.
 
-| Scenario | Input / execution | Output / execution | Estimated total |
-|---|---:|---:|---:|
-| Historical mean, rounded | 6,259 | 292 | $0.2084 |
-| Planning allowance | 15,000 | 1,200 | $0.5670 |
-| Stress case | 30,000 | 2,400 | $1.1340 |
+| Scenario                 | Input / execution | Output / execution | Estimated total |
+| ------------------------ | ----------------: | -----------------: | --------------: |
+| Historical mean, rounded |             6,259 |                292 |         $0.2084 |
+| Planning allowance       |            15,000 |              1,200 |         $0.5670 |
+| Stress case              |            30,000 |              2,400 |         $1.1340 |
 
 These are scenarios, not a confidence interval. An execution includes all requests and repeated context. Recheck the rate card before spending. The local guard accepts an explicit approved cap up to $1.25. It reserves $0.02830 before each request for up to 272,000 uncached input tokens and 2,200 output tokens and rejects payloads over 100,000 serialized bytes. It accounts for actual reported tokens after each response. This is a local token-cost limit under the listed rates, not a provider billing limit.
 

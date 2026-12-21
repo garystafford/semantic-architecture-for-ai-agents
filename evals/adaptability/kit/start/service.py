@@ -156,7 +156,7 @@ def audit(repo, root, modes, anchor):
                 refs=sorted(r[2] for r in rows),
                 members=sorted(members),
                 review=sorted(watch),
-                **totals(rows, v.weight())
+                **totals(rows, v.weight()),
             )
         )
     return out

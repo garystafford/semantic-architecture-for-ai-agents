@@ -12,11 +12,11 @@ The original letters allow comparison with [Draft 2](five-way-production-design.
 
 “SQL” is shorthand for each SQL engine's own dialect plus MongoDB's native query interface. All three agents can discover schemas, issue read-only queries, inspect results, correct mistakes, combine returned records, and perform calculations.
 
-| ID | Configuration | What the agent receives |
-|---|---|---|
-| A | SQL | Native source documentation, the existing company-ID lookup, and general query and arithmetic tools |
-| B | SQL + ontology | Everything in A, plus business concepts, relationship directions, inference rules, and mappings from those concepts to source fields |
-| E | SQL + ontology + semantic layer | Everything in B, plus a versioned library of callable financial measures |
+| ID  | Configuration                   | What the agent receives                                                                                                              |
+| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A   | SQL                             | Native source documentation, the existing company-ID lookup, and general query and arithmetic tools                                  |
+| B   | SQL + ontology                  | Everything in A, plus business concepts, relationship directions, inference rules, and mappings from those concepts to source fields |
+| E   | SQL + ontology + semantic layer | Everything in B, plus a versioned library of callable financial measures                                                             |
 
 ### Where OWL fits
 
@@ -26,11 +26,11 @@ For B and E, the proposal is to derive the same relationship guidance from the e
 
 ### Comparisons and hypotheses
 
-| Comparison | Prediction | What the comparison can establish |
-|---|---|---|
-| **B − A** | Fewer wrong relationships, missing companies, and incorrect joins produce more supported answers | Incremental effect of the ontology **and source mappings together** |
-| **E − B** | Fewer calculation, duplication, and currency errors produce more supported answers | Incremental effect of access to governed calculations when ontology guidance is available |
-| **E − A** | The two additions together improve end-to-end accuracy | Overall effect of the complete configuration relative to A |
+| Comparison | Prediction                                                                                       | What the comparison can establish                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| **B − A**  | Fewer wrong relationships, missing companies, and incorrect joins produce more supported answers | Incremental effect of the ontology **and source mappings together**                       |
+| **E − B**  | Fewer calculation, duplication, and currency errors produce more supported answers               | Incremental effect of access to governed calculations when ontology guidance is available |
+| **E − A**  | The two additions together improve end-to-end accuracy                                           | Overall effect of the complete configuration relative to A                                |
 
 The first two comparisons are primary. The third summarizes the total effect. Report regressions, ties, extra cost, and uncertainty. No configuration tests a semantic layer in isolation, separates the ontology from its mappings, or compares query languages. Because the proposed baseline retains the app's ID lookup, conclusions apply after identity matching.
 
@@ -63,13 +63,13 @@ Use only records retrieved for the current conversation. Allow transient joins. 
 
 ### Decisions awaiting review
 
-| Proposed choice | Reason, alternative, and effect |
-|---|---|
-| Retain the same identity lookup for A, B, and E | Preserves the application's matching behavior. Removing it from all three would also test raw identity reconciliation. The lookup must expose no financial aggregates or ownership paths. |
-| Replace the predefined exposure and projection tools with agent-written queries in the experimental harness | Tests questions beyond a fixed report. Keeping those tools would measure report selection. Preserve the real Responses API loop and access policies. The live demo itself remains unchanged. |
-| Give the ontology and source mappings to B and E only | A retains the information needed to solve each task from native documentation and common policy assumptions. Giving A the mapping guide would remove part of the intended comparison. B and E receive the same definitions, with no precomputed answers. |
-| Offer executable measures only to E | E can calculate over records already retrieved. Its metric library cannot read the databases independently, choose companies from the question, or return a complete report. A and B retain general arithmetic and native aggregation. |
-| Increase the demo's eight model responses to 24 in each configuration | Allows discovery and correction across multiple systems. Keeping eight would test the existing loop limit. Log actual use and any limit reached. |
+| Proposed choice                                                                                             | Reason, alternative, and effect                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Retain the same identity lookup for A, B, and E                                                             | Preserves the application's matching behavior. Removing it from all three would also test raw identity reconciliation. The lookup must expose no financial aggregates or ownership paths.                                                                |
+| Replace the predefined exposure and projection tools with agent-written queries in the experimental harness | Tests questions beyond a fixed report. Keeping those tools would measure report selection. Preserve the real Responses API loop and access policies. The live demo itself remains unchanged.                                                             |
+| Give the ontology and source mappings to B and E only                                                       | A retains the information needed to solve each task from native documentation and common policy assumptions. Giving A the mapping guide would remove part of the intended comparison. B and E receive the same definitions, with no precomputed answers. |
+| Offer executable measures only to E                                                                         | E can calculate over records already retrieved. Its metric library cannot read the databases independently, choose companies from the question, or return a complete report. A and B retain general arithmetic and native aggregation.                   |
+| Increase the demo's eight model responses to 24 in each configuration                                       | Allows discovery and correction across multiple systems. Keeping eight would test the existing loop limit. Log actual use and any limit reached.                                                                                                         |
 
 **Example.** For a question about unused borrowing capacity across controlled subsidiaries, all three agents must identify the group, find eligible facilities, and retrieve matching balances. B and E can consult the relationship and field mappings. E can also invoke a governed calculation that subtracts drawn balances from commitments at the facility level. It must still supply evidence for the facilities it included.
 
@@ -77,13 +77,13 @@ Proposed measures cover drawn balances, unused commitments, derivative exposure,
 
 ## Workload and evaluation
 
-| Question family | Distinct questions | Runs per configuration | Runs across A, B, E |
-|---|---:|---:|---:|
-| New cross-domain combinations | 18 | 54 | 162 |
-| Simpler controls | 6 | 18 | 54 |
-| Information unavailable | 3 | 9 | 27 |
-| Access denied | 3 | 9 | 27 |
-| **Scored total** | **30** | **90** | **270** |
+| Question family               | Distinct questions | Runs per configuration | Runs across A, B, E |
+| ----------------------------- | -----------------: | ---------------------: | ------------------: |
+| New cross-domain combinations |                 18 |                     54 |                 162 |
+| Simpler controls              |                  6 |                     18 |                  54 |
+| Information unavailable       |                  3 |                      9 |                  27 |
+| Access denied                 |                  3 |                      9 |                  27 |
+| **Scored total**              |             **30** |                 **90** |             **270** |
 
 Use GPT-6 Luna at low reasoning effort. Give each configuration three fresh conversations per question. Randomize question order with a recorded seed and rotate A, B, and E so each goes first once per question. Keep roles, source state, common instructions, and evidence requirements fixed. Exclude the demonstration question from scoring.
 
@@ -101,19 +101,19 @@ Include relationship traversal, cross-domain discovery, and calculations involvi
 
 Use the [OpenAI standard short-context prices](https://developers.openai.com/api/docs/pricing/) for GPT-6 Luna, $0.10 per million uncached input tokens and $0.50 per million output tokens. Count aggregate usage over every request in a conversation, including repeated context, tool results, and billable reasoning tokens. Assume no cache savings.
 
-| Scenario | Input tokens | Output tokens | Per conversation |
-|---|---:|---:|---:|
-| Planning | 30,000 | 2,000 | $0.004 |
-| Longer traces | 75,000 | 5,000 | $0.010 |
+| Scenario      | Input tokens | Output tokens | Per conversation |
+| ------------- | -----------: | ------------: | ---------------: |
+| Planning      |       30,000 |         2,000 |           $0.004 |
+| Longer traces |       75,000 |         5,000 |           $0.010 |
 
-| Configuration or phase | Conversations | Planning | Longer traces |
-|---|---:|---:|---:|
-| A · SQL | 90 | $0.36 | $0.90 |
-| B · SQL + ontology | 90 | $0.36 | $0.90 |
-| E · SQL + ontology + semantic layer | 90 | $0.36 | $0.90 |
-| **Scoring** | **270** | **$1.08** | **$2.70** |
-| Unscored demonstrations | 3 | $0.012 | $0.030 |
-| **Total including demonstrations** | **273** | **$1.092** | **$2.730** |
+| Configuration or phase              | Conversations |   Planning | Longer traces |
+| ----------------------------------- | ------------: | ---------: | ------------: |
+| A · SQL                             |            90 |      $0.36 |         $0.90 |
+| B · SQL + ontology                  |            90 |      $0.36 |         $0.90 |
+| E · SQL + ontology + semantic layer |            90 |      $0.36 |         $0.90 |
+| **Scoring**                         |       **270** |  **$1.08** |     **$2.70** |
+| Unscored demonstrations             |             3 |     $0.012 |        $0.030 |
+| **Total including demonstrations**  |       **273** | **$1.092** |    **$2.730** |
 
 Compared with Draft 2, deferring C and D removes 180 scored runs and two demonstrations, reducing projected model spend by **40%** under both scenarios. Cost per configuration including its demonstration is $0.364 or $0.910. Use equal assumptions until preflight gives evidence about differences in prompt length, query attempts, and results. Three demonstrations cannot establish typical usage.
 

@@ -4,11 +4,11 @@
 
 Retain the C and D labels from the [five-configuration proposal](five-way-production-design.md). No implementation, middleware selection, preflight, spending, or execution is approved. This note reserves the question for a separate design review.
 
-| Proposed comparison | What stays fixed | What changes |
-|---|---|---|
-| C versus B | Ontology, mappings, and agent-calculated measures | SPARQL over a virtual graph versus native queries |
-| D versus E | Ontology, mappings, and governed measures | SPARQL over a virtual graph versus native queries |
-| D versus C | Virtual graph access and ontology | Availability of governed measures |
+| Proposed comparison | What stays fixed                                  | What changes                                      |
+| ------------------- | ------------------------------------------------- | ------------------------------------------------- |
+| C versus B          | Ontology, mappings, and agent-calculated measures | SPARQL over a virtual graph versus native queries |
+| D versus E          | Ontology, mappings, and governed measures         | SPARQL over a virtual graph versus native queries |
+| D versus C          | Virtual graph access and ontology                 | Availability of governed measures                 |
 
 The graph interface may change planning, inference, join execution, network traffic, and latency. Interpret the result as a comparison of end-to-end query paths. Separate translation failures from errors in the agent's reasoning.
 

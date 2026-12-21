@@ -234,11 +234,13 @@ class Native:
                 or set(grants) != {(PREFIX + t, "SELECT") for t in SYSTEMS[s]}
             ):
                 raise Halt("unexpected PostgreSQL grants")
-            effective = c.execute("""SELECT n.nspname,c.relname,
+            effective = c.execute(
+                """SELECT n.nspname,c.relname,
               has_table_privilege(c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
               FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
               WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND c.relkind IN ('r','v','m','f','p')
-              AND has_table_privilege(c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')""").fetchall()
+              AND has_table_privilege(c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')"""
+            ).fetchall()
             if set(effective) != {("public", PREFIX + t, False) for t in SYSTEMS[s]}:
                 raise Halt("unexpected effective PG rights")
             self.versions[s] = [ver, list(map(list, grants))]

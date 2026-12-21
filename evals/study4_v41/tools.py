@@ -223,6 +223,7 @@ class Session:
             raise Denied()
         if tool == "policy":
             from .documentation import DOCUMENTS
+
             return DOCUMENTS
         if tool == "catalog":
             return catalog(self.role)
@@ -293,7 +294,7 @@ class Session:
             from .measures import compute
 
             started = monotonic()
-            expanded = [r for v in args["refs"] for r in self.page_refs.get(v,[v])]
+            expanded = [r for v in args["refs"] for r in self.page_refs.get(v, [v])]
             output = compute(args["name"], expanded, self.records, self.links)
             self.emit(
                 "measure", seconds=monotonic() - started, inputs=args, output=output

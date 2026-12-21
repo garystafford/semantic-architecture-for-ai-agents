@@ -54,7 +54,7 @@ def ledger(d, root, policy, cut):
         cut=cut,
         members=sorted(reached),
         review=sorted(reviews),
-        **money(d["facts"], reached, policy == "weighted")
+        **money(d["facts"], reached, policy == "weighted"),
     )
     return out, decision
 

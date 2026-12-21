@@ -69,8 +69,10 @@ def crosswalk(path, master, inputs):
     tax = unique_index(master, "tax_id")
     evidence = {}
     with closing(sqlite3.connect(path)) as con:
-        con.execute("""CREATE TABLE verified(directory TEXT, local_id TEXT, kyc TEXT, method TEXT,
-            verified TEXT, expires TEXT, PRIMARY KEY(directory,local_id,method))""")
+        con.execute(
+            """CREATE TABLE verified(directory TEXT, local_id TEXT, kyc TEXT, method TEXT,
+            verified TEXT, expires TEXT, PRIMARY KEY(directory,local_id,method))"""
+        )
 
         def record(t, i, k, method, start, end):
             if (t, i) not in inputs:
@@ -89,8 +91,10 @@ def crosswalk(path, master, inputs):
             r,
             start,
             end,
-        ) in con.execute("""SELECT directory,local_id,country,registration,issued,expires
-                 FROM credentials JOIN registry USING(certificate)"""):
+        ) in con.execute(
+            """SELECT directory,local_id,country,registration,issued,expires
+                 FROM credentials JOIN registry USING(certificate)"""
+        ):
             record(t, i, reg.get((c, r)), "certificate", start, end)
         for t, i, c, r, tid, start, end, revoked in con.execute(
             "SELECT * FROM history"

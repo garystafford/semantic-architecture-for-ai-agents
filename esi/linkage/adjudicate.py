@@ -233,8 +233,8 @@ class Resolver:
         contract = peers and {self.anchors.get(y) for y in peers} == {k}
         if "incorporation" in signals or (contract and "name_or_alias" in signals):
             return k, {
-                "rule": "sources"
-                if "incorporation" in signals
-                else "servicing_and_sources",
+                "rule": (
+                    "sources" if "incorporation" in signals else "servicing_and_sources"
+                ),
                 **score,
             }
