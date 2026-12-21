@@ -83,6 +83,19 @@ def rows(cursor):
         yield dict(zip(cols, row))
 
 
+class StatementError(Invalid):
+    """Correctable query error. No SQL, connector diagnostics or secrets leave the runner."""
+
+    def __init__(self, source, code):
+        self.source = source
+        self.code = code
+        if source == "lending" and code in (1292, 1525):
+            detail = "Check date literals and comparison types."
+        else:
+            detail = "Check fields, grouping, types or query time."
+        super().__init__(f"Native query failed ({code}). {detail}")
+
+
 class Native:
     """Each instance belongs to one conversation or one setup audit."""
 
@@ -258,15 +271,15 @@ class Native:
                     "22P02",
                     "57014",
                 },
-                "lending": {1054, 1064, 1055, 1111, 1292, 3024},
+                # Invalid date literals may surface as ER_WRONG_VALUE (1525)
+                # or ER_TRUNCATED_WRONG_VALUE (1292). Both are statement errors.
+                "lending": {1054, 1064, 1055, 1111, 1292, 1525, 3024},
                 "kyc": {2, 9, 50, 15999, 168, 28651},
                 "trading": {43, 46, 47, 53, 60, 62, 159, 184, 215, 386},
             }
             known["risk"] = known["core"]
             if code in known[plan.source]:
-                raise Invalid(
-                    f"Native query failed ({code}). Check fields, grouping, types or query time."
-                ) from exc
+                raise StatementError(plan.source, code) from exc
             if isinstance(exc, (Halt, Invalid)):
                 raise
             raise Halt("native connector fault " + plan.source) from exc

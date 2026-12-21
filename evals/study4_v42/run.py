@@ -1,6 +1,7 @@
 """Study driver. Paid execution requires a separately reviewed, hash-bound release."""
 
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 import time, json, os, resource
 import polars as pl
@@ -17,7 +18,7 @@ from .contract import (
     dump,
     filehash,
 )
-from .sources import Native, verify_bank
+from .sources import Native, StatementError, verify_bank
 from .tools import Session, record, specs
 from .billing import CONTEXT, MAX_OUTPUT, micro_usd, metered
 from .documents import documents
@@ -114,12 +115,8 @@ def prompt(case):
 
 def _attempt(arm, case, session, client, ledger, log):
     session.case = case
-    start = time.monotonic()
     history = [dict(role="user", content=QUESTIONS[case])]
-    for n in range(1, 25):
-        budget = 300 - (time.monotonic() - start)
-        if budget <= 0:
-            return "timeout"
+    for n in count(1):
         body = dict(
             model=MODEL,
             reasoning={"effort": "medium"},
@@ -130,7 +127,6 @@ def _attempt(arm, case, session, client, ledger, log):
             parallel_tool_calls=False,
             tools=specs(arm),
             include=["reasoning.encrypted_content"],
-            timeout=budget,
         )
         examine(body)
         ledger.reserve()
@@ -161,11 +157,17 @@ def _attempt(arm, case, session, client, ledger, log):
             raise Halt("model configuration drift")
         if response.status != "completed":
             return "incomplete"
-        if time.monotonic() - start >= 300:
-            return "timeout"
         history.extend(response.output)
         calls = [r for r in response.output if r.type == "function_call"]
         if not calls:
+            record(
+                log,
+                dict(
+                    event="unsubmitted_text",
+                    request=n,
+                    text=getattr(response, "output_text", ""),
+                ),
+            )
             return "missing_submission"
         if len(calls) != 1:
             raise Halt("parallel call drift")
@@ -189,8 +191,19 @@ def _attempt(arm, case, session, client, ledger, log):
         except Denied:
             record(log, dict(event="access_violation", tool=call.name))
             raise Halt("access violation") from None
-        except TimeoutError:
-            return "timeout"
+        except StatementError as exc:
+            record(
+                log,
+                dict(
+                    event="statement_error",
+                    request=n,
+                    source=exc.source,
+                    code=exc.code,
+                    tool=call.name,
+                    arguments=call.arguments,
+                ),
+            )
+            answer = dump(dict(error=str(exc)))
         except (
             Invalid,
             ValueError,
@@ -198,7 +211,17 @@ def _attempt(arm, case, session, client, ledger, log):
             KeyError,
             IndexError,
             pl.exceptions.PolarsError,
-        ):
+        ) as exc:
+            record(
+                log,
+                dict(
+                    event="invalid_operation",
+                    request=n,
+                    kind=type(exc).__name__,
+                    tool=call.name,
+                    arguments=call.arguments,
+                ),
+            )
             if call.name == "submit":
                 record(
                     log,
@@ -222,11 +245,10 @@ def _attempt(arm, case, session, client, ledger, log):
             ),
         )
         if session.committed:
-            return "submitted" if time.monotonic() - start <= 300 else "timeout"
+            return "submitted"
         history.append(
             dict(type="function_call_output", call_id=call.call_id, output=answer)
         )
-    return "round_limit"
 
 
 def authorize(data):

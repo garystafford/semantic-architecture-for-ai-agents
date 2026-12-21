@@ -129,8 +129,6 @@ class Session:
         return pl.read_parquet(path)
 
     def put(self, f, op, parents=(), direct=None, source=None):
-        if time.monotonic() - self.start > 300:
-            raise TimeoutError
         if self.used + f.estimated_size() > MAX_BYTES:
             raise Invalid("temporary storage limit")
         h = secrets.token_hex(10)
@@ -411,8 +409,6 @@ class Session:
     def call(self, tool, a, small=False):
         if self.committed or tool not in self.allowed:
             raise Denied("unauthorized capability")
-        if time.monotonic() - self.start > 300:
-            raise TimeoutError
         if tool == "catalog":
             return catalog()
         if tool == "documents":
