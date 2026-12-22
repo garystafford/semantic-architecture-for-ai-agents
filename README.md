@@ -6,6 +6,16 @@ Version 0.3.0 | Financial services demonstrator | All data is synthetic.
 
 A fictional multinational bank needs to understand whether a corporate group exceeds its internal credit limit. No single operational system has all the necessary information. ESI materializes a shared business vocabulary and relationships from five independent source systems and provides read-only domain tools for an AI agent. Python computes each total and returns the source IDs behind it.
 
+[Harbor Credit v1.6 analyst workspace](docs/harbor-v16.md) adds customer selection, dated transaction and portfolio analysis, REST and MCP jobs, and a separate synthetic bank. [Local validation](docs/harbor-v16-validation.md) distinguishes verified calculations, model behavior and coverage limits.
+
+[Harbor Credit v1.4 service path](docs/harbor-credit.md) adds Jena inference, FastAPI and MCP for the fixed enterprise bank. The embedded application remains the default.
+
+[Harbor Credit portfolio analytics](docs/harbor-portfolio.md) adds a separate four-parent corporate book, a portfolio grant and durable Docker volumes. See the [verification results](docs/harbor-portfolio-verification.md) for the reconciled book and the limits of the demonstration.
+
+[Full-book reconciliation](docs/harbor-full-portfolio.md) covers the separate 25,000-group synthetic release. It reconciles the corporate book against independent source registers and explains why unresolved exposure affects the concentration calculation.
+
+[Phase 8 AI agent preflight](docs/harbor-preflight.md) traces six unscored GPT-6 Luna interactions over REST and MCP. Both paths reproduced Meridian's $322 million exposure and reconciled the full corporate book. The portfolio answers withheld the definitive concentration because $3.775 trillion remained unallocated. The [redacted evidence](docs/harbor-preflight-live.json) records tool calls, source reads, timings and usage.
+
 ## Start here — Meridian credit review
 
 **[Open the interactive financial demo](demo/index.html)** in a browser. From a local Mac checkout, run `open demo/index.html`. It contains a validated snapshot from the five local databases. All tabs except the live AI Agent work offline. For the live AI Agent, use the local server below.

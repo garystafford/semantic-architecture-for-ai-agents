@@ -1,0 +1,8 @@
+#!/bin/sh
+# The five original services have a separate Compose project.
+set -eu
+umask 077
+: "${BANK_DIR:?Set BANK_DIR to the original bank folder}"
+: "${GRAPH_ID:?Set GRAPH_ID to the staged graph identifier}"
+export HARBOR_HOME="${HARBOR_HOME:-$PWD/output/harbor}"
+exec python -m scripts.harbor_deploy

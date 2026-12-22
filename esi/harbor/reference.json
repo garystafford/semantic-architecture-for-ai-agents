@@ -1,0 +1,9 @@
+{
+  "jurisdiction": ["US","GB","DE","FR","CA","AU","CH","SG","HK","IE","NL","ES"],
+  "industry": ["Energy","Materials","Industrial","Marine","Food","Textiles","Aerospace","Pharma","Capital","Construction","Retail","Packaging","Mining","Chemical","Transport","Software"],
+  "currency": ["USD","GBP","EUR","CAD","AUD","CHF","SGD","HKD"],
+  "grade": ["A","BBB+","BBB","BB","B","CCC"],
+  "product": ["revolver","working_capital","trade_finance","FX forward","interest rate swap","equity option","commodity swap","payment","performance","standby"],
+  "right": ["control","minority"],
+  "close": ["2025-12-31"]
+}

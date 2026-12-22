@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Credit · Group analysis</title>
+<style>
+body{margin:0;background:#f6f7f3;color:#112e32;font:1.04rem/1.55 system-ui,sans-serif}
+main{margin:6vh auto;max-width:46rem;padding:0 1.5rem}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #bccac6;padding-bottom:1rem;gap:1rem;flex-wrap:wrap}
+header span{font-size:.85rem}h1{font:normal clamp(2rem,6vw,3.5rem) Georgia,serif;letter-spacing:-.03em;margin-bottom:0}
+p{margin:.7rem 0 1.6rem}textarea{font:inherit;width:100%;padding:1rem;box-sizing:border-box;resize:vertical;border-radius:.4rem;border:1px solid #78918a}
+button{background:#00574f;color:white;border:0;border-radius:.4rem;padding:.8rem 1.4rem;font:inherit;cursor:pointer}
+button:disabled{opacity:.55}#answer,pre{white-space:pre-wrap;overflow-wrap:anywhere}
+article{margin:1.7rem 0;background:white;padding:1rem;border-left:4px solid #008575}
+summary{cursor:pointer}pre{font-size:.84rem}
+</style>
+<main>
+<header><strong>Harbor Credit</strong><span>Synthetic bank · 31 Dec 2025 close</span></header>
+<h1>Group exposure</h1>
+<p>Ask about an authorized group. Summary access returns only the whole-group total and its status.</p>
+<form>
+<label for="question">Credit question</label>
+<textarea required maxlength="1200" id="question" rows="4"></textarea>
+<button>Ask the analyst</button>
+</form>
+<article id="answer" role="status">Ready for a question.</article>
+<details><summary>Tool activity</summary><pre id="trace"></pre></details>
+</main>
+<script>
+const form=document.querySelector("form"), button=form.querySelector("button");
+const answer=document.querySelector("#answer"), trace=document.querySelector("#trace");
+form.onsubmit=async event=>{
+  event.preventDefault();
+  button.disabled=true;
+  answer.textContent="Reviewing the request…";
+  trace.textContent="";
+  try {
+    const response=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({question:document.querySelector("#question").value})});
+    if(!response.ok){answer.textContent=(await response.json()).error;return}
+    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let pending="",complete=false;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      const lines=(pending+value).split("\n");
+      pending=lines.pop();
+      for(const line of lines){
+        const data=JSON.parse(line);
+        if(data.type==="error"||data.type==="answer"){
+          answer.textContent=data.text||data.message;complete=true;
+        }else trace.textContent+=JSON.stringify(data,null,2)+"\n";
+      }
+    }
+    if(!complete)throw new Error();
+  }catch{answer.textContent="The request could not be completed."}
+  finally{button.disabled=false}
+};
+</script>
+</html>

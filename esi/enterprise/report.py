@@ -87,9 +87,13 @@ def decisions(db, members):
     return mapping, trace, concerns
 
 
-def assemble(db, root):
-    parties, edges, members, expired = ownership(db, root)
-    links, trace, issues = decisions(db, members)
+def assemble(db, root, *, scope=None, identities=None):
+    if scope is None:
+        parties, edges, members, expired = ownership(db, root)
+        links, trace, issues = decisions(db, members)
+    else:
+        parties, edges, members, expired = scope
+        links, trace, issues = identities
     advisories = []
     if (
         issues
@@ -245,7 +249,9 @@ def assemble(db, root):
             }
     for k in sorted(members - reviews.keys()):
         issues.append({"reason": "missing_rating", "kyc": k})
-    bank = SemanticBank(data)
+    bank = SemanticBank(
+        data, inferred_scope=(root, members) if scope is not None else None
+    )
     for item in trace:
         bank.source(
             bank.entity(item["kyc"]),
@@ -273,9 +279,9 @@ def assemble(db, root):
     }
     if advisories:
         extra["pending_identity_reviews"] = advisories
-        extra[
-            "scope_note"
-        ] += f" {len(advisories)} open identity concern(s) have no current product, limit or rating reference."
+        extra["scope_note"] += (
+            f" {len(advisories)} open identity concern(s) have no current product, limit or rating reference."
+        )
     return bank, extra
 
 
@@ -307,7 +313,9 @@ def _agent_detail(bank, extra, result, root_key):
                 "control": (
                     "parent"
                     if entity == root
-                    else "direct" if entity in direct else "indirect"
+                    else "direct"
+                    if entity in direct
+                    else "indirect"
                 ),
                 "components_usd": parts,
                 "total_usd": sum(parts.values()),

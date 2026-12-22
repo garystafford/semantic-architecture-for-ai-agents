@@ -1,0 +1,893 @@
+"""Materialize one authorized, verified covering partition in request memory."""
+
+import json
+from collections import Counter, defaultdict
+from datetime import date
+from itertools import chain
+
+from .contract import (
+    DIRS,
+    FIELDS,
+    GRADES,
+    OPEN,
+    START,
+    active,
+    amount,
+    effective,
+    group,
+    require,
+    status,
+)
+from .graph import direct
+
+
+def unique(values):
+    return list({r["_key"]: r for r in values}.values())
+
+
+def by_currency(lines):
+    out = defaultdict(list)
+    for f in lines:
+        if f["joint_owner"]:
+            out[f["joint_owner"], f["currency"]].append(f)
+    return out
+
+
+def exchange(rates, ccy, minor):
+    return amount(minor, rates.get(ccy))
+
+
+def distribute(facility, legs, weights):
+    drawn = Counter()
+    for a in legs:
+        drawn[a["branch"]] += a["drawn_usd"]
+    w = {r["branch"]: r["weight_bp"] for r in weights}
+    permitted = bool(weights) and all(r["authority"] for r in weights)
+    if permitted:
+        require(
+            set(w) == set(drawn)
+            and len(w) == len(weights)
+            and min(w.values()) >= 0
+            and sum(w.values()) == 10000,
+            "invalid branch weights",
+        )
+        bases = {k: facility["undrawn_usd"] * v for k, v in w.items()}
+        allocations = {k: n // 10000 for k, n in bases.items()}
+        for k in sorted(w, key=lambda k: (-(bases[k] % 10000), k))[
+            : facility["undrawn_usd"] - sum(allocations.values())
+        ]:
+            allocations[k] += 1
+    return [
+        {
+            "branch": k,
+            "drawn_usd": v,
+            "allocated_usd": v + allocations[k] if permitted else None,
+            "weight_bp": w.get(k) if permitted else None,
+        }
+        for k, v in drawn.items()
+    ]
+
+
+def grade(reviews, uncertain, day, cut, kind):
+    rows = [r for r in reviews if r["effective"] <= day and r["recorded"][:10] <= cut]
+    replaced = {r["replaces"] for r in rows}
+    current = [r for r in rows if r["review"] not in replaced]
+    latest = max((r["effective"] for r in current), default="")
+    chosen = [r for r in current if r["effective"] == latest]
+    if any(
+        r["effective"] <= day
+        and r["recorded"][:10] <= cut
+        and r["review"] not in replaced
+        and (r["effective"] >= latest or r["replaces"] in {v["review"] for v in chosen})
+        for r in uncertain
+    ):
+        return None, "unresolved subject"
+    if not chosen:
+        return None, "missing review"
+    if len(chosen) != 1:
+        return None, "tied reviews"
+    r = chosen[0]
+    if r["state"] != "active":
+        return None, "withdrawn"
+    if (r["scale"], r["grade"]) not in {("HC-6-v1", g) for g in GRADES} | {
+        ("personal-1", g) for g in ("R1", "R2", "R3")
+    } or (kind == "person") != (r["scale"] == "personal-1"):
+        return None, "unknown scale"
+    if (date.fromisoformat(day) - date.fromisoformat(latest)).days > 365:
+        return None, "stale"
+    return r["grade"], None
+
+
+def policy(rows, scope, day, cut):
+    entries = [
+        v
+        for v in rows
+        if v["scope"] == scope
+        and v["basis"] == "gross"
+        and v["currency"] == "USD"
+        and active(v, day, cut)
+    ]
+    replaced = {
+        v["replaces"] for v in entries if v["decision"] in ("approved", "revoked")
+    }
+    usable = [
+        r
+        for r in entries
+        if r["policy"] not in replaced
+        and r["decision"] == "approved"
+        and r["authority"]
+        and r["cap"] > 0
+    ]
+    return usable[0]["cap"] if len(usable) == 1 else None
+
+
+def ownership(people, edges, disclosures, pairs, closure, day, cut):
+    incoming = defaultdict(set)
+    children = defaultdict(set)
+    ancestors = defaultdict(set)
+    descendants = defaultdict(set)
+    for a, b in pairs:
+        incoming[b].add(a)
+        children[a].add(b)
+    for a, b in closure:
+        ancestors[b].add(a)
+        descendants[a].add(b)
+    require(set(pairs) <= closure, "incomplete Jena inference")
+    for a, b in closure:
+        require(
+            a in people
+            and b in people
+            and (b in children[a] or children[a] & ancestors[b]),
+            "unsupported control",
+        )
+        require(children[b] <= descendants[a], "incomplete transitive closure")
+    declarations = group(effective(disclosures, day, cut, ("party",)), "party")
+    recorded = group([e for e in edges if e["recorded"][:10] <= cut], "investee")
+    issues = defaultdict(set)
+    for k in people:
+        decls = declarations[k]
+        if k in ancestors[k]:
+            issues[k].add("control cycle")
+        if len(decls) != 1 or decls[0]["declared"] not in ("none", "complete"):
+            issues[k].add("missing or conflicting control declaration")
+        else:
+            decl = decls[0]
+            actual = {e["edge"] for e in recorded[k]}
+            listed = set(filter(None, decl["edges"].split(",")))
+            if listed != actual or (
+                decl["declared"] == "none" and (incoming[k] or actual)
+            ):
+                issues[k].add("incomplete control declaration")
+    for e in edges:
+        if e["disputed"] and active(e, day, cut):
+            issues[e["investee"]].add("disputed control")
+    roots = {}
+    for k in people:
+        chain_ = ancestors[k] | {k}
+        possible = {x for x in chain_ if not incoming[x]}
+        reasons = {reason for x in chain_ for reason in issues.get(x, ())}
+        if len(possible) > 1:
+            reasons.add("multiple ultimate controllers")
+        if not possible and not reasons:
+            reasons.add("no confirmed ultimate controller")
+        people[k]["ownership_issue"] = ", ".join(sorted(reasons)) or None
+        roots[k] = next(iter(possible)) if not reasons else None
+    for k, p in people.items():
+        p.update(
+            root=roots[k],
+            root_name=people[roots[k]]["legal_name"] if roots[k] else None,
+            is_root=roots[k] == k,
+            child_count=len(children[k]),
+            descendant_count=len(descendants[k]),
+            standalone=roots[k] == k and not descendants[k],
+        )
+    return children, descendants, ancestors
+
+
+def evidence_ledger(account, statement, events, day, cut, complete, admit=True):
+    rows = sorted(
+        (e for e in events if e["booked"][:10] <= day and e["recorded"][:10] <= cut),
+        key=lambda e: e["seq"],
+    )
+    reconstructed = None
+    if complete and account.get("opening") is not None:
+        require(
+            all(
+                e["seq"] == j and e["currency"] == account["currency"]
+                for j, e in enumerate(rows, 1)
+            ),
+            "incomplete sequence",
+        )
+        reconstructed = account["opening"] + sum(e["delta"] for e in rows)
+    if statement:
+        if reconstructed is not None:
+            require(
+                statement["balance"] == reconstructed
+                and statement["entries"] == len(rows),
+                "statement conflict",
+            )
+        return statement["balance"], statement["balance"], "statement"
+    return (
+        reconstructed,
+        reconstructed if admit else None,
+        "reconstructed" if reconstructed is not None else "missing",
+    )
+
+
+class World:
+    def __init__(
+        self,
+        data,
+        ix,
+        graph,
+        release,
+        packet,
+        day,
+        cut,
+        fx,
+        ref,
+        from_day=None,
+        ownership_day=None,
+        ledger=False,
+        admit=True,
+        date_basis="booking",
+        flows=False,
+        coverage=(),
+        trace_history=False,
+    ):
+        def in_window(ev):
+            when = ev["value_day"] if date_basis == "value" else ev["booked"][:10]
+            return (from_day or START) <= when <= day and ev["recorded"][:10] <= cut
+
+        self.data = data
+        self.day = day
+        self.cut = cut
+        self.packet = packet
+        fx_rows = [
+            r
+            for r in data.get("fx", [])
+            if r["recorded"][:10] <= cut and r["valued"] <= day
+        ]
+        rate_history = {(r["currency"], r["valued"]): r["rate"] for r in fx_rows}
+        self.rows = defaultdict(list)
+        self.links = defaultdict(lambda: defaultdict(list))
+        self.options = {}
+        self.unknown = defaultdict(set)
+        self.byid = {}
+        self.ledger = ledger
+        self.paths = defaultdict(list)
+
+        def add(kind, r, key, owner=None):
+            r["_key"] = (kind, key)
+            self.rows[kind].append(r)
+            self.byid[kind, key] = r
+            if owner:
+                self.attach(owner, r)
+            return r
+
+        people = {
+            r["party"]: add("parties", r, r["party"])
+            for r in data["parties"]
+            if active(r, ownership_day or day, cut)
+        }
+        self.people = people
+        local = {}
+        raw_links = set()
+        decisions = defaultdict(list)
+        for d, i, state, k, choices, miss, start, end, recorded in ix.execute(
+            "SELECT directory,local_id,status,kyc,options,may_miss,valid_from,valid_until,recorded FROM decisions WHERE packet=?",
+            (packet,),
+        ):
+            if k:
+                raw_links.add(
+                    (d + ":" + i + ":" + start + ":" + end + ":" + recorded, k)
+                )
+            if recorded[:10] > cut:
+                continue
+            decisions[d, i].append((start, end, recorded, k))
+            if not k:
+                possible = set(json.loads(choices)) if choices != "[]" else set(people)
+                self.options[d, i, start, recorded] = tuple(sorted(possible)) + (
+                    (None,) if miss else ()
+                )
+
+        def identity(d, i, asof):
+            versions = [v for v in decisions[d, i] if v[0] <= asof <= v[1]]
+            if not versions:
+                return None, None
+            versions.sort(key=lambda v: v[2])
+            start, _end, recorded, k = versions[-1]
+            require(
+                len(versions) < 2 or versions[-2][2] != recorded,
+                "conflicting historical evidence",
+            )
+            return k, (d, i, start, recorded)
+
+        for d, i in decisions:
+            local[d, i] = identity(d, i, day)[0]
+        for d in DIRS.values():
+            for r in effective(data[d], day, cut, (FIELDS[d][0],)):
+                i = r[FIELDS[d][0]]
+                k = local[d, i]
+                out = {
+                    f: v
+                    for f, v in r.items()
+                    if f
+                    not in (
+                        "bounds",
+                        "authority",
+                        "may_miss",
+                        "tax_no",
+                        "fiscal_code",
+                        "tax_ref",
+                        "tax_id",
+                    )
+                }
+                out.update(owner=k, identity="matched" if k else "unresolved")
+                add(d, out, i, k)
+        ownerday = ownership_day or day
+        pairs = direct(data["edges"], ownerday, cut)
+        closure = graph.scope(release, packet, pairs, raw_links)
+        children, desc, anc = ownership(
+            people, data["edges"], data["declarations"], pairs, closure, ownerday, cut
+        )
+        self.desc = desc
+        self.anc = anc
+        self.children = children
+        self.quarantine = {k for k, p in people.items() if not p["root"]}
+        for k, person in people.items():
+            for rel, ids in [
+                ("children", children[k]),
+                ("descendants", desc[k]),
+                ("ancestors", anc[k]),
+                ("members", desc[k] | {k}),
+            ]:
+                self.links["parties", k][rel] = [people[i] for i in sorted(ids)]
+            for rel in ["children", "descendants", "members", "ancestors"]:
+                candidates = self.links["parties", k][rel]
+                if (
+                    any(z["party"] in self.quarantine for z in candidates)
+                    or k in self.quarantine
+                ):
+                    self.links["parties", k][rel] = [
+                        z for z in candidates if z["party"] not in self.quarantine
+                    ]
+                    person.setdefault("_uncertain_relations", set()).add(rel)
+            if k in self.quarantine or desc[k] & self.quarantine:
+                person.update(descendant_count=None, standalone=None)
+                if k in self.quarantine or children[k] & self.quarantine:
+                    person["child_count"] = None
+            if person["root"]:
+                self.links["parties", k]["parent_group"] = [people[person["root"]]]
+        for r in data["edges"]:
+            if active(r, ownerday, cut):
+                add("edges", r, r["edge"], r["investee"])
+                self.links["parties", r["holder"]]["outgoing"].append(r)
+        for t in ["declarations", "filings", "roles"]:
+            for r in (
+                effective(data[t], day, cut, ("party",))
+                if t == "declarations"
+                else data[t]
+            ):
+                if active(r, day, cut) and r["party"] in people:
+                    add(t, r, r["event"], r["party"])
+
+        def owned(t, r, key, d, i, when=None):
+            k, choice = identity(d, i, when or day)
+            if choice is None:
+                choice = (d, i, "", when or day)
+                self.options[choice] = tuple(people) + (None,)
+            r["owner"] = k
+            if not k:
+                r["_choice"] = choice
+                for x in self.options[choice]:
+                    if x:
+                        self.unknown[x, t].add(r.get("_key", (t, key)))
+            add(t, r, key, k)
+            self.links[d, i][t].append(r)
+            return k
+
+        for t, key in [("ratings", "review"), ("limits", "policy")]:
+            for r in data[t]:
+                if (
+                    r["recorded"][:10] <= cut
+                    and r.get("effective", r.get("valid_from")) <= day
+                    and ("subjects", r["subject_id"]) in local
+                ):
+                    owned(t, r, r[key], "subjects", r["subject_id"])
+        for k, p in people.items():
+            links = self.links["parties", k]
+            filings = links["filings"]
+            replaced = {r["replaces"] for r in filings if r["approved"]}
+            for role in ("registration", "headquarters", "activity", "risk_country"):
+                valid = [
+                    r
+                    for r in filings
+                    if r["event"] not in replaced
+                    and r["role"] == role
+                    and r["designation"] == "primary"
+                ]
+                p["country" if role == "registration" else role] = (
+                    valid[0]["code"]
+                    if len(valid) == 1 and valid[0]["approved"]
+                    else None
+                )
+            p["sites"] = sorted(
+                {r["code"] for r in filings if r["role"] == "site" and r["approved"]}
+            )
+            p["grade"], p["grade_issue"] = grade(
+                links["ratings"],
+                [self.byid[x] for x in self.unknown[k, "ratings"]],
+                day,
+                cut,
+                p["kind"],
+            )
+            p.update(
+                band=ref["band"].get(p["grade"]),
+                region=ref["region"].get(p["country"]),
+                section=ref["section"].get(p["activity"]),
+            )
+            p["grade_order"] = (
+                GRADES.index(p["grade"]) if p["grade"] in GRADES else None
+            )
+            p["name"] = p["legal_name"]
+            p.pop("tax_id", None)
+        regs = {}
+        for t in ("account", "facility", "guarantee", "trade"):
+            regs[t] = {}
+            for r in data[t + "_register"]:
+                if r["recorded"][:10] > cut:
+                    continue
+                r["status"] = status(r, day)
+                add(t + "_register", r, r["instrument"])
+                if r["status"] == "active":
+                    regs[t][r["instrument"]] = r
+        statements = effective(data["statements"], day, cut, ("account", "close_day"))
+        st = {r["account"]: r for r in statements if r["close_day"] == day}
+        histories = group(statements, "account")
+        events = group(
+            effective(data.get("postings", []), day, cut, ("account", "seq")), "account"
+        )
+        all_holders = group(data["holders"], "account")
+
+        def owners(a, when):
+            return {
+                k
+                for h in all_holders[a]
+                if h["role"] == "owner" and active(h, when, cut)
+                if (k := identity("customers", h["cif"], when)[0])
+            }
+
+        for a in data["accounts"]:
+            i = a["account"]
+            for observation in histories[i]:
+                when = observation["close_day"]
+                if not (from_day or START) <= when <= day:
+                    continue
+                observation["currency"] = a["currency"]
+                owned("statements", observation, (i, when), "customers", a["cif"], when)
+                observation["_holders"] = owners(i, when)
+                self.links["accounts", i]["statements"].append(observation)
+            if ledger:
+                for ev in events[i]:
+                    if not in_window(ev):
+                        continue
+                    when = ev["booked"][:10]
+                    ev["_cif"] = a["cif"]
+                    k = owned(
+                        "postings", ev, (i, ev["seq"]), "customers", a["cif"], when
+                    )
+                    ev["_holders"] = owners(i, when)
+                    self.links["accounts", i]["postings"].append(ev)
+                    for other in ev["_holders"] - {k}:
+                        self.attach(other, ev)
+        branches = group(
+            [r for r in data["branches"] if active(r, day, cut)], "account"
+        )
+        holder = group([r for r in data["holders"] if active(r, day, cut)], "account")
+        accounts = defaultdict(list)
+        for a in data["accounts"]:
+            i = a["account"]
+            if i not in regs["account"]:
+                continue
+            require(len(branches[i]) == 1, "branch coverage")
+            a["branch"] = branches[i][0]["branch"]
+            watermark = st.get(i)
+            # Require independent evidence of the endpoint sequence as well as a verified read.
+            complete = ledger and (watermark is not None or i in coverage)
+            if ledger and i in coverage:
+                require(
+                    coverage[i]
+                    == len([x for x in events[i] if x["booked"][:10] <= day]),
+                    "incomplete ledger watermark",
+                )
+            a["balance"], a["_cert"], a["basis"] = evidence_ledger(
+                a, watermark, events[i], day, cut, complete, admit
+            )
+            a["overdraft"] = (
+                a["balance"] < 0
+                if a["balance"] is not None and a["product"] == "deposit"
+                else None
+            )
+            a["balance_usd"] = exchange(fx, a["currency"], a["balance"])
+            k = owned("accounts", a, i, "customers", a["cif"])
+            if a["bridge"]:
+                accounts[a["bridge"]].append(a)
+            owners_at_close = [r for r in holder[i] if r["role"] == "owner"]
+            complete_shares = (
+                all(0 <= v["share_bp"] <= 10000 for v in owners_at_close)
+                and sum(v["share_bp"] for v in owners_at_close) == 10000
+            )
+            for rel in holder[i]:
+                o = local["customers", rel["cif"]]
+                share = rel["share_bp"]
+                public_share = share if 0 <= share <= 10000 else None
+                rec = add(
+                    "holders",
+                    dict(
+                        rel,
+                        currency=a["currency"],
+                        owner=o,
+                        share_bp=public_share,
+                        allocated_balance=None,
+                    ),
+                    rel["event"],
+                    o,
+                )
+                if o and o != k and rel["role"] == "owner":
+                    self.attach(o, a)
+                if (
+                    rel["role"] == "owner"
+                    and complete_shares
+                    and a["balance"] is not None
+                ):
+                    rec["allocated_balance"] = a["balance"] * rel["share_bp"] / 10000
+                self.links["accounts", i]["holders"].append(rec)
+        shares = group(
+            [
+                r
+                for r in data["security"]
+                if active(r, day, cut) and r["facility"] in regs["facility"]
+            ],
+            "pledge",
+        )
+        security = group(list(chain.from_iterable(shares.values())), "facility")
+        pledges = {}
+        for r in sorted(
+            effective(data["pledges"], day, cut, ("pledge", "valued")),
+            key=lambda v: v["valued"],
+        ):
+            if r["valued"] <= day and r["recorded"][:10] <= cut:
+                r["usd"] = exchange(fx, r["currency"], r["amount"])
+                r["shared"] = len({s["facility"] for s in shares[r["pledge"]]}) > 1
+                pledges[r["pledge"]] = r
+        for i, r in pledges.items():
+            add("pledges", r, i)
+        weights = group([r for r in data["weights"] if active(r, day, cut)], "facility")
+        for r in fx_rows:
+            add("fx", r, (r["currency"], r["valued"]))
+        self.book = 0
+        self.unassigned = 0
+        self.missing = 0
+
+        def contribution(row, k, val):
+            row["gross_usd"] = val
+            row["root"] = people[k]["root"] if k else None
+            row["attributed"] = bool(k and row["root"])
+            if val is None:
+                self.missing += 1
+            else:
+                self.book += val
+                if not row["attributed"]:
+                    self.unassigned += val
+
+        for f in data["lines"]:
+            i = f["facility"]
+            if i not in regs["facility"]:
+                continue
+            owner = owned("lines", f, i, "borrowers", f["borrower_id"])
+            legs = sorted(accounts[f["bridge"]], key=lambda r: r["account"])
+            require(
+                legs and all(a["currency"] == f["currency"] for a in legs),
+                "missing servicing bridge",
+            )
+            known = {x for x in [owner, *[a["owner"] for a in legs]] if x}
+            require(len(known) <= 1, "conflicting servicing owner")
+            verified = owner if all(a["owner"] == owner for a in legs) else None
+            f["joint_owner"] = verified
+            commit = exchange(fx, f["currency"], f["committed"])
+            balance = 0
+            previous = 0
+            for leg in legs:
+                leg["facility"] = i
+                if leg["_cert"] is None or previous is None:
+                    previous = None
+                    continue
+                balance += leg["_cert"]
+                value = exchange(fx, f["currency"], balance)
+                leg["drawn_usd"] = value - previous if value is not None else None
+                previous = value
+                self.links["accounts", leg["account"]]["lines"].append(f)
+            require(0 <= balance <= f["committed"], "drawn bounds")
+            f.update(
+                drawn_usd=previous,
+                undrawn_usd=commit - previous if previous is not None else None,
+                commitment_usd=commit,
+            )
+            contribution(f, verified, commit)
+            self.links["lines", i]["accounts"] = legs
+            self.links["lines", i]["postings"] = [
+                p
+                for a in legs
+                for p in self.links["accounts", a["account"]]["postings"]
+            ]
+            f["shared"] = False
+            for s in security[i]:
+                asset = pledges.get(s["pledge"])
+                if not asset:
+                    continue
+                f["shared"] |= asset["shared"]
+                self.links["lines", i]["pledges"].append(asset)
+                self.links["pledges", s["pledge"]]["lines"].append(f)
+                if owner:
+                    self.attach(owner, asset)
+            if previous is not None:
+                for r in distribute(f, legs, weights[i]):
+                    r["facility"] = i
+                    add("allocations", r, (i, r["branch"]), owner)
+                    self.links["lines", i]["allocations"].append(r)
+            if not verified:
+                for x in known:
+                    self.unknown[x, "exposure"].add(("lines", i))
+        for r in data["sureties"]:
+            if r["guarantee"] in regs["guarantee"]:
+                k = owned("sureties", r, r["guarantee"], "borrowers", r["obligor"])
+                contribution(r, k, exchange(fx, r["currency"], r["face"]))
+        mark_rows = group(
+            effective(data["marks"], day, cut, ("trade", "valued")), "trade"
+        )
+        for r in data["trades"]:
+            i = r["trade"]
+            k = local.get(("counterparties", r["cp_id"]))
+            if i in regs["trade"]:
+                k = owned("trades", r, i, "counterparties", r["cp_id"])
+            selected = []
+            for m in mark_rows[i]:
+                if (from_day or START) <= m["valued"] <= day and m["recorded"][
+                    :10
+                ] <= cut:
+                    m["owner"] = k
+                    m["constant_usd"] = exchange(fx, m["currency"], m["amount"])
+                    m["historical_usd"] = amount(
+                        m["amount"], rate_history.get((m["currency"], m["valued"]))
+                    )
+                    m["usd"] = m["historical_usd"]
+                    owned(
+                        "marks",
+                        m,
+                        (i, m["valued"]),
+                        "counterparties",
+                        r["cp_id"],
+                        m["valued"],
+                    )
+                    self.links["trades", i]["marks"].append(m)
+                    if m["valued"] == day:
+                        selected.append(m["usd"])
+            if i in regs["trade"]:
+                contribution(r, k, selected[0] if len(selected) == 1 else None)
+        for t in ["branches", "weights", "security", "co_borrowers"]:
+            for r in data[t]:
+                if active(r, day, cut):
+                    key = "account" if t == "branches" else "facility"
+                    parent = "accounts" if t == "branches" else "lines"
+                    if (parent, r[key]) not in self.byid:
+                        continue
+                    add(t, r, r["event"])
+                    self.links[parent, r[key]][t].append(r)
+                    if t == "co_borrowers":
+                        other = local["borrowers", r["borrower_id"]]
+                        if other:
+                            self.links["parties", other]["obligations"].append(
+                                self.byid[parent, r[key]]
+                            )
+        for k, p in people.items():
+            own = self.links["parties", k]
+            self.totals(p, [k], "personal" if p["kind"] == "person" else "entity")
+            if p["is_root"]:
+                q = add("groups", dict(p), k)
+                self.links["groups", k].update(own)
+                bad = desc[k] & self.quarantine
+                self.totals(
+                    q,
+                    [k, *sorted(desc[k] - bad)],
+                    "group" if p["kind"] == "company" else "personal",
+                )
+                if bad:
+                    q["_uncertain_relations"] = set(
+                        q.get("_uncertain_relations", ())
+                    ) | {
+                        "members",
+                        "descendants",
+                        "lines",
+                        "accounts",
+                        "marks",
+                        "trades",
+                        "postings",
+                        "sureties",
+                        "allocations",
+                        "pledges",
+                        "obligations",
+                        "holders",
+                        "statements",
+                    }
+                    q.update(
+                        members=None,
+                        gross_usd=None,
+                        headroom_usd=None,
+                        facility_count=None,
+                        drawn_usd=None,
+                        undrawn_usd=None,
+                        collateral_usd=None,
+                        attribution_issue="uncertain ancestry",
+                    )
+        for k, p in people.items():
+            if p["root"]:
+                rel = [self.byid["groups", p["root"]]]
+                self.links["parties", k]["group"] = rel
+                self.links["groups", k]["group"] = rel
+        if trace_history:
+            from .contract import dateplus
+
+            boundaries = sorted(
+                {
+                    START,
+                    *[r["valid_from"] for r in data["parties"]],
+                    *[r["valid_from"] for r in data["edges"]],
+                    *[
+                        dateplus(r["valid_until"], 1)
+                        for r in data["edges"]
+                        if r["valid_until"] != OPEN
+                    ],
+                }
+            )
+            snapshots = {}
+            for event in self.rows["postings"]:
+                epoch = max(x for x in boundaries if x <= event["booked"][:10])
+                if epoch not in snapshots:
+                    historic = {
+                        r["party"]: dict(r)
+                        for r in data["parties"]
+                        if active(r, epoch, cut)
+                    }
+                    relations = direct(data["edges"], epoch, cut)
+                    inferred = graph.scope(release, packet, relations, raw_links)
+                    ownership(
+                        historic,
+                        data["edges"],
+                        data["declarations"],
+                        relations,
+                        inferred,
+                        epoch,
+                        cut,
+                    )
+                    snapshots[epoch] = {k: p["root"] for k, p in historic.items()}
+                event["historical_root"] = snapshots[epoch].get(event["owner"])
+                event["reporting_root"] = people.get(event["owner"], {}).get("root")
+        if flows:
+            # The qualifying contract predicate must not narrow the movement numerator.
+            grouped = Counter()
+            for (k, c), lines in by_currency(self.rows["lines"]).items():
+                parent = people[k]["root"]
+                row = add(
+                    "movements",
+                    {
+                        "party": k,
+                        "currency": c,
+                        "root": parent,
+                        "name": people[k]["name"],
+                        "parent_country": people[parent]["country"] if parent else None,
+                    },
+                    (k, c),
+                )
+                links = self.links[row["_key"]]
+                links["company"] = [people[k]]
+                links["group"] = self.links["parties", k]["group"]
+                links["lines"] = lines
+                for name in ("accounts", "postings"):
+                    links[name] = unique(
+                        x for line in lines for x in self.links[line["_key"]][name]
+                    )
+                moves = [x["delta"] for x in links["postings"]]
+                row.update(
+                    movement_minor=sum(moves),
+                    entry_count=len(moves),
+                    inflow_minor=sum(max(0, x) for x in moves),
+                    outflow_minor=sum(max(0, -x) for x in moves),
+                )
+                if parent:
+                    grouped[parent, c] += sum(moves)
+            for row in self.rows["movements"]:
+                row["group_movement_minor"] = (
+                    grouped[row["root"], row["currency"]] if row["root"] else None
+                )
+        for kind in (
+            "accounts",
+            "postings",
+            "lines",
+            "sureties",
+            "trades",
+            "marks",
+            "ratings",
+            "limits",
+            *DIRS.values(),
+        ):
+            for row in self.rows[kind]:
+                k = row.get("owner")
+                if k in people:
+                    self.links[row["_key"]]["company"] = [people[k]]
+
+    def attach(self, k, r):
+        self.links["parties", k][r["_key"][0]].append(r)
+
+    def totals(self, p, ids, scope):
+        rel = self.links[p["_key"]]
+        for t in [
+            "lines",
+            "sureties",
+            "trades",
+            "accounts",
+            "pledges",
+            "postings",
+            "allocations",
+            "marks",
+        ]:
+            rel[t] = unique(r for k in ids for r in self.links["parties", k][t])
+        all_items = rel["lines"] + rel["sureties"] + rel["trades"]
+        line_issues = any(
+            self.unknown[k, t] for k in ids for t in ("exposure", "lines")
+        )
+        issues = line_issues or any(
+            self.unknown[k, t] for k in ids for t in ("sureties", "trades")
+        )
+        selected = [r for r in all_items if r.get("joint_owner", r.get("owner")) in ids]
+        known = sum(r["gross_usd"] or 0 for r in selected)
+        missing = any(r["gross_usd"] is None for r in selected)
+        cap = (
+            policy(rel["limits"], scope, self.day, self.cut)
+            if not self.unknown[p["party"], "limits"]
+            else None
+        )
+        exposures = {}
+        for field in ("drawn_usd", "undrawn_usd"):
+            exposures[field] = (
+                None
+                if line_issues or any(r[field] is None for r in rel["lines"])
+                else sum(r[field] for r in rel["lines"])
+            )
+        gross = None if issues or missing else known
+        p.update(
+            **exposures,
+            known_usd=known,
+            gross_usd=gross,
+            scope=scope,
+            limit_usd=cap,
+            headroom_usd=cap - gross if cap and gross is not None else None,
+            facility_count=None
+            if any(self.unknown[k, "lines"] for k in ids)
+            else len(rel["lines"]),
+            members=len(ids),
+            collateral_usd=None
+            if line_issues or any(r["usd"] is None for r in rel["pledges"])
+            else sum(r["usd"] for r in rel["pledges"]),
+            attribution_issue=", ".join(
+                filter(
+                    None,
+                    (
+                        p.get("ownership_issue"),
+                        "unresolved identity" if issues else None,
+                        "missing value" if missing else None,
+                    ),
+                )
+            )
+            or None,
+        )

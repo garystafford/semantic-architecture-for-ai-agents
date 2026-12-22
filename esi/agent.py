@@ -141,6 +141,7 @@ class Turn:
         self.bank = bank
         self.found = set()
         self.reports = {}
+        self.projections = {}
 
     def run(self, name, args):
         schema = next((t for t in TOOLS if t["name"] == name), None)
@@ -163,6 +164,7 @@ class Turn:
                 "Select a canonical ID returned by find_entities in this turn."
             )
         if name == "analyze_exposure":
+            self.projections.pop(key, None)
             haircut = args["collateral_haircut_pct"]
             if type(haircut) is not int or not 0 <= haircut <= 100:
                 raise ToolInputError("Haircut must be an integer from 0 to 100.")
@@ -173,9 +175,12 @@ class Turn:
             return result
         if key not in self.reports:
             raise ToolInputError("Run analyze_exposure on this group first.")
-        return project(
+        self.projections.pop(key, None)
+        result = getattr(self.bank, "project", project)(
             self.reports[key], args["additional_usd"], args["proposed_limit_usd"]
         )
+        self.projections[key] = result
+        return result
 
 
 def ask(bank, question, model, *, client=None, emit=None, context=""):
@@ -185,6 +190,25 @@ def ask(bank, question, model, *, client=None, emit=None, context=""):
 
         client = OpenAI()
     send = emit if emit is not None else lambda event: None
+    aggregate = getattr(bank, "aggregate", False)
+    instructions = INSTRUCTIONS + "\n" + context
+    tools = TOOLS
+    if aggregate:
+        question = "Report the authorized whole-group total and completeness status."
+        instructions = (
+            "Call find_entities with exactly 'authorized group', then "
+            "analyze_exposure with the returned token and zero haircut. "
+            "Return only the whole-group total, status and evidence token."
+        )
+        tools = [
+            {**t, "description": desc}
+            for t, desc in zip(
+                TOOLS,
+                ["Resolve the authorized group.", "Request its whole-group summary."],
+            )
+        ]
+    elif hasattr(bank, "access") and not bank.access["project"]:
+        tools = TOOLS[:2]
     messages = [{"role": "user", "content": question}]
     turn = Turn(bank)
     effort = reasoning_effort(model)
@@ -200,8 +224,8 @@ def ask(bank, question, model, *, client=None, emit=None, context=""):
         response = client.responses.create(
             model=model,
             input=list(messages),
-            instructions=INSTRUCTIONS + "\n" + context,
-            tools=TOOLS,
+            instructions=instructions,
+            tools=tools,
             store=False,
             parallel_tool_calls=False,
             include=["reasoning.encrypted_content"],
@@ -227,9 +251,31 @@ def ask(bank, question, model, *, client=None, emit=None, context=""):
         if not calls:
             if not response.output_text.strip():
                 raise LoopError("The model returned no answer.")
-            text, unknown = check_references(
-                response.output_text, turn.reports.values()
-            )
+            if hasattr(bank, "confirm"):
+                if not turn.reports:
+                    raise LoopError(
+                        "No confirmed analysis. Verify the group and source evidence."
+                    )
+                for report in turn.reports.values():
+                    bank.confirm(report)
+            if aggregate:
+                if len(turn.reports) != 1:
+                    raise LoopError("No authorized group summary.")
+                report = next(iter(turn.reports.values()))
+                amount = report["total_usd"]
+                total = f"${amount:,} USD" if amount is not None else "Total withheld"
+                text = f"{total} · {report['status']} · {report['evidence_ref']}"
+                unknown = []
+            elif hasattr(bank, "render"):
+                text = "\n\n".join(
+                    bank.render(report, turn.projections.get(key))
+                    for key, report in turn.reports.items()
+                )
+                unknown = []
+            else:
+                text, unknown = check_references(
+                    response.output_text, turn.reports.values()
+                )
             send(
                 {
                     "type": "answer",
@@ -245,10 +291,22 @@ def ask(bank, question, model, *, client=None, emit=None, context=""):
                 args = json.loads(call.arguments)
             except (ValueError, TypeError):
                 args = None
-            send({"type": "call", **meta, "arguments": args})
+            if aggregate:
+                meta = {
+                    "round": step,
+                    "name": call.name
+                    if call.name in {"find_entities", "analyze_exposure"}
+                    else "denied",
+                    "call_id": str(step),
+                }
+            send({"type": "call", **meta, "arguments": {} if aggregate else args})
             start = monotonic()
             try:
+                if aggregate and call.name not in {"find_entities", "analyze_exposure"}:
+                    raise ToolInputError("Access denied.")
                 result = turn.run(call.name, args)
+            except LoopError:
+                raise
             except ValueError as exc:
                 result = {
                     "error": (

@@ -1,0 +1,35 @@
+# Independent, optional local RDF viewer. Use the deployed v1.6 environment file.
+name: harbor-explorer
+services:
+  explorer:
+    build: ./deployment16/explorer
+    image: harbor-zazuko:2.1.0
+    user: "${GRAPH_UID:-501}:${GRAPH_GID:-50}"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 256m
+    ports: ["127.0.0.1:10444:10444"]
+    networks: [fuseki, local]
+    environment:
+      GRAPH_VERSION: ${GRAPH_VERSION:?Use the deployed v1.6 env file}
+    volumes:
+      - graph-key:/run/secrets:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:10444/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 5s
+networks:
+  local: {}
+  fuseki:
+    external: true
+    name: harbor-v16_private
+volumes:
+  graph-key:
+    external: true
+    name: "hc16-${MANIFEST_ID:?Use the deployed v1.6 env file}-graphkey"

@@ -1,0 +1,47 @@
+name: harbor-v14
+services:
+  ontology:
+    build: {context: ., dockerfile: harbor/Dockerfile, target: ontology}
+    environment:
+      GRAPH_ID: ${GRAPH_ID:?Set the staged graph ID}
+    volumes:
+      - harbor-tdb:/tdb
+    secrets: [graph]
+    networks: [private]
+    read_only: true
+    tmpfs: [/tmp]
+  semantic:
+    build: {context: ., dockerfile: harbor/Dockerfile, target: semantic}
+    depends_on: [ontology]
+    networks: [private, bank]
+    ports: ["127.0.0.1:8094:8000"]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - ${BANK_DIR:?Set the original bank directory}/manifest.json:/bank/manifest.json:ro
+      - ${BANK_DIR}/resolution.sqlite:/bank/resolution.sqlite:ro
+      - ${HARBOR_HOME:-./output/harbor}/extract/inventory.sqlite:/inventory.sqlite:ro
+      - ${HARBOR_HOME:-./output/harbor}/state:/state:ro
+      - ${HARBOR_HOME:-./output/harbor}/audit:/audit
+      - ${HARBOR_HOME:-./output/harbor}/tokens.json:/tokens.json:ro
+    secrets: [service, graph, study4_kyc, study4_core, study4_lending, study4_risk, study4_trading]
+networks:
+  private: {internal: true}
+  bank:
+    external: true
+    name: ${BANK_NETWORK:-enterprise-semantic-intelligence_default}
+volumes:
+  harbor-tdb: {}
+secrets:
+  service: {file: "${HARBOR_HOME:-./output/harbor}/service"}
+  graph: {file: "${HARBOR_HOME:-./output/harbor}/graph"}
+  study4_kyc:
+    file: ${HARBOR_READERS:-${HOME}/.config/enterprise-semantic-intelligence}/study4_kyc.secret
+  study4_core:
+    file: ${HARBOR_READERS:-${HOME}/.config/enterprise-semantic-intelligence}/study4_core.secret
+  study4_lending:
+    file: ${HARBOR_READERS:-${HOME}/.config/enterprise-semantic-intelligence}/study4_lending.secret
+  study4_risk:
+    file: ${HARBOR_READERS:-${HOME}/.config/enterprise-semantic-intelligence}/study4_risk.secret
+  study4_trading:
+    file: ${HARBOR_READERS:-${HOME}/.config/enterprise-semantic-intelligence}/study4_trading.secret

@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+: "${GRAPH_ID:?Set graph ID}"
+export HARBOR_HOME="${HARBOR_HOME:-$PWD/output/harbor}"
+stage="$HARBOR_HOME/$GRAPH_ID"
+test -f "$stage/checksums"
+test ! -e "$stage/validated"
+python -c 'import os; from pathlib import Path; from esi.harbor.release import release; release(Path(os.environ["HARBOR_HOME"]),os.environ["GRAPH_ID"])'
+docker compose -f compose.harbor.yaml run -T --interactive=false --rm --build --no-deps \
+    -v "$stage:/stage" -e DIAGNOSTIC_ROOT ontology publish

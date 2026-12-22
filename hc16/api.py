@@ -1,0 +1,214 @@
+"""REST and stateless streamable MCP over the same authorized service."""
+
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from mcp.server.fastmcp import Context, FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
+from starlette.concurrency import run_in_threadpool
+
+from .contract import MONTHS
+from .planner import Plan
+from .service import Denied, Service
+
+HELP = {
+    "discover": "Discover allowed releases, dates and sources. Supply source to list fields and relations.",
+    "find": "Search the authorized directory by name, alias, registration or local key. name is the release, q the search text, kind is a source or empty, as_of the close.",
+    "query": "Submit a typed analytical plan. Return the ticket and poll status before requesting a page. Expressions use $field and [op, ...operands]. A relation uses [any,relation,var,predicate] with $var.field. Amounts ending _usd use whole dollars.",
+    "status": "Read progress or resume polling a ticket in the same interaction.",
+    "page": "Read a completed ticket with optional cursor. Distinguish full result from displayed page.",
+    "cancel": "Cancel a queued or running job.",
+    "explain": "Show authorized evidence and calculation for a displayed zero-based index.",
+    "total": "Sum an additive field of a ticket over scope all or page. Supply the displayed cursor for a later page.",
+    "scenario": "Project a percentage reduction in undrawn exposure for a displayed row without booking it.",
+    "assess": "Calculate the same projection and check independently approved scope, cap and breach.",
+}
+
+
+def create_app(service=None):
+    os.umask(0o077)
+    svc = service or Service()
+    server = FastMCP(
+        "Harbor Credit v1.6",
+        stateless_http=True,
+        json_response=True,
+        streamable_http_path="/",
+        transport_security=TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=["127.0.0.1:*", "localhost:*", "testserver"],
+            allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+        ),
+    )
+
+    def invoke(headers, op, args, channel):
+        try:
+            return svc.call(headers, op, args, channel), 200
+        except Denied:
+            return {"error": "Access denied"}, 403
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+            return {
+                "error": str(exc)[:128]
+                if type(exc) == ValueError
+                else "Invalid request. Check discovery and plan bindings."
+            }, 422
+        except Exception:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+            return {"error": "Unavailable"}, 503
+
+    def mcp_tool(ctx, op, **args):
+        return invoke(ctx.request_context.request.headers, op, args, "MCP")[0]
+
+    @server.tool(description=HELP["discover"])
+    def discover(ctx: Context, source: str = "", as_of: str = ""):
+        return mcp_tool(ctx, "discover", source=source, as_of=as_of)
+
+    @server.tool(description=HELP["find"])
+    def find(
+        ctx: Context,
+        name: str,
+        q: str,
+        as_of: str,
+        kind: str = "",
+        offset: int = 0,
+        limit: int = 25,
+    ):
+        return mcp_tool(
+            ctx,
+            "find",
+            name=name,
+            q=q,
+            as_of=as_of,
+            kind=kind,
+            offset=offset,
+            limit=limit,
+        )
+
+    @server.tool(description=HELP["query"])
+    def query(ctx: Context, plan: Plan, idempotency_key: str):
+        return mcp_tool(
+            ctx, "query", plan=plan.model_dump(), idempotency_key=idempotency_key
+        )
+
+    @server.tool(description=HELP["status"])
+    def status(
+        ctx: Context,
+        ticket: str = "",
+        receipt_key: str = "",
+        release_id: str = "",
+        plan_hash: str = "",
+    ):
+        if receipt_key or release_id or plan_hash:
+            return mcp_tool(
+                ctx,
+                "status",
+                ticket=ticket,
+                receipt_key=receipt_key,
+                release_id=release_id,
+                plan_hash=plan_hash,
+            )
+        return mcp_tool(ctx, "status", ticket=ticket)
+
+    @server.tool(description=HELP["cancel"])
+    def cancel(ctx: Context, ticket: str):
+        return mcp_tool(ctx, "cancel", ticket=ticket)
+
+    @server.tool(description=HELP["page"])
+    def page(ctx: Context, ticket: str, cursor: str = ""):
+        return mcp_tool(ctx, "page", ticket=ticket, cursor=cursor)
+
+    @server.tool(description=HELP["explain"])
+    def explain(ctx: Context, ticket: str, cursor: str = "", index: int = 0):
+        return mcp_tool(ctx, "explain", ticket=ticket, cursor=cursor, index=index)
+
+    @server.tool(description=HELP["total"])
+    def total(ctx: Context, ticket: str, scope: str, field: str, cursor: str = ""):
+        return mcp_tool(
+            ctx, "total", ticket=ticket, scope=scope, field=field, cursor=cursor
+        )
+
+    @server.tool(description=HELP["scenario"])
+    def scenario(
+        ctx: Context,
+        ticket: str,
+        reduce_undrawn_pct: int,
+        index: int = 0,
+        cursor: str = "",
+    ):
+        return mcp_tool(
+            ctx,
+            "scenario",
+            ticket=ticket,
+            reduce_undrawn_pct=reduce_undrawn_pct,
+            index=index,
+            cursor=cursor,
+        )
+
+    @server.tool(description=HELP["assess"])
+    def assess(
+        ctx: Context,
+        ticket: str,
+        reduce_undrawn_pct: int = 0,
+        index: int = 0,
+        cursor: str = "",
+    ):
+        return mcp_tool(
+            ctx,
+            "assess",
+            ticket=ticket,
+            reduce_undrawn_pct=reduce_undrawn_pct,
+            index=index,
+            cursor=cursor,
+        )
+
+    @asynccontextmanager
+    async def lifespan(app):
+        async with server.session_manager.run():
+            yield
+        svc.shutdown.set()
+        svc.pool.shutdown(cancel_futures=True)
+        svc.rt.http.close()
+
+    app = FastAPI(
+        title="Harbor Credit v1.6",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+
+    @app.middleware("http")
+    async def boundary(request, call_next):
+        if request.url.path.rstrip("/") == "/mcp":
+            try:
+                svc.authorize(request.headers)
+            except Denied:
+                return JSONResponse({"error": "Access denied"}, status_code=403)
+            request.scope["path"] = "/mcp/"
+        response = await call_next(request)
+        response.headers["cache-control"] = "no-store"
+        return response
+
+    @app.get("/ready")
+    def ready():
+        try:
+            svc.rt.graph([]).reference(MONTHS[-1])
+            return {"ready": True, "manifest": svc.rt.version}
+        except Exception:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+            return JSONResponse({"ready": False}, status_code=503)
+
+    @app.post("/v2/{operation}")
+    async def post(operation: str, request: Request):
+        if operation not in HELP:
+            return JSONResponse({"error": "unrecognized operation"}, status_code=404)
+        try:
+            params = await request.json()
+        except ValueError:
+            return JSONResponse({"error": "invalid JSON"}, status_code=422)
+        out, code = await run_in_threadpool(
+            invoke, request.headers, operation, params, "REST"
+        )
+        return JSONResponse(out, status_code=code)
+
+    app.mount("/mcp", server.streamable_http_app())
+    return app
