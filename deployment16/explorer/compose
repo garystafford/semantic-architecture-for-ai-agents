@@ -1,6 +1,3 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/../.."
-# The release env file sets COMPOSE_PROJECT_NAME for the application.
-# Always manage the viewer as a separate project.
-exec docker compose -p harbor-explorer -f compose.explorer.yaml --env-file output/v16/r2.env "$@"
+exec "$(dirname "$0")/../harbor" explorer "$@"

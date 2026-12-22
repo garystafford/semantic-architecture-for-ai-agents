@@ -6,13 +6,13 @@ For direct, read-only inspection of Fuseki, open [Zazuko Graph Explorer](http://
 
 ## Try it
 
-1. Start the host from the worktree if it is not already running. Use the combined principal only for authorized synthetic corporate and personal access.
+1. Start the host from the repository root if it is not already running. Use the combined principal only for authorized synthetic corporate and personal access.
 2. Choose a population and close. Search by name, alias, registration, product or source identifier. Select one or more records, or leave the scope empty for the selected population.
 3. Ask the analyst a question. Inspect the actual plan and data coverage. Switch between REST and MCP within the same tab. Each uses the same server, authorization and job state.
 4. Use **Explain** for supporting keys. **Total all** uses the completed ordered result. **Total page** uses the displayed page. **Project** computes a read-only scenario. **Check limit** independently checks the approved ceiling. Reload and select **Resume** to recover an unexpired job.
 
 ```sh
-.venv/bin/python -m demo.analyst --principal combined
+deployment16/harbor analyst --principal combined
 ```
 
 The host starts with model calls disabled. The plan editor, search and results work without a model. Hosted planning uses `gpt-6.2-sol` with medium reasoning when explicitly configured with `HC16_PROVIDER=openai`, `HC16_PAID_ENABLED=1` and a credential. Use the metered test host for an authorized validation run. Optional loopback inference requires an explicit `HC16_PROVIDER=local` selection. Service credentials stay on the host. Do not expose the trusted local host beyond loopback.
@@ -78,21 +78,27 @@ Field expressions start with `$`. Quantifiers bind a variable for each related f
 
 ## Run and recover
 
-The current local project uses the pre-existing five-source Docker network and the two pinned Harbor base images in [deployment16/Dockerfile](../deployment16/Dockerfile). The app needs the worktree Python environment with the Harbor and database packages. The R2 publication and restricted secrets are local, outside version control. The service is not a self-contained public data distribution.
+The primary deployment uses the permanent **R2** publication, the original five-source Docker network and both pinned Harbor portfolio images in [deployment16/Dockerfile](../deployment16/Dockerfile). The earlier v1.4 services can stay offline. Keep the base images for rebuilding, all data volumes for recovery and the preserved historical releases for comparison.
+
+Use Python 3.11 and the [checkout instructions](../README.md#run-the-small-fixture). The [launcher](../deployment16/harbor) reads `~/.local/share/harbor-credit/v16` by default. Set `HC16_HOME` to an absolute path for a different private location. It must contain the existing `r2.env`, `bundles/r2`, `releases` and `secrets`. Keep this directory owner-only. Git contains the deployment code. Credentials, job state, audit files, source data and published indexes remain local.
+
+For an existing installation, confirm the five database services, the external network, R2 volumes and images are present before starting. Run from the checkout that will manage the deployment. These commands reuse the existing publication. They do not load or seed any data.
 
 ```sh
-.venv/bin/python -m scripts.h16_deploy r2
-curl -fsS http://127.0.0.1:8096/ready
-.venv/bin/python -m demo.analyst --principal combined
+deployment16/harbor compose up -d --no-build --pull never
+deployment16/harbor explorer up -d --no-build --pull never --wait
+deployment16/harbor verify
+deployment16/harbor analyst --principal combined
 ```
 
-To stop only v1.6 and retain Docker volumes, run the following.
+The verifier compares release and index digests, API readiness and the live Fuseki catalog. The analyst command runs on the host in the foreground. Stop it with Ctrl-C. To stop the viewer and R2 services while retaining their volumes, run the following.
 
 ```sh
-docker compose -f compose.v16.yaml --env-file output/v16/r2.env -p harbor-v16 stop
+deployment16/harbor explorer stop
+deployment16/harbor compose stop
 ```
 
-The semantic service verifies the mounted graph, manifest and identity files. On restart, interrupted work fails explicitly. Completed results stay sealed until expiry. Job TTL is two hours with periodic cleanup. Disclosure history persists independently. Keep `output/v16` private. It contains tokens, model traces and diagnostic evidence. Use `scripts.h16_access` as the local steward to revoke, restore or scope a relationship principal. Role scope defaults to no group access until provisioned. Use `--help` for syntax. Role provisioning and disclosure are separate from financial data publication.
+The semantic service verifies the mounted graph, manifest and identity files. On restart, interrupted work fails explicitly. Completed results stay sealed until expiry. Job TTL is two hours with periodic cleanup. Disclosure history persists independently. Keep `output/v16` private if linked to the deployment. It contains tokens, model traces and diagnostic evidence. For direct Python commands targeting the permanent installation, first run `export HC16_HOME="$HOME/.local/share/harbor-credit/v16"`. Use `scripts.h16_access` as the local steward to revoke, restore or scope a relationship principal. Role scope defaults to no group access until provisioned. Use `--help` for syntax. Role provisioning and disclosure are separate from financial data publication.
 
 ## New release procedure
 

@@ -14,7 +14,7 @@ The canvas displays one named graph at a time. A graph containing only links can
 
 ## Operate the viewer
 
-Use the worktree root while the v1.6 stack is running. The wrapper selects the separate `harbor-explorer` project and the deployed `output/v16/r2.env`. Run the first command again after a release change, using the environment file matching the running instance. The service restarts with Docker unless explicitly stopped.
+Use the repository root while the v1.6 stack is running. The wrapper selects the separate `harbor-explorer` project and the same private `r2.env` as the [R2 launcher](harbor-v16.md#run-and-recover), under `~/.local/share/harbor-credit/v16` or an absolute `HC16_HOME`. Run the first command again after an authorized release change. The service restarts with Docker unless explicitly stopped.
 
 ```sh
 deployment16/explorer/compose up -d --build --wait
