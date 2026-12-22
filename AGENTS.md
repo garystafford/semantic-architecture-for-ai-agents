@@ -1,5 +1,14 @@
 # Enterprise Semantic Intelligence
 
+## Merging into main
+
+**Every change to `main` must go through a GitHub pull request**, including documentation and hotfixes. Never commit or push directly to `main`, merge a topic branch into local `main`, or bypass branch protections.
+
+1. Work on a separate branch, run the relevant checks, and push that branch to GitHub.
+2. Open a pull request targeting `main` before merging. Describe the changes and validation results. Check the diff and satisfy all required reviews and checks.
+3. When authorized to merge, merge the pull request on GitHub using the web interface, GitHub CLI, or API. If the merge is blocked, leave the pull request open and report the blocker.
+4. Verify that GitHub marks the pull request as merged and that `origin/main` contains the merge result. Update local `main` by fast-forward only and report the pull request link and commit.
+
 ## Experiments and architecture claims
 
 Use the engineering-experiments skill for experimental work. These requirements also apply if the skill is unavailable. Ordinary code inspection, documentation, and regression checks do not authorize new experiments.
