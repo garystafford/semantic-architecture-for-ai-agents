@@ -6,9 +6,9 @@ Version 0.3.0 | Financial services demonstrator | All data is synthetic.
 
 A fictional multinational bank needs to understand whether a corporate group exceeds its internal credit limit. No single operational system has all the necessary information. ESI materializes a shared business vocabulary and relationships from five independent source systems and provides read-only domain tools for an AI agent. Python computes each total and returns the source IDs behind it.
 
-[Harbor Credit v1.6 analyst workspace](docs/harbor-v16.md) adds customer selection, dated transaction and portfolio analysis, REST and MCP jobs, and a separate synthetic bank. [Local validation](docs/harbor-v16-validation.md) distinguishes verified calculations, model behavior and coverage limits.
+The primary local deployment is [Harbor Credit v1.6 R2](docs/harbor-v16.md). It supports customer selection, dated transaction and portfolio analysis, REST and MCP jobs, and [live graph exploration](docs/harbor-v16-graph-explorer.md). [Local validation](docs/harbor-v16-validation.md) distinguishes verified calculations, model behavior and coverage limits.
 
-[Harbor Credit v1.4 service path](docs/harbor-credit.md) adds Jena inference, FastAPI and MCP for the fixed enterprise bank. The embedded application remains the default.
+The [v1.4 service path](docs/harbor-credit.md) is retained for historical reference. Its containers can remain stopped. The embedded demonstration below still runs independently.
 
 [Harbor Credit portfolio analytics](docs/harbor-portfolio.md) adds a separate four-parent corporate book, a portfolio grant and durable Docker volumes. See the [verification results](docs/harbor-portfolio-verification.md) for the reconciled book and the limits of the demonstration.
 
@@ -100,10 +100,15 @@ Use Python 3.11 from the project root. The fixture needs no containers or API ke
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[test]'
+python -m pip install -r requirements-test.txt
+python -m pip check
 python -m pytest -q
 python -m esi --groups 1 --haircut 30 --validate --graph output/fixture.ttl
 ```
+
+The [test requirements](requirements-test.txt) install the service, database drivers, offline SDK and historical study dependencies together. A fresh checkout skips tests that need private data, native services or archived traces. For just the small fixture, install with `python -m pip install -e .` and run the final command.
+
+On a provisioned machine, run `ESI_TEST_DATABASES=1 ESI_TEST_ENTERPRISE=1 ESI_TEST_STUDY41=1 python -m pytest -q` to include the original bank and Study 4.1 checks. These require the existing snapshot, service credentials and attestation. Keep them outside Git. See [R2 operations](docs/harbor-v16.md#run-and-recover) to start the current services without reseeding.
 
 ## Local database access
 
@@ -126,7 +131,7 @@ ESI_TEST_DATABASES=1 .venv/bin/python -m pytest -q
 
 ```bash
 source .venv/bin/activate
-python -m pip install -e '.[databases,test]'
+python -m pip install -r requirements-test.txt
 docker compose up -d --wait
 python -m scripts.provision_native bootstrap-kyc
 python -m esi --seed-db --groups 25000 --history 50 --seed 42
