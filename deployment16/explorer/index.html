@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zazuko Graph Explorer · Harbor Credit</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/icons/css/font-awesome.min.css" />
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        overflow: hidden;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        font: 14px system-ui, sans-serif;
+      }
+      #root {
+        flex: 1;
+        min-height: 0;
+      }
+      header#connection {
+        background: #162945;
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 8px 16px;
+      }
+      #connection select {
+        min-width: 0;
+        max-width: 52vw;
+        flex: 1;
+        font: inherit;
+        color: #152a44;
+        background: white;
+        border-radius: 4px;
+        border: 0;
+        padding: 5px;
+      }
+      #connection small {
+        margin-left: auto;
+        white-space: nowrap;
+      }
+      @media (max-width: 750px) {
+        #connection small,
+        #connection label {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header id="connection">
+      <strong>Harbor Credit</strong><label for="named">Named graph</label>
+      <select id="named" disabled>
+        <option>Connecting to Fuseki…</option>
+      </select>
+      <small id="state" role="status">Zazuko Graph Explorer</small>
+    </header>
+    <script type="module" src="./harbor.ts"></script>
+  </body>
+</html>

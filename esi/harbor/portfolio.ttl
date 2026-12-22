@@ -1,0 +1,15 @@
+@prefix h: <urn:harbor:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+h:DeclarationShape a sh:NodeShape ;
+ sh:targetClass h:Registration, h:Activity, h:Disclosure ;
+ sh:property [ sh:path h:party ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path h:recorded_at ; sh:minCount 1 ] ;
+ sh:property [ sh:path h:evidence ; sh:minCount 1 ; sh:minLength 1 ] .
+
+h:ReferenceShape a sh:NodeShape ;
+ sh:targetClass h:Code ;
+ sh:property [ sh:path h:owner ; sh:minCount 1 ] ;
+ sh:property [ sh:path h:code ; sh:minCount 1 ] ;
+ sh:property [ sh:path h:parent ; sh:minCount 1 ] ;
+ sh:property [ sh:path h:release ; sh:minCount 1 ] .

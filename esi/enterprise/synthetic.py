@@ -449,7 +449,7 @@ def local(usd, ccy):
     return (usd * 1000000 + RATES[ccy] // 2) // RATES[ccy]
 
 
-def group(g, seed=42, *, observe=None, division_size=None):
+def group(g, seed=42, *, observe=None, division_size=None, issue=None):
     rng = Random(f"esi3/{seed}/{g}")
     rows = defaultdict(list)
     if division_size is not None and (g < 2 or not 2 <= division_size <= 250):
@@ -573,55 +573,97 @@ def group(g, seed=42, *, observe=None, division_size=None):
                 used.add(asset)
                 if entry["member"]:
                     scope.add(asset)
-                rows["lines"].append(
-                    {
-                        "line_id": contract,
-                        "borrower_id": client("borrowers", j),
-                        "servicing_ref": bridge,
-                        "currency": ccy,
-                        "committed_minor": local(bal + free, ccy),
-                        "pledge_id": asset[0],
-                        "product": rng.choice(
-                            ["revolver", "working_capital", "trade_finance"]
-                        ),
-                        "maturity": f"{rng.randint(2026, 2032)}-06-30",
-                        "spread_bp": rng.randrange(60, 610),
-                    }
+                product_type = rng.choice(
+                    ["revolver", "working_capital", "trade_finance"]
                 )
+                maturity = f"{rng.randint(2026, 2032)}-06-30"
+                if issue:
+                    issue(
+                        "facility_register",
+                        contract,
+                        client("borrowers", j),
+                        ccy,
+                        bridge,
+                        p["incorporated"],
+                        maturity,
+                    )
+                spread = rng.randrange(60, 610)
+                if not issue:
+                    rows["lines"].append(
+                        {
+                            "line_id": contract,
+                            "borrower_id": client("borrowers", j),
+                            "servicing_ref": bridge,
+                            "currency": ccy,
+                            "committed_minor": local(bal + free, ccy),
+                            "pledge_id": asset[0],
+                            "product": product_type,
+                            "maturity": maturity,
+                            "spread_bp": spread,
+                        }
+                    )
                 for l, amount in enumerate(
                     split(rng, local(bal, ccy), rng.choice([1, 1, 1, 2, 3]))
                 ):
-                    rows["accounts"].append(
-                        {
-                            "account": key(rng, "A"),
-                            "cif": client("customers", j + l),
-                            "loan_ref": bridge,
-                            "ccy": ccy,
-                            "closing_minor": amount,
-                            "branch": rng.choice(OFFICES[p["jurisdiction"]][2]),
-                            "opened": str(
-                                max(
-                                    date.fromisoformat(p["incorporated"]),
-                                    date(2011, 1, 1)
-                                    + timedelta(days=rng.randrange(4300)),
-                                )
-                            ),
-                            "entry_count": rng.randint(12, 54),
-                        }
+                    account = key(rng, "A")
+                    branch = rng.choice(OFFICES[p["jurisdiction"]][2])
+                    opened = str(
+                        max(
+                            date.fromisoformat(p["incorporated"]),
+                            date(2011, 1, 1) + timedelta(days=rng.randrange(4300)),
+                        )
                     )
+                    if issue:
+                        issue(
+                            "account_register",
+                            account,
+                            client("customers", j + l),
+                            ccy,
+                            bridge,
+                            opened,
+                            maturity,
+                        )
+                    count = rng.randint(12, 54)
+                    if not issue:
+                        rows["accounts"].append(
+                            {
+                                "account": account,
+                                "cif": client("customers", j + l),
+                                "loan_ref": bridge,
+                                "ccy": ccy,
+                                "closing_minor": amount,
+                                "branch": branch,
+                                "opened": opened,
+                                "entry_count": count,
+                            }
+                        )
         if guarantee:
             for j, v in enumerate(split(rng, guarantee, rng.choice([1, 1, 2]))):
                 ccy = currency()
-                rows["sureties"].append(
-                    {
-                        "guarantee_id": key(rng, "G"),
-                        "obligor": client("borrowers", j),
-                        "currency": ccy,
-                        "face_minor": local(v, ccy),
-                        "form": rng.choice(["payment", "performance", "standby"]),
-                        "expires": f"{rng.randint(2026, 2030)}-09-30",
-                    }
-                )
+                guarantee_id = key(rng, "G")
+                form = rng.choice(["payment", "performance", "standby"])
+                expires = f"{rng.randint(2026, 2030)}-09-30"
+                if issue:
+                    issue(
+                        "guarantee_register",
+                        guarantee_id,
+                        client("borrowers", j),
+                        ccy,
+                        "",
+                        p["incorporated"],
+                        expires,
+                    )
+                if not issue:
+                    rows["sureties"].append(
+                        {
+                            "guarantee_id": guarantee_id,
+                            "obligor": client("borrowers", j),
+                            "currency": ccy,
+                            "face_minor": local(v, ccy),
+                            "form": form,
+                            "expires": expires,
+                        }
+                    )
         if npos:
             for j, v in enumerate(split(rng, deriv, npos)):
                 ccy = currency()
@@ -635,34 +677,49 @@ def group(g, seed=42, *, observe=None, division_size=None):
                     ]
                 )
                 book = rng.choice(["NYC", "LDN", "HKG"])
+                if issue:
+                    issue(
+                        "trade_register",
+                        trade,
+                        client("counterparties", j),
+                        ccy,
+                        "",
+                        "2025-01-01",
+                        "2026-12-31",
+                    )
                 for mark in ("2025-11-28", str(AS_OF)):
                     amt = (
                         v
                         if mark == str(AS_OF)
                         else max(0, v + rng.randint(-100000, 100000))
                     )
-                    rows["marks"].append(
-                        {
-                            "trade_id": trade,
-                            "cp_id": client("counterparties", j),
-                            "mark_date": mark,
-                            "product": product,
-                            "ccy": ccy,
-                            "exposure_minor": local(amt, ccy),
-                            "book": book,
-                        }
-                    )
+                    if not issue:
+                        rows["marks"].append(
+                            {
+                                "trade_id": trade,
+                                "cp_id": client("counterparties", j),
+                                "mark_date": mark,
+                                "product": product,
+                                "ccy": ccy,
+                                "exposure_minor": local(amt, ccy),
+                                "book": book,
+                            }
+                        )
         rating_age = 560 if not g and i == 2 else rng.randint(7, 550)
         for offset in (365, 0):
-            rows["ratings"].append(
-                {
-                    "review_id": key(rng, "V"),
-                    "subject_id": client("subjects"),
-                    "effective": str(AS_OF - timedelta(days=rating_age + offset)),
-                    "grade": rng.choice(["A", "BBB+", "BBB", "BB", "B", "CCC"]),
-                    "outlook": rng.choice(["stable", "negative", "positive"]),
-                }
-            )
+            review = key(rng, "V")
+            grade = rng.choice(["A", "BBB+", "BBB", "BB", "B", "CCC"])
+            outlook = rng.choice(["stable", "negative", "positive"])
+            if not issue:
+                rows["ratings"].append(
+                    {
+                        "review_id": review,
+                        "subject_id": client("subjects"),
+                        "effective": str(AS_OF - timedelta(days=rating_age + offset)),
+                        "grade": grade,
+                        "outlook": outlook,
+                    }
+                )
         if i == 0:
             for start, end, amount in [
                 ("2022-01-01", "2025-06-30", limit * 9 // 10),

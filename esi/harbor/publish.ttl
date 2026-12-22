@@ -1,0 +1,26 @@
+@prefix h: <urn:harbor:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+h:KeyShape a sh:NodeShape ;
+ sh:targetClass h:Party, h:Edge, h:Identity, h:Code ;
+ sh:property [ sh:path h:_id ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] .
+h:PartyShape a sh:NodeShape ; sh:targetClass h:Party ;
+ sh:property [ sh:path h:legal_name ; sh:minCount 1 ; sh:minLength 1 ] ;
+ sh:property [ sh:path h:registration ; sh:minCount 1 ; sh:datatype xsd:string ] ;
+ sh:property [ sh:path h:jurisdiction ; sh:minCount 1 ; sh:pattern "^[A-Z]{2}$" ] ;
+ sh:property [ sh:path h:industry ; sh:minCount 1 ; sh:minLength 1 ] .
+h:RelationshipShape a sh:NodeShape ; sh:targetClass h:Edge ;
+ sh:property [ sh:path h:holder ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
+ sh:property [ sh:path h:investee ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
+ sh:property [ sh:path h:right ; sh:minCount 1 ; sh:in ("control" "minority") ] ;
+ sh:property [ sh:path h:disposition ; sh:minCount 1 ; sh:in ("active" "expired" "future" "minority") ] ;
+ sh:property [ sh:path h:valid_from ; sh:minCount 1 ; sh:pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" ] .
+h:IdentityShape a sh:NodeShape ; sh:targetClass h:Identity ;
+ sh:property [ sh:path h:directory ; sh:minCount 1 ; sh:in ("customers" "borrowers" "subjects" "counterparties") ] ;
+ sh:property [ sh:path h:party ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+ sh:property [ sh:path h:policy ; sh:minCount 1 ; sh:minLength 1 ] ;
+ sh:property [ sh:path h:reason ; sh:minCount 1 ; sh:minLength 1 ] .
+h:CodeShape a sh:NodeShape ; sh:targetClass h:Code ;
+ sh:property [ sh:path h:scheme ; sh:minCount 1 ; sh:minLength 1 ] ;
+ sh:property [ sh:path h:close ; sh:minCount 1 ; sh:minLength 1 ] .

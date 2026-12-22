@@ -1,0 +1,13 @@
+**
+!harbor/
+!harbor/Dockerfile
+!harbor/Harbor.java
+!harbor/launch
+!pyproject.toml
+!esi/
+!esi/**
+**/__pycache__/
+!compose.harbor.yaml
+
+!harbor/Portfolio.java
+!compose.portfolio.yaml

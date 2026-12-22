@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+if [ "$1" = publish ]; then
+  cd /stage
+  sha256sum -c checksums
+  cmp Harbor.java /app/Harbor.java
+  cd /app
+fi
+exec java -Xmx2600m -cp /app/fuseki.jar:/app Harbor "$1"

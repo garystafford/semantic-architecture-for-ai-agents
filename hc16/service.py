@@ -1,0 +1,649 @@
+"""Authenticated request lifecycle. Only private job outputs and decisions persist here."""
+
+import gzip
+import hashlib
+import json
+import re
+import secrets
+import sqlite3
+import threading
+import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from pathlib import Path
+
+from .contract import (
+    GRADES,
+    KEYS,
+    MONTHS,
+    SOURCE,
+    canonical,
+    digest,
+    require,
+)
+from .native import root
+from .planner import DECISIONS, FACTS, OPS, RELS, Plan, fields, summary_plan, total
+from .runtime import Runtime
+from .vocabulary import DEFINITIONS, RELATIONS, aggregate_contract
+
+
+class Denied(Exception):
+    pass
+
+
+def allow(condition):
+    if not condition:
+        raise Denied()
+
+
+def public(row):
+    return {k: v for k, v in row.items() if not k.startswith("_")}
+
+
+def scenario(r, percent, assess):
+    require(type(percent) == int and 0 <= percent <= 100, "percentage range")
+    gross = r["gross_usd"]
+    amount = r["undrawn_usd"]
+    cap = r["limit_usd"]
+    require(
+        gross is not None and (amount is not None or not percent), "incomplete exposure"
+    )
+    delta = ((amount or 0) * percent + 50) // 100
+    new = gross - delta
+    out = {
+        "booked_usd": gross,
+        "hypothetical_usd": new,
+        "reduction_usd": delta,
+        "scope": r["scope"],
+        "read_only": True,
+        "undrawn_usd": amount,
+        "reduction_pct": percent,
+        "rounding": "half up after summing whole USD",
+    }
+    if assess:
+        out.update(
+            limit_usd=cap,
+            headroom_usd=cap - new if cap else None,
+            breach=new > cap if cap else None,
+            excess_usd=max(0, new - cap) if cap else None,
+            decision="assessed" if cap else "no verified applicable approval",
+        )
+    return out
+
+
+class Service:
+    def __init__(self, rt=None, store=None, credentials=Path("/run/secrets")):
+        self.rt = rt or Runtime()
+        self.base = store or root()
+        self.credentials = credentials
+        self.base.mkdir(parents=True, exist_ok=True)
+        self.pool = ThreadPoolExecutor(max_workers=2)
+        self.db = self.base / "jobs.sqlite"
+        with self.tx() as c:
+            c.executescript("""CREATE TABLE IF NOT EXISTS jobs(
+             id TEXT PRIMARY KEY,owner TEXT,role TEXT,session TEXT,version TEXT,idem TEXT,plan TEXT,state TEXT,done INTEGER,n INTEGER,expiration INTEGER,checksum TEXT,error TEXT,channel TEXT,
+             UNIQUE(owner,session,version,idem));
+             CREATE TABLE IF NOT EXISTS releases(audience TEXT,cohort TEXT,measure TEXT,version TEXT,stamp REAL);
+             CREATE TABLE IF NOT EXISTS actions(stamp REAL,actor TEXT,session TEXT,channel TEXT,action TEXT,job TEXT,receipt TEXT);
+             CREATE TABLE IF NOT EXISTS pages(id TEXT PRIMARY KEY, job TEXT,position INTEGER,checksum TEXT);
+             CREATE TABLE IF NOT EXISTS revoked(owner TEXT PRIMARY KEY);""")
+            c.execute(
+                "UPDATE jobs SET state='failed',error='interrupted before verified completion' WHERE state IN ('running','queued')"
+            )
+        self.shutdown = threading.Event()
+        threading.Thread(target=self.clean, daemon=True).start()
+
+    def clean(self):
+        while not self.shutdown.wait(60):
+            with self.tx() as c:
+                for row in c.execute(
+                    "SELECT id FROM jobs WHERE expiration<? AND state!='expired'",
+                    (time.time(),),
+                ).fetchall():
+                    c.execute(
+                        "UPDATE jobs SET plan='',state='expired' WHERE id=?", (row[0],)
+                    )
+                    c.execute("DELETE FROM pages WHERE job=?", (row[0],))
+                    (self.base / (row[0] + ".gz")).unlink(missing_ok=True)
+
+    @contextmanager
+    def tx(self):
+        c = sqlite3.connect(self.db, timeout=30)
+        c.row_factory = sqlite3.Row
+        try:
+            with c:
+                c.execute("BEGIN IMMEDIATE")
+                yield c
+        finally:
+            c.close()
+
+    def current(self, c, who, expected=None):
+        roles = json.loads((self.credentials / "grants.json").read_text())
+        role = roles.get(who)
+        allow(
+            role
+            and role != "denied"
+            and (not expected or role == expected)
+            and not c.execute("SELECT 1 FROM revoked WHERE owner=?", (who,)).fetchone()
+        )
+        return role
+
+    def authorize(self, headers):
+        token = headers.get("authorization", "")
+        session = headers.get("x-interaction", "")
+        allow(
+            token.startswith("Bearer ")
+            and re.fullmatch(r"[A-Za-z0-9_-]{16,80}", session)
+        )
+        who = hashlib.sha256(token[7:].encode()).hexdigest()
+        with self.tx() as c:
+            role = self.current(c, who)
+        return who, role, session
+
+    def domains(self, role):
+        return [
+            n
+            for n, m in self.rt.meta["releases"].items()
+            if role == "combined"
+            or (self.rt.domain(n) == "retail") == (role == "retail")
+        ]
+
+    def policy(self, plan, role):
+        allow(plan.release in self.domains(role))
+        if plan.subject_scope == "group_members":
+            allow(
+                role in {"analyst", "combined"}
+                and plan.source == "parties"
+                and bool(plan.subjects)
+            )
+        if role.startswith("aggregate"):
+            allow(
+                plan.source == "groups"
+                and plan.select == {"gross": "$gross_usd"}
+                and plan.measures == {"gross": ["sum", "gross"]}
+                and not (
+                    plan.group_by
+                    or plan.derive
+                    or plan.subjects
+                    or plan.since
+                    or plan.membership_at
+                    or plan.known_at
+                    or plan.rank_by
+                    or plan.order
+                )
+            )
+            q = plan.where
+            allow(
+                q is True
+                or isinstance(q, list)
+                and len(q) == 3
+                and q[0] == "eq"
+                and q[1] in ("$country", "$activity", "$region", "$band")
+                and isinstance(q[2], str)
+                and not q[2].startswith("$")
+            )
+        if role == "relationship":
+            grant = self.base / "relationship.json"
+            allow(grant.exists())
+            permitted = json.loads(grant.read_text())
+            allow(
+                plan.source == "groups"
+                and len(plan.subjects) == 1
+                and plan.subjects[0] in permitted.get(plan.release, [])
+                and plan.where is True
+                and not plan.measures
+                and not plan.derive
+                and all(isinstance(v, str) for v in plan.select.values())
+                and set(plan.select.values())
+                <= {"$gross_usd", "$name", "$known_usd", "$party", "$country", "$grade"}
+            )
+        if role == "scenario":
+            allow(
+                plan.source in ("groups", "parties")
+                and all(
+                    word not in canonical([plan.where, plan.select, plan.measures])
+                    for word in (
+                        "limits",
+                        "limit_usd",
+                        "headroom_usd",
+                        "$cap",
+                        ".cap",
+                        "breach",
+                        "utilization",
+                    )
+                )
+            )
+
+    def job(self, c, jid, who, session):
+        j = c.execute(
+            "SELECT * FROM jobs WHERE id=? AND owner=? AND session=? AND version=?",
+            (jid, who, session, self.rt.version),
+        ).fetchone()
+        allow(j is not None)
+        self.current(c, who, j["role"])
+        if j["expiration"] <= time.time():
+            raise ValueError("expired")
+        self.policy(Plan.model_validate_json(j["plan"]), j["role"])
+        return j
+
+    def worker(self, jid, who, session):
+        def progress(i, n):
+            with self.tx() as c:
+                j = self.job(c, jid, who, session)
+                allow(j["state"] in ("running", "queued"))
+                c.execute(
+                    "UPDATE jobs SET state='running',done=?,n=? WHERE id=?", (i, n, jid)
+                )
+
+        try:
+            with self.tx() as c:
+                j = self.job(c, jid, who, session)
+            plan = Plan.model_validate_json(j["plan"])
+            result = self.rt.run(plan, progress)
+            raw = canonical(result).encode()
+            checksum = hashlib.sha256(raw).hexdigest()
+            blob = gzip.compress(raw, compresslevel=1)
+            with self.tx() as c:
+                j = self.job(c, jid, who, session)
+                allow(j["state"] == "running")
+                with (self.base / (jid + ".gz")).open("xb") as f:
+                    f.write(blob)
+                c.execute(
+                    "UPDATE jobs SET state='completed',checksum=? WHERE id=?",
+                    (checksum, jid),
+                )
+        except Exception as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+            message = (
+                "access changed"
+                if isinstance(exc, Denied)
+                else "source or verification failed"
+            )
+            if type(exc) == ValueError and len(str(exc)) < 120:
+                message = str(exc)
+            with (self.base / "private-errors.log").open("a") as f:
+                traceback.print_exc(file=f)
+            with self.tx() as c:
+                c.execute(
+                    "UPDATE jobs SET state='failed',error=? WHERE id=? AND state IN ('running','queued')",
+                    (message, jid),
+                )
+
+    def submit(self, who, role, session, plan, idem, channel):
+        if role.startswith("aggregate"):
+            plan = summary_plan(plan)
+        self.policy(plan, role)
+        require(isinstance(idem, str) and 1 <= len(idem) <= 128, "idempotency key")
+        args = (who, session, self.rt.version, idem)
+        text = canonical(plan.model_dump())
+        with self.tx() as c:
+            self.current(c, who, role)
+            if plan.parent_ticket:
+                parent = self.job(c, plan.parent_ticket, who, session)
+                prior = Plan.model_validate_json(parent["plan"])
+                require(
+                    parent["state"] == "completed" and prior.release == plan.release,
+                    "invalid prior result",
+                )
+                c.execute(
+                    "INSERT INTO actions VALUES(?,?,?,?,?,?,?)",
+                    (
+                        time.time(),
+                        who,
+                        session,
+                        channel,
+                        "follow-up",
+                        parent["id"],
+                        digest(
+                            {
+                                k: v
+                                for k, v in plan.model_dump().items()
+                                if prior.model_dump().get(k) != v
+                            }
+                        ),
+                    ),
+                )
+            old = c.execute(
+                "SELECT * FROM jobs WHERE owner=? AND session=? AND version=? AND idem=?",
+                args,
+            ).fetchone()
+            if old:
+                require(old["plan"] == text, "idempotency key already bound")
+                return {"ticket": old["id"], "state": old["state"]}
+            ticket = secrets.token_urlsafe(24)
+            c.execute(
+                "INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    ticket,
+                    who,
+                    role,
+                    session,
+                    self.rt.version,
+                    idem,
+                    text,
+                    "queued",
+                    0,
+                    0,
+                    int(time.time() + 7200),
+                    "",
+                    "",
+                    channel,
+                ),
+            )
+        self.pool.submit(self.worker, ticket, who, session)
+        return {"ticket": ticket, "state": "queued"}
+
+    def disclosure(self, c, ids, measure, version):
+        # Restricted roles may request one cleared additive quantity only.
+        audience = "corporate-summary"
+        members = set(ids)
+        allow(len(members) >= 5)
+        for raw, metric, v in c.execute(
+            "SELECT cohort,measure,version FROM releases WHERE audience=?", (audience,)
+        ):
+            prev = set(json.loads(raw))
+            if not (prev & members):
+                continue
+            allow(prev == members and measure == metric and v == version)
+        c.execute(
+            "INSERT INTO releases VALUES(?,?,?,?,?)",
+            (audience, canonical(sorted(members)), measure, version, time.time()),
+        )
+
+    def call(self, headers, op, args, channel):
+        who, role, session = self.authorize(headers)
+        self.rt.check()
+        require(isinstance(args, dict), "arguments")
+        limited = role.startswith("aggregate")
+        if op == "discover":
+            sources = ["groups"] if limited or role == "relationship" else sorted(FACTS)
+            if role == "scenario":
+                sources = ["groups", "parties"]
+            requested = args.get("source")
+            if requested:
+                allow(requested in sources)
+            at = args.get("as_of") or MONTHS[-1]
+            require(at in MONTHS, "unsupported close")
+            out = {
+                "releases": self.domains(role),
+                "populations": {n: self.rt.domain(n) for n in self.domains(role)},
+                "months": MONTHS,
+                "sources": sources,
+                "release_id": self.rt.version,
+                "operations": ["discover", "query", "status", "cancel", "page"]
+                + (
+                    []
+                    if limited or role == "relationship"
+                    else ["find", "explain", "total", "scenario"]
+                    + ([] if role == "scenario" else ["assess"])
+                ),
+                "operators": sorted(OPS) if not limited else ["eq", "sum"],
+                "measure_operators": (
+                    ["sum"]
+                    if limited
+                    else [
+                        "count",
+                        "distinct",
+                        "sum",
+                        "min",
+                        "max",
+                        "avg",
+                        "median",
+                        "percentile",
+                        "book_share",
+                        "peer_share",
+                    ]
+                ),
+                "versions": {"graph": self.rt.gid, "schema": self.rt.meta["catalog"]}
+                if not limited
+                else {},
+            }
+            if requested:
+                cols = fields(requested)
+                if limited:
+                    cols = {"country", "region", "activity", "band", "gross_usd"}
+                if role == "relationship":
+                    cols = {
+                        "gross_usd",
+                        "known_usd",
+                        "name",
+                        "country",
+                        "party",
+                        "grade",
+                    }
+                if role == "scenario":
+                    cols = cols - DECISIONS
+                out.update(
+                    fields=sorted(cols),
+                    relations={}
+                    if limited or role == "relationship"
+                    else {
+                        k: v
+                        for k, v in RELS.get(requested, {}).items()
+                        if v != "limits" or role != "scenario"
+                    },
+                    key=KEYS.get(
+                        requested,
+                        ["party"]
+                        if requested == "groups"
+                        else ["party", "currency"]
+                        if requested == "movements"
+                        else ["facility", "branch"],
+                    ),
+                    authority=SOURCE.get(requested, "semantic layer"),
+                )
+                if requested == "parties" and role in {"analyst", "combined"}:
+                    out["subject_scopes"] = {
+                        "exact": "Only the selected legal parties, the default.",
+                        "group_members": "Each party in the selected worldwide groups, including the root. Use source parties and subject_scope group_members for a list of the group's legal parties.",
+                    }
+                out["definitions"] = {k: v for k, v in DEFINITIONS.items() if k in cols}
+                out["relationship_meanings"] = {
+                    k: v for k, v in RELATIONS.items() if k in out["relations"]
+                }
+                if limited:
+                    out.pop("key")
+                    out["aggregate_contract"] = aggregate_contract(at)
+                    out["reference_date"] = at
+                if not limited:
+                    out.update(
+                        classifications=self.rt.graph([]).reference(at),
+                        reference_date=at,
+                        grade_order=GRADES,
+                        units="Native minor units by currency. Fields ending _usd use whole USD.",
+                    )
+        elif op == "find":
+            allow(
+                not limited
+                and role != "relationship"
+                and args.get("name") in self.domains(role)
+            )
+            out = self.rt.lookup(**args)
+        elif op == "query":
+            out = self.submit(
+                who,
+                role,
+                session,
+                Plan.model_validate(args["plan"]),
+                args["idempotency_key"],
+                channel,
+            )
+        else:
+            lookup = op == "status" and any(
+                k in args for k in ("receipt_key", "release_id", "plan_hash")
+            )
+            ticket = args.get("ticket", "")
+            with self.tx() as c:
+                if lookup:
+                    # A lost acknowledgement must never admit a second job.
+                    key = args.get("receipt_key")
+                    allow(
+                        not ticket
+                        and isinstance(key, str)
+                        and 1 <= len(key) <= 128
+                        and args.get("release_id") == self.rt.version
+                    )
+                    row = c.execute(
+                        "SELECT id,plan FROM jobs WHERE owner=? AND session=? "
+                        "AND version=? AND idem=? AND role=? AND channel=?",
+                        (who, session, self.rt.version, key, role, channel),
+                    ).fetchone()
+                    allow(
+                        row is not None
+                        and bool(row["plan"])
+                        and digest(json.loads(row["plan"])) == args.get("plan_hash")
+                    )
+                    ticket = row["id"]
+                j = self.job(c, ticket, who, session)
+                if op == "status":
+                    out = {"state": j["state"], "expires": j["expiration"]}
+                    if lookup:
+                        out["ticket"] = ticket
+                    if not limited and role != "relationship":
+                        out.update(
+                            verified=j["done"],
+                            partitions=j["n"],
+                            error=j["error"] or None,
+                        )
+                elif op == "cancel":
+                    state = j["state"]
+                    if state in ("queued", "running"):
+                        c.execute(
+                            "UPDATE jobs SET state='cancelled' WHERE id=?", (ticket,)
+                        )
+                        state = "cancelled"
+                    out = {"state": state}
+                else:
+                    require(j["state"] == "completed", "result not ready")
+                    allow(not limited or op == "page")
+                    allow(role != "relationship" or op == "page")
+                    plan = Plan.model_validate_json(j["plan"])
+                    data = gzip.decompress((self.base / (ticket + ".gz")).read_bytes())
+                    require(
+                        hashlib.sha256(data).hexdigest() == j["checksum"],
+                        "result verification",
+                    )
+                    result = json.loads(data)
+                    rows = result["rows"]
+                    page = args.get("cursor")
+                    start = 0
+                    if page:
+                        cur = c.execute(
+                            "SELECT position FROM pages WHERE id=? AND job=? AND checksum=?",
+                            (page, ticket, j["checksum"]),
+                        ).fetchone()
+                        allow(cur is not None)
+                        start = cur[0]
+                    shown = rows[start : start + plan.page_size]
+                    if op == "page":
+                        if limited:
+                            allow(
+                                len(rows) == 1
+                                and result["summary"]["status"] == "complete"
+                                and rows[0]["gross"] is not None
+                            )
+                            self.disclosure(
+                                c,
+                                [r[2] for r in rows[0]["_lineage"]],
+                                digest([rows[0]["gross"], plan.as_of]),
+                                self.rt.version,
+                            )
+                            out = {"rows": [public(rows[0])], "as_of": plan.as_of}
+                        else:
+                            if role == "relationship":
+                                allow(
+                                    len(rows) == 1
+                                    and rows[0]["_ref"][2] == plan.subjects[0]
+                                )
+                            nxt = None
+                            if start + len(shown) < len(rows):
+                                nxt = secrets.token_urlsafe(24)
+                                c.execute(
+                                    "INSERT INTO pages VALUES(?,?,?,?)",
+                                    (nxt, ticket, start + len(shown), j["checksum"]),
+                                )
+                            out = {
+                                "summary": result["summary"]
+                                if role != "relationship"
+                                else {"status": result["summary"]["status"]},
+                                "plan": plan.model_dump(),
+                                "total": len(rows),
+                                "offset": start,
+                                "rows": [public(v) for v in shown],
+                                "next": nxt,
+                            }
+                    elif op == "total":
+                        require(args["scope"] in ("all", "page"), "choose all or page")
+                        selected = rows if args["scope"] == "all" else shown
+                        field = args["field"]
+                        require(
+                            plan.select.get(field)
+                            in (
+                                "$gross_usd",
+                                "$drawn_usd",
+                                "$undrawn_usd",
+                                "$known_usd",
+                            )
+                            and plan.source
+                            in ("groups", "parties", "lines", "trades", "sureties")
+                            and not plan.measures,
+                            "select an additive measure or submit a new plan",
+                        )
+                        out = {
+                            "unit": "USD",
+                            "scope": args["scope"],
+                            "rows": len(selected),
+                            "value": total("sum", [r[field] for r in selected]),
+                            "coverage": result["summary"]["status"],
+                        }
+                    else:
+                        index = args.get("index", 0)
+                        require(
+                            type(index) == int and 0 <= index < len(shown),
+                            "select a displayed row",
+                        )
+                        r = shown[index]
+                        if op == "explain":
+                            out = {
+                                "plan": plan.model_dump(),
+                                "result": public(r),
+                                "source_keys": r["_ref"][1:] if r.get("_ref") else None,
+                                "support": r.get("_evidence", {}),
+                                "coverage": result["summary"],
+                                "contributions": r.get(
+                                    "_count", len(r.get("_lineage", []))
+                                ),
+                                "additional_contributions": max(
+                                    0, r.get("_count", len(r.get("_lineage", []))) - 100
+                                ),
+                                "lineage": [v[1:] for v in r.get("_lineage", [])[:100]],
+                            }
+                            if role == "scenario":
+                                out["support"].pop("limits", None)
+                        elif op in ("scenario", "assess"):
+                            allow(op != "assess" or role != "scenario")
+                            require(
+                                "_scope" in r, "requires a selected customer or group"
+                            )
+                            out = scenario(
+                                r["_scope"],
+                                args.get("reduce_undrawn_pct", 0),
+                                op == "assess",
+                            )
+                        else:
+                            raise ValueError("unsupported operation")
+        with self.tx() as c:
+            self.current(c, who, role)
+            c.execute(
+                "INSERT INTO actions VALUES(?,?,?,?,?,?,?)",
+                (
+                    time.time(),
+                    who,
+                    session,
+                    channel,
+                    op,
+                    args.get("ticket") or out.get("ticket"),
+                    digest(out),
+                ),
+            )
+        return out

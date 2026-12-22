@@ -17,7 +17,8 @@ def node(kind, key):
 
 
 class SemanticBank:
-    def __init__(self, data):
+    def __init__(self, data, *, inferred_scope=None):
+        self.inferred_scope = inferred_scope
         self.data = data
         self.graph = Graph().parse(
             Path(__file__).with_name("finance.ttl"), format="turtle"
@@ -28,10 +29,12 @@ class SemanticBank:
         self.registry = {}
         self.build()
 
-    def validate(self):
+    def validate(self, *, shapes_path=None):
         from pyshacl import validate
 
-        shapes = Graph().parse(Path(__file__).with_name("shapes.ttl"), format="turtle")
+        shapes = Graph().parse(
+            shapes_path or Path(__file__).with_name("shapes.ttl"), format="turtle"
+        )
         conforms, _, details = validate(self.graph, shacl_graph=shapes)
         if not conforms:
             raise ValueError(f"SHACL validation failed: {details}")
@@ -145,13 +148,19 @@ class SemanticBank:
             g.add((lim, E.amountUSD, Literal(r["limit_usd"])))
             self.source(e, "risk", r["risk_party_code"])
             self.source(lim, "risk", r["limit_id"])
-        # Explicit limited entailment: the declared subproperty and transitive property.
-        for a, b in list(g.subject_objects(E.controlsDirectly)):
-            g.add((a, E.controls, b))
-        for a in set(g.subjects(E.controlsDirectly, None)):
-            for b in list(g.transitive_objects(a, E.controlsDirectly)):
-                if b != a:
-                    g.add((a, E.controls, b))
+        if self.inferred_scope is not None:
+            # The service only materializes answers already returned by Jena.
+            root, members = self.inferred_scope
+            for member in members - {root}:
+                g.add((self.entity(root), E.controls, self.entity(member)))
+        else:
+            # Explicit limited entailment: the declared subproperty and transitive property.
+            for a, b in list(g.subject_objects(E.controlsDirectly)):
+                g.add((a, E.controls, b))
+            for a in set(g.subjects(E.controlsDirectly, None)):
+                for b in list(g.transitive_objects(a, E.controlsDirectly)):
+                    if b != a:
+                        g.add((a, E.controls, b))
         for subject, typ in list(g.subject_objects(RDF.type)):
             for parent in g.transitive_objects(typ, RDFS.subClassOf):
                 g.add((subject, RDF.type, parent))

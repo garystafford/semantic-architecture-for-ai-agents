@@ -1,0 +1,159 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harbor Credit · Analyst</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#152c42;font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header{background:#102e47;color:white;display:flex;align-items:center;justify-content:space-between;padding:19px max(4vw,24px)}
+header strong{font-size:20px;letter-spacing:-.4px}header span{font-size:13px;color:#c8dce6}header em{font-style:normal;color:#76ddce}
+main{max-width:1250px;margin:35px auto;padding:0 4vw 75px}h1{letter-spacing:-1px;font-size:32px;margin:0 0 22px}h2{font-size:19px;margin:0}label,summary{font-size:13px;color:#526778;font-weight:600}label{display:flex;flex-direction:column;gap:4px}
+.row{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.grow{flex:1;min-width:200px}
+input,select,textarea,button{font:inherit;background:white;border:1px solid #c7d4df;border-radius:7px;color:inherit;padding:9px 12px}
+textarea{resize:vertical;width:100%;display:block}button,summary{cursor:pointer}button{font-size:14px;font-weight:600}button:hover{background:#e9f4fb}button.primary{background:#006e64;color:white;border-color:#006e64}button.primary:hover{background:#004f46}button:disabled{opacity:.45;cursor:auto}
+section{background:white;border:1px solid #dde5ec;padding:22px;border-radius:12px;margin:18px 0;box-shadow:0 2px 6px #182f4405}
+small,.muted{color:#5a7185}#scope{background:#edf7f6;color:#00665a;border-radius:6px;padding:7px 12px}
+#results{overflow:auto;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #e2e8ef;white-space:nowrap;font-variant-numeric:tabular-nums}th{background:#edf3f8;font-size:12px;color:#3a5a70}tr:hover{background:#f4fafa}
+#q{font-size:18px;margin:9px 0 14px;padding:14px}pre,#plan{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;background:#f4f7fb;padding:16px;border-radius:8px}
+details{margin-top:16px}summary{padding:4px 0}#notice{margin:16px 0;line-height:1.55}#findings{max-height:240px;overflow:auto;display:grid;gap:4px}#findings button{text-align:left;font-weight:400}#notice.error{color:#a43728}#state{font-size:13px;font-weight:600;color:#006e64}#side{max-height:440px;overflow:auto}
+[hidden]{display:none!important}#guide{line-height:1.7;font-size:14px}
+</style>
+<header><strong>Harbor <em>Credit</em></strong><span>Analyst workspace &nbsp; / &nbsp; v1.6 &nbsp; · &nbsp; Synthetic bank</span></header>
+<main><h1>Customer and portfolio analysis</h1>
+<div class="row"><label>Population<select id="release"></select></label><label>Reporting date<select id="day"></select></label><label>Interface<select id="channel"><option>REST</option><option>MCP</option></select></label><div class="grow"></div><button id="reset">New analysis</button></div>
+<section>
+<div id="directory" class="row"><label>Directory<select id="kind"><option value="parties">Legal parties</option><option value="">All authorized sources</option></select></label><label class="grow">Find a customer or product<input id="search" placeholder="Name, alias, registration or local identifier"></label><button id="find">Search</button><button hidden id="more">More</button></div>
+<div id="findings"></div>
+<div class="row" style="margin:18px 0"><span id="scope">Whole authorized population</span><button id="clear" hidden>Clear selection</button></div>
+<label for="q">Ask the analyst</label>
+<textarea id="q" rows="3" placeholder="Ask a question about your selection or the portfolio. Specify the measure and the comparison you want."></textarea>
+<div class="row"><button class="primary" id="ask">Ask analyst</button><button id="stop" hidden>Cancel job</button><button id="resume" hidden>Resume</button><span id="state" role="status"></span></div>
+<details id="advanced"><summary>Inspect or compose a query</summary><div class="row"><label>Source<select id="source"></select></label><button id="compose">Create plan</button></div><p id="guide"></p><textarea id="plan" rows="10" spellcheck="false"></textarea><br><button id="run" class="primary">Run plan</button></details>
+<div id="notice" role="alert"></div>
+</section>
+<section hidden id="answer"><div class="row"><h2 id="heading" class="grow">Query results</h2><span id="pageinfo" class="muted"></span></div><p id="description"></p><div id="results"></div>
+<div id="navigation" class="row"><button id="back">Previous</button><button id="next">Next</button><div class="grow"></div><label>Additive field<select id="amount"></select></label><button id="all">Total all</button><button id="screen">Total page</button></div>
+<details id="policy"><summary>Scenario and credit policy</summary><div class="row"><label>Displayed row<input type="number" id="index" min="1" value="1"></label><label>Undrawn reduction (%)<input type="number" id="pct" min="0" max="100" step="1" value="10"></label><button id="scenario">Project</button><button id="assess">Check limit</button></div></details>
+<pre id="side" hidden></pre>
+<details><summary>Scope, input dates and coverage</summary><pre id="summary"></pre></details>
+</section><small>Read-only synthetic data. Amounts ending in USD are whole dollars. Native ledger entries are signed minor units. An unknown value is never a zero.</small></main>
+<script>
+const el=k=>document.getElementById(k), value=k=>el(k).value, pretty=x=>JSON.stringify(x,null,2),put=(k,v)=>el(k).textContent=v,hide=(k,b=true)=>el(k).hidden=b
+let session=sessionStorage.getItem('hcSession')||crypto.randomUUID()
+sessionStorage.setItem('hcSession',session)
+let rights=[],selection=[],plan=null,ticket=sessionStorage.getItem('hcTicket')||'',page='',next='',stack=[],offset=0,runId=0
+function notify(text,bad=false){put('notice',text);el('notice').className=bad?'error':''}
+function options(k,list){el(k).replaceChildren(...list.map(x=>new Option(x,x)))}
+async function call(op,args={}){
+ let res=await fetch('/call',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session,channel:value('channel'),op,args})})
+ let d=await res.json();if(op==='status'&&d.state==='failed')return d
+ if(d.error){
+  if(/denied|expired|access changed/i.test(d.error)&&(!args.ticket||args.ticket===ticket)){
+   reset();el('results').replaceChildren();put('summary','');put('side','');notify(d.error,true)
+  }
+  throw Error(d.error)
+ }
+ return d
+}
+function act(id,fn){el(id).onclick=()=>{notify('');Promise.resolve().then(fn).catch(e=>{notify(e.message,true);put('state','')})}}
+function scope(){return {release:value('release'),as_of:value('day'),subjects:selection.map(r=>r.id)}}
+function clearResult(){++runId;ticket='';sessionStorage.removeItem('hcTicket');plan=null;stack=[];page='';hide('answer');hide('stop');hide('resume');put('state','');el('plan').value='';hide('side')}
+function redraw(){put('scope',selection.length?selection.map(x=>x.name+' · '+x.id).join(' / '):'Whole authorized population');hide('clear',!selection.length)}
+function reset(){clearResult();selection=[];redraw();el('findings').replaceChildren();hide('more');notify('')}
+el('day').onchange=el('release').onchange=reset
+act('reset',()=>{reset();el('q').value='';session=crypto.randomUUID();sessionStorage.setItem('hcSession',session)})
+act('clear',reset)
+async function search(skip=0){
+ let d=await call('find',{name:value('release'),q:value('search'),kind:value('kind'),as_of:value('day'),offset:skip})
+ offset=d.next_offset;hide('more',offset==null)
+ el('findings').replaceChildren(...d.rows.map(r=>{let a=document.createElement('button');a.textContent=r.name+' · '+r.source+' · '+r.id;a.onclick=()=>{clearResult();if(!selection.some(x=>x.id===r.id))selection.push(r);redraw();el('findings').replaceChildren();hide('more')};return a}))
+ if(!d.rows.length)notify('No visible matches.')
+}
+act('find',()=>search());act('more',()=>search(offset))
+async function guide(){
+ const source=value('source'),as_of=value('day'),r=await call('discover',{source,as_of})
+ if(source!==value('source')||as_of!==value('day'))return
+ const lines=['Available fields · '+r.fields.join(', ')]
+ if(Object.keys(r.relations).length)lines.push('Relations · '+Object.keys(r.relations).join(', '))
+ for(const [name,definition] of Object.entries({...r.definitions,...r.relationship_meanings}))lines.push(name+' · '+definition)
+ if(r.aggregate_contract){
+   lines.push(r.aggregate_contract.filter)
+   for(const [field,values] of Object.entries(r.aggregate_contract.dimensions))lines.push(field+' · '+Object.entries(values).map(([k,v])=>k===v?k:v+' ('+k+')').join(', '))
+ }
+ el('guide').style.whiteSpace='pre-line';put('guide',lines.join('\n'))
+}
+el('day').addEventListener('change',()=>guide().catch(e=>notify(e.message,true)))
+el('source').onchange=()=>guide().catch(e=>notify(e.message,true))
+act('compose',async()=>{await guide();let p={...scope(),source:value('source'),interpretation:value('q')||'Show records in the selected scope',page_size:10}
+ if(!rights.includes('find')&&value('source')==='groups')p.select={gross:'$gross_usd'}
+ if(!rights.includes('find')&&(await call('discover')).operators.includes('sum'))p.measures={gross:['sum','gross']}
+ el('plan').value=pretty(p)})
+function cellText(v,k,p){
+ if(v!=null)return typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:8}):String(v)
+ const direct=!Object.hasOwn(p?.measures||{},k)&&!Object.hasOwn(p?.derive||{},k)
+ return direct&&['$grade_issue','$ownership_issue','$attribution_issue'].includes(p?.select?.[k])?'None reported':'Unknown'
+}
+async function show(cursor=''){
+ const key=ticket,d=await call('page',{ticket,cursor});if(key!==ticket)return
+ page=cursor;next=d.next||'';plan=d.plan;hide('answer',false);hide('side')
+ put('pageinfo',d.total==null?'Approved aggregate':(d.rows.length?d.offset+1:0)+'–'+(d.offset+d.rows.length)+' of '+d.total)
+ put('description',d.summary?.intent||'');put('summary',pretty(d.summary));put('heading','Query results');put('state',d.summary?.status||'Completed');el('description').title='The status reflects data coverage for this plan. Check whether the plan addresses each part of the question.'
+ if(plan){el('plan').value=pretty(plan);el('release').value=plan.release;el('day').value=plan.as_of;el('source').value=plan.source
+ selection=plan.subjects.map(id=>selection.find(x=>x.id===id)||{name:'Selected',id});redraw()}
+ el('next').disabled=!next;el('back').disabled=!stack.length
+ const keys=Object.keys(d.rows[0]||{});options('amount',keys.filter(k=>plan?.measures&&(!Object.keys(plan.measures).length&&['$known_usd','$gross_usd','$drawn_usd','$undrawn_usd'].includes(plan.select[k]))))
+ for(let k of ['all','screen','amount'])el(k).disabled=!value('amount')
+ let table=document.createElement('table');let header=table.createTHead().insertRow()
+ for(let title of [...(rights.includes('explain')?['Evidence']:[]),...keys]){let th=document.createElement('th');th.textContent=title.replaceAll('_',' ');header.append(th)}
+ const body=table.createTBody();d.rows.forEach((r,i)=>{let tr=body.insertRow();let b=document.createElement('button');b.textContent='Explain';b.onclick=()=>detail('explain',{index:i}).catch(e=>notify(e.message,true));if(rights.includes('explain'))tr.insertCell().append(b)
+ keys.forEach(k=>{tr.insertCell().textContent=cellText(r[k],k,plan)})})
+ el('results').replaceChildren(table)
+ hide('policy',!rights.includes('scenario')||!['groups','parties'].includes(plan?.source)||!!Object.keys(plan?.measures||{}).length||!d.rows.length)
+ if(!d.rows.length)put('results',d.summary?.status==='empty'?'No matching records.':'No confirmed matches. Check coverage.')
+ if(d.summary?.status==='partial')notify('Partial result. '+d.summary.predicate_unknown+' starting rows have uncertain membership. Review missing values and coverage before drawing conclusions.')
+}
+async function poll(){
+ const id=++runId;hide('stop',false);hide('resume',false)
+ while(id===runId){
+  let s
+  try{s=await call('status',{ticket})}catch(e){
+   if(id!==runId||!ticket)return
+   hide('stop');hide('answer');put('state','Status unavailable')
+   notify('The service did not return a job status. Resume this job when the service is available.',true);return
+  }
+  if(id!==runId)return
+  if(s.state==='failed'){
+   hide('stop');hide('answer');hide('side');el('results').replaceChildren()
+   put('summary','');put('state','failed');notify(s.error||'Job failed before verified completion.',true);return
+  }
+  if(s.state==='completed'){hide('stop');hide('resume');stack=[];await show();return}
+  put('state',s.state+(s.partitions?' · '+s.verified+' of '+s.partitions+' partitions verified':''))
+  if(!['queued','running'].includes(s.state)){hide('stop');return}
+  await new Promise(r=>setTimeout(r,1250))
+ }
+}
+function handle(d){
+ if(d.clarification){notify(d.clarification);put('state','Clarification needed');return}
+ if(!d.ticket){hide('side',false);put('side',pretty(d));put('state','Confirmed');return}
+ ticket=d.ticket;page='';sessionStorage.setItem('hcTicket',ticket);hide('answer');if(d.plan)el('plan').value=pretty(d.plan);return poll()
+}
+act('run',async()=>{let p=JSON.parse(value('plan'));if(p.release!==value('release')||p.as_of!==value('day'))throw Error('Match the plan release and date to the current view.');return handle(await call('query',{plan:p,idempotency_key:crypto.randomUUID()}))})
+act('ask',async()=>{if(!value('q').trim())return;put('heading','Previous results');put('state','Interpreting the question…');let s=scope();return handle(await call('ask',{question:value('q'),day:s.as_of,release:s.release,subjects:s.subjects,previous:plan,ticket,cursor:page}))})
+act('resume',poll);act('stop',async()=>{
+ const id=++runId,key=ticket
+ const result=await call('cancel',{ticket:key})
+ if(id!==runId||key!==ticket)return
+ if(result.state==='cancelled'){clearResult();notify('Cancelled.');return}
+ hide('stop')
+ if(result.state==='completed'){
+   stack=[];await show()
+   if(id===runId&&key===ticket){hide('resume');notify('Completed before cancellation.')}
+ }else put('state',result.state)
+})
+act('next',()=>{stack.push(page);return show(next)});act('back',()=>show(stack.pop()))
+async function detail(op,args){let d=await call(op,{ticket,cursor:page,...args});hide('side',false);put('side',pretty(d))}
+for(let op of ['scenario','assess'])act(op,()=>detail(op,{index:Number(value('index'))-1,reduce_undrawn_pct:Number(value('pct'))}))
+for(let [k,scope] of [['all','all'],['screen','page']])act(k,()=>detail('total',{scope,field:value('amount')}))
+async function init(){let d=await call('discover');rights=d.operations;hide('directory',!rights.includes('find'));hide('assess',!rights.includes('assess'));hide('policy',!rights.includes('scenario'));hide('navigation',!rights.includes('total'));options('release',d.releases);options('source',d.sources);options('day',d.months);el('day').value=d.months.at(-1);el('release').value=d.releases.find(n=>d.populations?.[n]==='corporate')||d.releases[0]
+ for(let opt of el('release').options)opt.textContent=(d.populations?.[opt.value]||'Bank')+' · '+opt.value;el('source').value='groups'
+ for(let k of ['customers','borrowers','subjects','counterparties','accounts','lines','trades','sureties'])el('kind').add(new Option(k,k))
+ hide('resume',!ticket);await guide()}
+init().catch(e=>notify(e.message,true))
+</script></html>
