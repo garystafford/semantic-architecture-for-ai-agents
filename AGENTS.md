@@ -8,6 +8,7 @@
 2. Open a pull request targeting `main` before merging. Describe the changes and validation results. Check the diff and satisfy all required reviews and checks.
 3. When authorized to merge, merge the pull request on GitHub using the web interface, GitHub CLI, or API. If the merge is blocked, leave the pull request open and report the blocker.
 4. Verify that GitHub marks the pull request as merged and that `origin/main` contains the merge result. Update local `main` by fast-forward only and report the pull request link and commit.
+5. After a successful merge, delete the merged topic branch on GitHub and locally, then verify both are gone. First confirm the branch has no new or unmerged work. Preserve worktree files and experimental evidence. If cleanup is unsafe, keep the branch and report why.
 
 ## Experiments and architecture claims
 
