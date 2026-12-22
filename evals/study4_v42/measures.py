@@ -87,11 +87,11 @@ def glossary():
                 "net": "selected gross and allocated protection",
             }.get(k, v[3]),
             definition=v[4],
-            dates=[PRIOR, TODAY]
-            if k in ("gross", "facilities", "limits")
-            else [TODAY, SHOCK]
-            if k == "calls"
-            else [TODAY],
+            dates=(
+                [PRIOR, TODAY]
+                if k in ("gross", "facilities", "limits")
+                else [TODAY, SHOCK] if k == "calls" else [TODAY]
+            ),
         )
         for k, v in META.items()
     }

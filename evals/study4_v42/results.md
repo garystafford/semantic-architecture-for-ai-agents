@@ -10,11 +10,11 @@ The user authorized one new unscored conversation per architecture under the sam
 
 The runner now returns correctable MySQL date errors to the agent. A live check reproduced error 1525 in each architecture and then retrieved 58,936 guarantee rows in the same session. The conversation time and request limits were removed. The [other safeguards](README.md#release-boundary) remained in effect. Each row is one conversation, including any attempts to correct a submission.
 
-| Architecture | Requests | Elapsed | Estimated cost | Submission attempts rejected | Outcome |
-|---|---:|---:|---:|---:|---|
-| Databases plus ontology | 41 | 378.6 s | $0.5901079 | 4 | Written answer only |
-| Databases only | 56 | 363.1 s | $0.6510659 | 10 | Written answer only |
-| Databases plus ontology and semantic layer | 49 | 284.3 s | $0.5163989 | 4 | Group tables accepted |
+| Architecture                               | Requests | Elapsed | Estimated cost | Submission attempts rejected | Outcome               |
+| ------------------------------------------ | -------: | ------: | -------------: | ---------------------------: | --------------------- |
+| Databases plus ontology                    |       41 | 378.6 s |     $0.5901079 |                            4 | Written answer only   |
+| Databases only                             |       56 | 363.1 s |     $0.6510659 |                           10 | Written answer only   |
+| Databases plus ontology and semantic layer |       49 | 284.3 s |     $0.5163989 |                            4 | Group tables accepted |
 
 **Estimated rerun spend was $1.7575727 across 146 model requests.** Combined with the initial $0.3200968, this totals **$2.0776695 of $12**. All reservations reconciled at the rates linked below. Source fingerprints matched before and after the run. No scored tests ran.
 
@@ -42,14 +42,14 @@ All 18 combinations completed on the five local database engines using the Phase
 
 All 36 sessions covered the same 25,000 registered roots. All 134 retained result sets, excluding the roster, had identical content hashes across cold and warm runs of their own configuration. The [timing table](reports/qualification.csv) records seconds for tools before the separate evidence audit. These are scripted timings. The runner kept the same working limits across arms. No reference answer, query plan or solution script was exposed through analyst document search.
 
-| Scenario | What was checked |
-|---|---|
-| Default contagion | Dated contracts, paths, and initial demand bounds. The semantic layer also supplied allocation across waves. |
-| Shared collateral | Loan and trade links, individual capacity and exposure bounds. Joint allocations used the governed measure in E. |
-| Acquisitions | Two reporting dates, control and acquisition events, limits, waivers, alerts and coverage. All 9,762,647 postings reconciled to 295,663 accounts. |
-| Consolidated limits | Individual and group comparisons. All three produced identical group decisions. |
-| Economic dependencies | Transaction-date ownership, external counterparty aliases and roles. Descriptive shares cannot establish a policy on substitutes. |
-| Circular guarantees | Eligible directed edges, cycles and independent alternatives. A structural cycle does not by itself authorize excluding protection. |
+| Scenario              | What was checked                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Default contagion     | Dated contracts, paths, and initial demand bounds. The semantic layer also supplied allocation across waves.                                      |
+| Shared collateral     | Loan and trade links, individual capacity and exposure bounds. Joint allocations used the governed measure in E.                                  |
+| Acquisitions          | Two reporting dates, control and acquisition events, limits, waivers, alerts and coverage. All 9,762,647 postings reconciled to 295,663 accounts. |
+| Consolidated limits   | Individual and group comparisons. All three produced identical group decisions.                                                                   |
+| Economic dependencies | Transaction-date ownership, external counterparty aliases and roles. Descriptive shares cannot establish a policy on substitutes.                 |
+| Circular guarantees   | Eligible directed edges, cycles and independent alternatives. A structural cycle does not by itself authorize excluding protection.               |
 
 For consolidated limits, 8,107 individual rows differed on review flags and 7,791 differed on the ceiling field. All discrepancies involved multiple applicable limit records. E withheld those ceilings, while the other plans kept a provisional value alongside an ambiguity flag. Recomputing and comparing both versions reproduced the original hashes. **None of the 92,717 individual decisions changed.**
 
@@ -61,11 +61,11 @@ A separate analyst checked one resolvable group and one case requiring identity 
 
 All three were assigned the same year-end question, with the entire bank in scope. A valid final submission required a summary and linked findings, coverage and exclusions. The model used the default service tier and medium reasoning. The harness allowed 24 requests and 300 seconds per attempt. These constraints affect completion. An unfinished answer cannot establish a wrong business conclusion.
 
-| Order | Architecture | Model requests | Estimated API spend | What happened |
-|---|---|---:|---:|---|
-| 1 | Databases plus ontology | 24 | $0.2833226 | Reached the request limit after 162.7 seconds without submitting. |
-| 2 | Databases only | 6 | $0.0367742 | The runner stopped on a rejected MySQL date comparison. |
-| 3 | Databases plus ontology and semantic layer | 0 | $0 | The initial release stopped before this turn. |
+| Order | Architecture                               | Model requests | Estimated API spend | What happened                                                     |
+| ----- | ------------------------------------------ | -------------: | ------------------: | ----------------------------------------------------------------- |
+| 1     | Databases plus ontology                    |             24 |          $0.2833226 | Reached the request limit after 162.7 seconds without submitting. |
+| 2     | Databases only                             |              6 |          $0.0367742 | The runner stopped on a rejected MySQL date comparison.           |
+| 3     | Databases plus ontology and semantic layer |              0 |                  $0 | The initial release stopped before this turn.                     |
 
 **Initial total of $0.3200968** from recorded usage, with no unreconciled reservation. The independent reviewer checked all 30 requests. Rates follow the [model card](https://developers.openai.com/api/docs/models/gpt-6.2-sol) and [default 30-minute cache policy](https://developers.openai.com/api/docs/guides/prompt-caching). Actual invoiced spend may differ.
 

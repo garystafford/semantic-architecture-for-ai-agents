@@ -27,16 +27,18 @@ def test_transport(tmp_path, arm, case):
                 model=MODEL,
                 service_tier="default",
                 reasoning=SimpleNamespace(effort="medium"),
-                output=[
-                    SimpleNamespace(
-                        type="function_call",
-                        name="catalog",
-                        call_id="mock",
-                        arguments=dump({"request": "{}"}),
-                    )
-                ]
-                if self.count == 1
-                else [],
+                output=(
+                    [
+                        SimpleNamespace(
+                            type="function_call",
+                            name="catalog",
+                            call_id="mock",
+                            arguments=dump({"request": "{}"}),
+                        )
+                    ]
+                    if self.count == 1
+                    else []
+                ),
                 usage=SimpleNamespace(input_tokens=0, output_tokens=0),
             )
 
@@ -107,11 +109,11 @@ def test_unbounded_driver_recovers_and_accepts_late_submission(tmp_path, monkeyp
                 output=[
                     SimpleNamespace(
                         type="function_call",
-                        name="read"
-                        if self.n == 1
-                        else "submit"
-                        if self.n == 30
-                        else "catalog",
+                        name=(
+                            "read"
+                            if self.n == 1
+                            else "submit" if self.n == 30 else "catalog"
+                        ),
                         arguments=dump({"request": "{}"}),
                         call_id=str(self.n),
                     )

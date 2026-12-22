@@ -66,6 +66,39 @@ IDS = {
 }
 
 
+def asset_key(claim):
+    """An asset/claim finding does not by itself identify a customer."""
+    if claim.get("amount_kind") != "protection" or any(
+        value is not None
+        and any(
+            token in column.lower().split("_")
+            for token in (
+                "root",
+                "customer",
+                "kyc",
+                "borrower",
+                "provider",
+                "party",
+                "counterparty",
+                "group",
+                "cif",
+                "cp",
+                "obligor",
+                "entity",
+                "subject",
+                "parent",
+                "owner",
+            )
+        )
+        for column, value in claim.items()
+    ):
+        return None
+    parts = str(claim.get("key", "")).split("|")
+    if len(parts) != 2 or not parts[1] or parts[0] != claim.get("asset_ref"):
+        return None
+    return tuple(parts)
+
+
 def validate(kind, frame, tables, session=None):
     if not frame.height:
         return
@@ -106,6 +139,12 @@ def validate(kind, frame, tables, session=None):
     sources = {h: (t, data.select(columns[h])) for h, (t, data) in tables.items()}
     for claim in frame.iter_rows(named=True):
         firm = claim.get("status") in ("confirmed", "ruled_out", "outside_scope")
+        asset = (
+            asset_key(claim)
+            if decisive and firm and getattr(session, "case", None) == "S2"
+            else None
+        )
+        linked_asset = False
         anchored = False
         ids = set()
         contributors = set()
@@ -139,7 +178,20 @@ def validate(kind, frame, tables, session=None):
                 if v is not None
                 and (k in IDS or k in KEYS.get(t, ()) or k == "local_id")
             )
-            if firm and decisive and t in DIRECTORY:
+            if asset and t in {"liens", "security"}:
+                linked_asset |= (
+                    r.get("asset_ref"),
+                    r.get("lien_id" if t == "liens" else "claim_id"),
+                ) == asset
+            if (
+                firm
+                and decisive
+                and not asset
+                and t == "identity"
+                and r.get("status") != "matched"
+            ):
+                raise Invalid("blocking identity in definite result")
+            if firm and decisive and not asset and t in DIRECTORY:
                 directory, col = DIRECTORY[t]
                 if (directory, r[col]) in needed:
                     raise Invalid("unresolved source identity")
@@ -160,6 +212,10 @@ def validate(kind, frame, tables, session=None):
             if not anchored:
                 raise Invalid("unlinked root")
             continue
+        if asset and not linked_asset:
+            raise Invalid(
+                "asset_ref and claim key require the same native claim record"
+            )
         if valued:
             if not contributors.intersection(
                 set(CURRENCY)
@@ -200,7 +256,7 @@ def validate(kind, frame, tables, session=None):
                 and not roots
             ):
                 raise Invalid("practice findings require registered group evidence")
-            if roots and session is not None:
+            if roots and session is not None and not asset:
                 from .exceptions import check_material
 
                 relevant = set(contributors)
@@ -227,5 +283,18 @@ def validate(kind, frame, tables, session=None):
         if not isinstance(claim["key"], str) or not set(claim["key"].split("|")) & ids:
             raise Invalid("key lacks a contributing identifier")
         for k in IDS.intersection(claim):
+            # The assumed starting default has no calling contract. A blank
+            # provider here asserts no identity. All evidence checks still apply.
+            if (
+                k == "provider_id"
+                and claim[k] == ""
+                and getattr(session, "case", None) == "S1"
+                and decisive
+                and claim.get("wave") == 0
+                and claim.get("contract_ids") in (None, "", [])
+            ):
+                continue
             if claim[k] is not None and str(claim[k]) not in ids:
-                raise Invalid("unlinked source identifier")
+                raise Invalid(
+                    f"unlinked source identifier: {k}. Use null for an absent optional ID."
+                )

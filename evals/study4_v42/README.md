@@ -6,11 +6,11 @@ The [approved design](../../../../ChatGPT/Ontology/Harbor-Credit-Study-4.2-resea
 
 ## What is built
 
-| Configuration | Available tools |
-|---|---|
-| A · Databases | Read-only native SQL and MongoDB queries, catalog, shared identity directory and business documents, joins, expressions, aggregation, traversal, evidence and submission |
-| B · Databases and ontology | A plus dated control inference and relationship proofs across retrieved records |
-| E · Databases, ontology and semantic layer | B plus governed facility, gross, limit, call, protection, net and dependency measures |
+| Configuration                              | Available tools                                                                                                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A · Databases                              | Read-only native SQL and MongoDB queries, catalog, shared identity directory and business documents, joins, expressions, aggregation, traversal, evidence and submission |
+| B · Databases and ontology                 | A plus dated control inference and relationship proofs across retrieved records                                                                                          |
+| E · Databases, ontology and semantic layer | B plus governed facility, gross, limit, call, protection, net and dependency measures                                                                                    |
 
 [Questions and schedule](contract.py) cover default contagion, shared collateral, acquisition attribution, consolidated limits, common dependencies and circular guarantees. Three repetitions give 54 scored attempts. The separate three unscored attempts share one question covering the whole bank. The implementation gives agents query access in place of the application's predefined reports, as specified in Draft 4.
 
@@ -22,13 +22,13 @@ The [approved design](../../../../ChatGPT/Ontology/Harbor-Credit-Study-4.2-resea
 
 Paths below are relative to the repository. The ignored output directory holds private evidence. Keep it out of the analyst corpus and Git.
 
-| Check | Evidence and interpretation |
-|---|---|
-| Source integrity | `output/native/study4-v42/before.json` and `after.json` are byte-identical for bank, Phase 1 and Phase 1.1. The additive dataset has separate insertion and source digests. |
-| Interface parity | `interfaces-1797827074247541000/interfaces.jsonl` under that directory records all three configurations reaching 25,000 roots, 168,175 dated control paths and the same document digest. The E check materialized 197,259 collateral claims, of which 3,438 were marked for review. These are engineering counts, with no claim about model performance. |
-| Metrics | `native-1797826618341732000/checks.jsonl` records gross usage and limit processing at both closes plus dated dependency shares. Missing historical guarantee inception remains uncertain. The implementation withholds affected gross amounts. |
-| Practice question | `practice-check-1797827131098450000/checks.json` confirms a five-source example and a separate blocked example against live identity exceptions. Private witness identifiers are separate from the model input. The scan provides technical checks only. |
-| Regression checks | 56 passed, including 21 local transport cases with a stub that requests the catalog and stops. These verify routing and rejection of an incomplete response. They do not evaluate agent quality. |
+| Check             | Evidence and interpretation                                                                                                                                                                                                                                                                                                                              |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source integrity  | `output/native/study4-v42/before.json` and `after.json` are byte-identical for bank, Phase 1 and Phase 1.1. The additive dataset has separate insertion and source digests.                                                                                                                                                                              |
+| Interface parity  | `interfaces-1797827074247541000/interfaces.jsonl` under that directory records all three configurations reaching 25,000 roots, 168,175 dated control paths and the same document digest. The E check materialized 197,259 collateral claims, of which 3,438 were marked for review. These are engineering counts, with no claim about model performance. |
+| Metrics           | `native-1797826618341732000/checks.jsonl` records gross usage and limit processing at both closes plus dated dependency shares. Missing historical guarantee inception remains uncertain. The implementation withholds affected gross amounts.                                                                                                           |
+| Practice question | `practice-check-1797827131098450000/checks.json` confirms a five-source example and a separate blocked example against live identity exceptions. Private witness identifiers are separate from the model input. The scan provides technical checks only.                                                                                                 |
+| Regression checks | 56 passed, including 21 local transport cases with a stub that requests the catalog and stops. These verify routing and rejection of an incomplete response. They do not evaluate agent quality.                                                                                                                                                         |
 
 The independent reviewer closed both reported practice-question defects after inspecting the corrections. This was a static review. The native checks and regression tests were run separately by the implementation team.
 

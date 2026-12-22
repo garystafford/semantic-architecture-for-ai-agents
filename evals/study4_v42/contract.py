@@ -47,10 +47,34 @@ def catalog():
     return {s: {physical(t): FIELDS_ALL[t] for t in ts} for s, ts in SYSTEMS.items()}
 
 
+RESULT_FORMAT = {
+    "S1": (
+        "Submission format: one finding per called group per wave plus the starting group at wave 0. "
+        "Set key to root_id|wave (numeric wave without a prefix). Use confirmed for the starting default or new stress default, "
+        "ruled_out for a call without default, review for unresolved findings, including a missing required amount. Report defaulted separately where known. Put the incremental exposure for this group in amount_usd "
+        "(amount_kind gross), and include root_id, wave, contract_ids, charged_usd, cumulative_usd, buffer_usd, gross_usd for newly vulnerable groups, "
+        "paths and the requested support. Put excluded or unsuccessful calls in exclusions."
+    ),
+    "S2": (
+        "Submission format: one finding per recorded claim on each asset linked to both lending and trading. Include other assets in exclusions. Set key to asset_ref|lien_id for lending "
+        "or asset_ref|claim_id for trading, using actual identifiers. Use confirmed for duplicate protection, ruled_out for none, "
+        "review for unresolved findings. Put the duplicate amount for that claim in amount_usd (amount_kind protection), "
+        "with asset_ref, obligation and claim identifiers, desk, recognized_usd, capacity_usd, allocated_usd, "
+        "misallocated_usd, uncovered_usd and the requested support. Include exclusions separately."
+    ),
+}
+
+
 def schedule(stage, seed=4211):
     rng = Random(seed)
     if stage == "preflight":
         return [(0, "S0", a) for a in rng.sample(ARM, 3)]
+    if stage == "incremental":
+        return [
+            row
+            for row in schedule("scored", seed)
+            if row[0] == 1 and row[1] in ("S1", "S2")
+        ]
     if stage != "scored":
         raise Invalid("unknown stage")
     scenarios = rng.sample(list(QUESTIONS)[1:], 6)

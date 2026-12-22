@@ -27,28 +27,52 @@ def native_refs(frame):
     return contributors
 
 
+class SubmissionError(Invalid):
+    """Only controlled validator guidance may be returned to the analyst."""
+
+
+def whole_usd(column):
+    """Accept integral representations. Never round or rewrite submitted evidence."""
+    values = column.drop_nulls()
+    if not len(values) or values.dtype.is_integer():
+        return
+    if values.dtype.is_float():
+        if (
+            values.is_finite().all()
+            and (values.abs() < 2 ** (24 if values.dtype == pl.Float32 else 53)).all()
+            and (values == values.floor()).all()
+        ):
+            return
+    if values.dtype.is_decimal() and all(v == int(v) for v in values):
+        return
+    raise Invalid(
+        'amount_usd must be numeric whole USD or null. Check fractional, nonfinite or imprecise values. Use ["round", column] for intended whole-dollar amounts.'
+    )
+
+
 def check(s, kind, f):
     if not FIELDS[kind] <= set(f.columns):
-        raise Invalid(kind + " missing required columns")
+        raise Invalid(
+            "missing columns " + ", ".join(sorted(FIELDS[kind] - set(f.columns)))
+        )
     key = "root_id" if kind == "coverage" else "key"
-    if (
+    if f.height and any(f[c].dtype != pl.String for c in (key, "reason")):
+        raise Invalid(f"{key} and reason must be text")
+    if f.height and (
         f[key].null_count()
+        or f.filter(pl.col(key).str.strip_chars() == "").height
         or f["reason"].null_count()
         or f.filter(pl.col("reason").str.strip_chars() == "").height
     ):
-        raise Invalid("missing key or reason")
+        raise Invalid(f"{key} and reason cannot be null or blank")
     if "status" in f and (f["status"].null_count() or set(f["status"]) - STATES):
         raise Invalid("invalid disposition")
-    if kind == "findings" and f["amount_usd"].dtype not in [
-        pl.Int64,
-        pl.Int32,
-        pl.UInt64,
-        pl.UInt32,
-        pl.Null,
-    ]:
-        raise Invalid("whole USD required")
+    if kind == "findings":
+        whole_usd(f["amount_usd"])
     if kind == "coverage" and (f.height != 25000 or f[key].n_unique() != 25000):
-        raise Invalid("root count")
+        raise Invalid(
+            "coverage needs 25,000 distinct registered root_id values, one per row"
+        )
     if kind != "coverage" and f.height != f.drop(REFS).unique().height:
         from .tools import record
 
@@ -65,9 +89,17 @@ def check(s, kind, f):
     definitive = (
         f.filter(pl.col("status").is_in(["confirmed", "ruled_out", "outside_scope"]))
         if "status" in f
-        else f
+        else f.head(0)
     )
-    fixed = native_refs(definitive)
+    # An exclusion may document a disputed identity. It is not an affirmative
+    # decision about that identity. Validate the key and source evidence below.
+    # For S2 inspect identity evidence per row in validate(), after
+    # distinguishing an asset claim from an attribution to a customer.
+    fixed = (
+        {}
+        if kind == "findings" and getattr(s, "case", None) == "S2"
+        else native_refs(definitive)
+    )
     seen = set()
     tables = {}
     roots = set()
@@ -125,12 +157,20 @@ def submit(s, a):
         or not isinstance(a["summary"], str)
         or not a["summary"].strip()
     ):
-        raise Invalid("incomplete submission")
+        raise SubmissionError(
+            "Use exactly summary (nonempty text), findings, coverage and exclusions (three handle strings) in the request object."
+        )
     outputs = {}
     for k in FIELDS:
         h = a[k]
+        if not isinstance(h, str) or not h.strip():
+            raise SubmissionError(f"{k} must be a single handle string")
         f = s.load(h)
-        outputs[k] = dict(handle=h, sha256=s.inventory[h]["sha256"], **check(s, k, f))
+        try:
+            result = check(s, k, f)
+        except Invalid as exc:
+            raise SubmissionError(f"{k}: {exc}") from None
+        outputs[k] = dict(handle=h, sha256=s.inventory[h]["sha256"], **result)
     if s.committed:
         raise Denied()
     item = dict(

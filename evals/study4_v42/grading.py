@@ -5,6 +5,7 @@ Never use the governed measures to generate their own answer key.
 import json
 from pathlib import Path
 from collections import Counter
+from decimal import Decimal
 import polars as pl
 from .contract import Halt, filehash, dump, schedule
 from .audit import verify_submission
@@ -23,6 +24,12 @@ def keyed(rows):
         k = r["key"]
         if not isinstance(k, str) or not k.strip():
             raise Halt("invalid finding key")
+        # A submitted whole-valued float is the same USD amount as an integer.
+        amount = r.get("amount_usd")
+        if (isinstance(amount, float) and amount.is_integer()) or (
+            isinstance(amount, Decimal) and amount.is_finite() and amount == int(amount)
+        ):
+            r = dict(r, amount_usd=int(amount))
         if k in items:
             if dump(items[k]) != dump(r):
                 conflict.add(k)
@@ -210,14 +217,16 @@ def comparisons(results, access):
                     )
                     for a, rs in matched.items()
                 },
-                difference=ratio(successes[arms[-1]] - successes[arms[0]], len(blocks))
-                if len(arms) == 2
-                else None,
-                availability_change=ratio(
-                    len(keys[-1]) - len(keys[0]), len(grants[arms[0]])
-                )
-                if len(arms) == 2
-                else None,
+                difference=(
+                    ratio(successes[arms[-1]] - successes[arms[0]], len(blocks))
+                    if len(arms) == 2
+                    else None
+                ),
+                availability_change=(
+                    ratio(len(keys[-1]) - len(keys[0]), len(grants[arms[0]]))
+                    if len(arms) == 2
+                    else None
+                ),
             )
         summary[case] = row
     return summary

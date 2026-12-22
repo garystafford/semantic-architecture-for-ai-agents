@@ -10,6 +10,7 @@ from .contract import (
     MODEL,
     PROMPT,
     QUESTIONS,
+    RESULT_FORMAT,
     schedule,
     Invalid,
     Denied,
@@ -21,6 +22,7 @@ from .contract import (
 from .sources import Native, StatementError, verify_bank
 from .tools import Session, record, specs
 from .billing import CONTEXT, MAX_OUTPUT, micro_usd, metered
+from .audit import SubmissionError
 from .documents import documents
 from .wire import examine
 
@@ -66,7 +68,7 @@ def fingerprint():
             },
             documents=documents(),
             tools=[specs(a) for a in "ABE"],
-            order=[schedule(k) for k in ("preflight", "scored")],
+            order=[schedule(k) for k in ("preflight", "scored", "incremental")],
         )
     )
 
@@ -109,6 +111,7 @@ def prompt(case):
             if case == "S0"
             else ""
         )
+        + (("\n" + RESULT_FORMAT[case] + "\n") if case in RESULT_FORMAT else "")
         + QUESTIONS[case]
     )
 
@@ -183,9 +186,9 @@ def _attempt(arm, case, session, client, ledger, log):
                 answer = dump(
                     dict(
                         warning="preview limited",
-                        handle=result.get("handle")
-                        if isinstance(result, dict)
-                        else None,
+                        handle=(
+                            result.get("handle") if isinstance(result, dict) else None
+                        ),
                     )
                 )
         except Denied:
@@ -226,12 +229,23 @@ def _attempt(arm, case, session, client, ledger, log):
                 record(
                     log,
                     dict(
-                        event="rejected_submission", request=n, submitted=call.arguments
+                        event="rejected_submission",
+                        request=n,
+                        submitted=call.arguments,
+                        feedback=(
+                            str(exc)
+                            if isinstance(exc, SubmissionError)
+                            else "invalid submission request"
+                        ),
                     ),
                 )
             answer = dump(
                 dict(
-                    error="Invalid operation, data type, incomplete evidence or argument. Check catalog and inputs."
+                    error=(
+                        str(exc)
+                        if isinstance(exc, SubmissionError)
+                        else "Invalid operation, data type, incomplete evidence or argument. Check catalog and inputs."
+                    )
                 )
             )
         record(
@@ -251,10 +265,30 @@ def _attempt(arm, case, session, client, ledger, log):
         )
 
 
+def check_increment(data):
+    """The six-conversation release cannot fall through to the full study."""
+    expected = [list(row) for row in schedule("incremental")]
+    if (
+        data.get("order") != expected
+        or len(expected) != 6
+        or data.get("cap_micro") != 12_000_000
+    ):
+        raise Halt("incremental scope mismatch")
+    root = OUT / "s1-s2-reference"
+    for name, key in (
+        ("reference.json", "sealed_reference"),
+        ("access.json", "sealed_access"),
+        ("evidence.json", "evidence_manifest"),
+    ):
+        path = root / name
+        if not path.is_file() or filehash(path) != data.get(key):
+            raise Halt("incremental inputs changed")
+
+
 def authorize(data):
     stage = data.get("stage")
     if (
-        stage not in ("preflight", "scored")
+        stage not in ("preflight", "scored", "incremental")
         or not RELEASES.get(stage)
         or digest(data) != RELEASES[stage]
     ):
@@ -272,7 +306,7 @@ def authorize(data):
         )
     ):
         raise Halt("incomplete release")
-    if stage == "scored" and not all(
+    if stage in ("scored", "incremental") and not all(
         data.get(k)
         for k in (
             "sealed_reference",
@@ -282,6 +316,8 @@ def authorize(data):
         )
     ):
         raise Halt("scoring gate")
+    if stage == "incremental":
+        check_increment(data)
     if data["version"] != fingerprint():
         raise Halt("release changed")
 
@@ -301,6 +337,8 @@ def execute(authorization):
     check(folder / "before.json")
     with openai.OpenAI(max_retries=0, base_url="https://api.openai.com/v1") as client:
         for i, (rep, case, arm) in enumerate(schedule(stage)):
+            if stage == "incremental":
+                check_increment(authorization)
             if fingerprint() != version:
                 raise Halt("source or tool drift")
             run = folder / f"{i:03d}"
@@ -323,9 +361,11 @@ def execute(authorization):
                             peak_rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                             statements=session.count,
                             cumulative=ledger.spent,
-                            submission=filehash(run / "submission.json")
-                            if session.committed
-                            else None,
+                            submission=(
+                                filehash(run / "submission.json")
+                                if session.committed
+                                else None
+                            ),
                         ),
                     )
             except BaseException as error:
@@ -349,6 +389,7 @@ if __name__ == "__main__":
                 "enabled": False,
                 "preflight": len(schedule("preflight")),
                 "scored": len(schedule("scored")),
+                "incremental": len(schedule("incremental")),
                 "model": MODEL,
                 "live_authorizations": len(RELEASES),
             }
