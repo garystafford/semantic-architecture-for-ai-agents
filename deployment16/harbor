@@ -1,0 +1,38 @@
+#!/bin/sh
+# Operate the existing permanent R2 deployment independently of checkout location.
+set -eu
+umask 077
+export HC16_HOME="${HC16_HOME:-$HOME/.local/share/harbor-credit/v16}"
+case "$HC16_HOME" in
+  /*) ;;
+  *) echo "HC16_HOME must be an absolute path" >&2; exit 2 ;;
+esac
+cd "$(dirname "$0")/.."
+release="$HC16_HOME/r2.env"
+if [ ! -r "$release" ] || [ ! -r "$HC16_HOME/bundles/r2/manifest.json" ]; then
+    echo "Missing R2 publication in $HC16_HOME. Restore the private release before starting." >&2
+    exit 1
+fi
+# A shell used for validation can otherwise override the deployed bindings.
+unset BUILD_ID GRAPH_BUILD GRAPH_VERSION MANIFEST_ID HC16_PORT HC16_VALIDATION COMPOSE_PROJECT_NAME
+case "${1:-}" in
+  compose)
+    shift
+    exec docker compose -p harbor-v16 --env-file "$release" -f compose.v16.yaml "$@"
+    ;;
+  explorer)
+    shift
+    exec docker compose -p harbor-explorer --env-file "$release" -f compose.explorer.yaml "$@"
+    ;;
+  analyst)
+    shift
+    exec .venv/bin/python -m demo.analyst "$@"
+    ;;
+  verify)
+    exec .venv/bin/python -m scripts.h16_verify_runtime
+    ;;
+  *)
+    echo "Usage: deployment16/harbor {compose|explorer|analyst|verify} [args...]" >&2
+    exit 2
+    ;;
+esac

@@ -45,11 +45,18 @@ def answer(question, emit):
     with OpenAI(
         api_key=key, base_url="https://api.openai.com/v1", timeout=75, max_retries=0
     ) as client:
-        return ask(
-            EnterpriseBank(),
-            question,
-            model(),
-            client=client,
-            emit=emit,
-            context=CONTEXT,
-        )
+        from esi.harbor.client import configured
+
+        bank = configured(EnterpriseBank())
+        try:
+            return ask(
+                bank,
+                question,
+                model(),
+                client=client,
+                emit=emit,
+                context=CONTEXT,
+            )
+        finally:
+            if hasattr(bank, "close"):
+                bank.close()

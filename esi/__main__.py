@@ -121,7 +121,15 @@ def main():
             parser.error("--ask requires --model or ESI_MODEL")
         from .agent import ask
 
-        print(ask(bank, args.ask, args.model))
+        if args.source == "enterprise":
+            from .harbor.client import configured
+
+            bank = configured(bank)
+        try:
+            print(ask(bank, args.ask, args.model))
+        finally:
+            if hasattr(bank, "close"):
+                bank.close()
     else:
         results = [
             r

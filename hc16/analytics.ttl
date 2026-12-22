@@ -1,0 +1,21 @@
+@prefix e: <https://example.org/esi/finance#> .
+@prefix h: <urn:hc16:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+h:Person a owl:Class .
+h:Account a owl:Class .
+h:Posting a owl:Class .
+h:Mark a owl:Class .
+h:Approval a owl:Class .
+h:LocalCustomer a owl:Class .
+h:resolvedTo a owl:ObjectProperty ; rdfs:domain h:LocalCustomer .
+h:postedTo a owl:ObjectProperty ; rdfs:domain h:Posting ; rdfs:range h:Account .
+h:services a owl:ObjectProperty ; rdfs:domain h:Account ; rdfs:range e:CreditFacility .
+h:signedDelta a owl:DatatypeProperty ; rdfs:domain h:Posting ; rdfs:range xsd:integer .
+h:valuationOf a owl:ObjectProperty ; rdfs:domain h:Mark ; rdfs:range e:DerivativePosition .
+h:authorizes a owl:ObjectProperty ; rdfs:domain h:Approval ; rdfs:range e:RiskLimit .
+h:securedBy a owl:ObjectProperty ; rdfs:domain e:CreditFacility ; rdfs:range e:Collateral .
+h:region a owl:ObjectProperty .
+h:section a owl:ObjectProperty .
+h:band a owl:ObjectProperty .

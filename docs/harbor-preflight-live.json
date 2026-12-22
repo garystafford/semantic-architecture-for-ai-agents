@@ -1,0 +1,1711 @@
+{
+  "business_calls": 14,
+  "ceiling_usd": 0.1,
+  "completed_interactions": 6,
+  "completed_requests": 20,
+  "continuation_files": {
+    "phase8_finish.py": "d6f17818740f4dcff3a3f98ebb573062074143c0aabecfe71e6f8e17fbddeb1a",
+    "phase8_receipt.py": "aa00e2bdfc99261c81f94568a9d001baf1649a54a74087ed93018d59ed1c2492",
+    "phase8_reconcile.py": "00025634a15a99070492f2d157838754cef4676f6d9fbf44f85773263a680db2",
+    "phase8_resume.py": "7538fcb9419982969a12d496241a7c8d55687598189ba5262139ecbfdb8eaa96"
+  },
+  "estimated_usd": 0.00248004,
+  "evidence_version": "harbor-v1.4-phase8-1.1",
+  "exporter": "bb858ecb556bad49f983e295597e9c530ff938275702aea6ed83f53c4b98b47e",
+  "frozen_files": {
+    "demo/agent.py": "e5905ae71b0f70760487daf2f5fca8b1c0485c1c4451efc30c550e16d3d86084",
+    "demo/harbor_agent.py": "7e96044b917d790bb5e74a221b53b42bd0fa058b2145d54f52e61abf0ddccfcd",
+    "docs/harbor-preflight-plan.md": "92701020cfeb189419ef50c6fb87e271806cb0834fb38d7099368cd3f5544500",
+    "scripts/full_audit.py": "7fe7433d8b6e0719c72f6e9813a5f29bb4c43761a24676f6c0a949942c4db094",
+    "scripts/phase8.py": "49caa43881e08fb57cf527f1e9ea368c30e009abcb5de53cf3633a6316505bad",
+    "scripts/phase8_checks.py": "4964f2fe1ed99fdc7b98570e473a721765a9141d963fb5d864086c065c5fc863"
+  },
+  "ledger_digests": {
+    "finish-2": "afa7d50352582ed3aff52f7514882f6d0e5c4c504331a512ca7f0a616f45f803",
+    "preflight-1": "5875ef879ff5e3530698cd57217c2879cbcac8e258127dc4a33addb5eddde38a",
+    "preflight-2": "c5c5f0ee8b16f1dd8a5fee755bbb799c758ac61172eec1ef7292e7040d44d081"
+  },
+  "mode": "unscored hosted agent preflight",
+  "model": "gpt-6-luna",
+  "observations": [
+    {
+      "calls": [
+        "find_entities",
+        "find_entities",
+        "analyze_exposure",
+        "project_credit"
+      ],
+      "estimated_usd": 0.00085304,
+      "host_event_span_seconds": 17.257,
+      "interface": "REST",
+      "operations": [
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "access",
+          "rechecks": [],
+          "system_rows": []
+        },
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "find_entities",
+          "rechecks": [],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            }
+          ]
+        },
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "find_entities",
+          "rechecks": [],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            }
+          ]
+        },
+        {
+          "graph_queries": [
+            {
+              "endpoint": "control",
+              "rows": 4
+            },
+            {
+              "endpoint": "facts",
+              "rows": 6
+            },
+            {
+              "endpoint": "facts",
+              "rows": 5
+            },
+            {
+              "endpoint": "facts",
+              "rows": 22
+            }
+          ],
+          "interface": "REST",
+          "operation": "analyze_exposure",
+          "rechecks": [
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            },
+            {
+              "field": null,
+              "rows": 8,
+              "system": "trading",
+              "table": "fx"
+            },
+            {
+              "field": "borrower_id",
+              "rows": 8,
+              "system": "lending",
+              "table": "lines"
+            },
+            {
+              "field": "loan_ref",
+              "rows": 12,
+              "system": "core",
+              "table": "accounts"
+            },
+            {
+              "field": "cif",
+              "rows": 12,
+              "system": "core",
+              "table": "accounts"
+            },
+            {
+              "field": "pledge_id",
+              "rows": 2,
+              "system": "lending",
+              "table": "pledges"
+            },
+            {
+              "field": "obligor",
+              "rows": 6,
+              "system": "lending",
+              "table": "sureties"
+            },
+            {
+              "field": "cp_id",
+              "rows": 56,
+              "system": "trading",
+              "table": "marks"
+            },
+            {
+              "field": "subject_id",
+              "rows": 2,
+              "system": "risk",
+              "table": "ceilings"
+            },
+            {
+              "field": "subject_id",
+              "rows": 10,
+              "system": "risk",
+              "table": "ratings"
+            }
+          ]
+        },
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "project_credit",
+          "rechecks": [
+            {
+              "count": 1,
+              "table": "parties"
+            },
+            {
+              "count": 8,
+              "table": "fx"
+            },
+            {
+              "count": 8,
+              "table": "lines"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 2,
+              "table": "pledges"
+            },
+            {
+              "count": 6,
+              "table": "sureties"
+            },
+            {
+              "count": 56,
+              "table": "marks"
+            },
+            {
+              "count": 2,
+              "table": "ceilings"
+            },
+            {
+              "count": 10,
+              "table": "ratings"
+            },
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": []
+        },
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "confirm",
+          "rechecks": [
+            {
+              "count": 1,
+              "table": "parties"
+            },
+            {
+              "count": 8,
+              "table": "fx"
+            },
+            {
+              "count": 8,
+              "table": "lines"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 2,
+              "table": "pledges"
+            },
+            {
+              "count": 6,
+              "table": "sureties"
+            },
+            {
+              "count": 56,
+              "table": "marks"
+            },
+            {
+              "count": 2,
+              "table": "ceilings"
+            },
+            {
+              "count": 10,
+              "table": "ratings"
+            },
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": []
+        }
+      ],
+      "requests": 5,
+      "result": {
+        "approved_limit_usd": 250000000,
+        "contributions": 42,
+        "excess_usd": 72000000,
+        "exposure_usd": {
+          "derivatives": 38400000,
+          "drawn": 184200000,
+          "gross_commitment_exposure": 322000000,
+          "guarantees": 26800000,
+          "undrawn": 72600000
+        },
+        "indirect_usage_usd": 77000000,
+        "limit_record_cited": true,
+        "lookup_hits": [
+          0,
+          1
+        ],
+        "lookup_queries": [
+          "Meridian Global Holdings, UK",
+          "Meridian Global Holdings"
+        ],
+        "model_source_citations": 10,
+        "proposal_usd": {
+          "comparison_limit_usd": 350000000,
+          "projected_excess_usd": 22000000,
+          "projected_usage_usd": 372000000
+        }
+      },
+      "role": "analyst",
+      "tokens": {
+        "cached": 3344,
+        "input": 9000,
+        "output": 508
+      },
+      "tool_ms": [
+        1650,
+        107,
+        4153,
+        1775
+      ],
+      "trace_digests": {
+        "host": "3e25e13949ae5fdfb77126c3ce8926395782b00d7c954c59b1fe90e10a46ee46",
+        "model": "3d8ab6abc079f10a185b828bb448b2e95653dbfca1cd62dbbb641d4b881f1d98",
+        "receipt": "02b6536fc2ae770d827ce1d0c189fb35c4d68b7577f2b6394e3e7b0d07b05718",
+        "service": "a8f4d11ed9b9b21e44c8bf38e8179c33794918377e148b24a99c4fe5e6c0e278"
+      }
+    },
+    {
+      "calls": [
+        "find_entities",
+        "find_entities",
+        "analyze_exposure",
+        "project_credit"
+      ],
+      "estimated_usd": 0.0008457,
+      "host_event_span_seconds": 12.576,
+      "interface": "MCP",
+      "operations": [
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "access",
+          "rechecks": [],
+          "system_rows": []
+        },
+        {
+          "graph_queries": [],
+          "interface": "MCP",
+          "operation": "find_entities",
+          "rechecks": [],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            }
+          ]
+        },
+        {
+          "graph_queries": [],
+          "interface": "MCP",
+          "operation": "find_entities",
+          "rechecks": [],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            }
+          ]
+        },
+        {
+          "graph_queries": [
+            {
+              "endpoint": "control",
+              "rows": 4
+            },
+            {
+              "endpoint": "facts",
+              "rows": 6
+            },
+            {
+              "endpoint": "facts",
+              "rows": 5
+            },
+            {
+              "endpoint": "facts",
+              "rows": 22
+            }
+          ],
+          "interface": "MCP",
+          "operation": "analyze_exposure",
+          "rechecks": [
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            },
+            {
+              "field": null,
+              "rows": 8,
+              "system": "trading",
+              "table": "fx"
+            },
+            {
+              "field": "borrower_id",
+              "rows": 8,
+              "system": "lending",
+              "table": "lines"
+            },
+            {
+              "field": "loan_ref",
+              "rows": 12,
+              "system": "core",
+              "table": "accounts"
+            },
+            {
+              "field": "cif",
+              "rows": 12,
+              "system": "core",
+              "table": "accounts"
+            },
+            {
+              "field": "pledge_id",
+              "rows": 2,
+              "system": "lending",
+              "table": "pledges"
+            },
+            {
+              "field": "obligor",
+              "rows": 6,
+              "system": "lending",
+              "table": "sureties"
+            },
+            {
+              "field": "cp_id",
+              "rows": 56,
+              "system": "trading",
+              "table": "marks"
+            },
+            {
+              "field": "subject_id",
+              "rows": 2,
+              "system": "risk",
+              "table": "ceilings"
+            },
+            {
+              "field": "subject_id",
+              "rows": 10,
+              "system": "risk",
+              "table": "ratings"
+            }
+          ]
+        },
+        {
+          "graph_queries": [],
+          "interface": "MCP",
+          "operation": "project_credit",
+          "rechecks": [
+            {
+              "count": 1,
+              "table": "parties"
+            },
+            {
+              "count": 8,
+              "table": "fx"
+            },
+            {
+              "count": 8,
+              "table": "lines"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 2,
+              "table": "pledges"
+            },
+            {
+              "count": 6,
+              "table": "sureties"
+            },
+            {
+              "count": 56,
+              "table": "marks"
+            },
+            {
+              "count": 2,
+              "table": "ceilings"
+            },
+            {
+              "count": 10,
+              "table": "ratings"
+            },
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": []
+        },
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "confirm",
+          "rechecks": [
+            {
+              "count": 1,
+              "table": "parties"
+            },
+            {
+              "count": 8,
+              "table": "fx"
+            },
+            {
+              "count": 8,
+              "table": "lines"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 2,
+              "table": "pledges"
+            },
+            {
+              "count": 6,
+              "table": "sureties"
+            },
+            {
+              "count": 56,
+              "table": "marks"
+            },
+            {
+              "count": 2,
+              "table": "ceilings"
+            },
+            {
+              "count": 10,
+              "table": "ratings"
+            },
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": []
+        }
+      ],
+      "requests": 5,
+      "result": {
+        "approved_limit_usd": 250000000,
+        "contributions": 42,
+        "excess_usd": 72000000,
+        "exposure_usd": {
+          "derivatives": 38400000,
+          "drawn": 184200000,
+          "gross_commitment_exposure": 322000000,
+          "guarantees": 26800000,
+          "undrawn": 72600000
+        },
+        "indirect_usage_usd": 77000000,
+        "limit_record_cited": true,
+        "lookup_hits": [
+          0,
+          1
+        ],
+        "lookup_queries": [
+          "Meridian Global Holdings, UK",
+          "Meridian Global Holdings"
+        ],
+        "model_source_citations": 5,
+        "proposal_usd": {
+          "comparison_limit_usd": 350000000,
+          "projected_excess_usd": 22000000,
+          "projected_usage_usd": 372000000
+        }
+      },
+      "role": "analyst",
+      "tokens": {
+        "cached": 3370,
+        "input": 9080,
+        "output": 482
+      },
+      "tool_ms": [
+        209,
+        124,
+        1733,
+        1403
+      ],
+      "trace_digests": {
+        "host": "415126c7aa5f8ffefcceb64836c2d9d6f4fb196e94abfd49c8934d44e44c1172",
+        "model": "877da1c486f32f1ced0ba49bd3c849e0d6caa85a367713b14a7a72a66afc4846",
+        "receipt": "48c8c928beef838945502c15a030f755847a3609b5dbfc2e7bc29e259a2d9612",
+        "service": "24d8ccef6554c64b3c282b2d29604d8fa2effa9a05a6539b3c490db716f8752d"
+      }
+    },
+    {
+      "calls": [
+        "find_entities",
+        "analyze_exposure"
+      ],
+      "estimated_usd": 0.00014,
+      "host_event_span_seconds": 5.297,
+      "interface": "REST",
+      "operations": [
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "access",
+          "rechecks": [],
+          "system_rows": []
+        },
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "find_entities",
+          "rechecks": [],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            }
+          ]
+        },
+        {
+          "graph_queries": [
+            {
+              "endpoint": "control",
+              "rows": 4
+            },
+            {
+              "endpoint": "facts",
+              "rows": 6
+            },
+            {
+              "endpoint": "facts",
+              "rows": 5
+            },
+            {
+              "endpoint": "facts",
+              "rows": 22
+            }
+          ],
+          "interface": "REST",
+          "operation": "analyze_exposure",
+          "rechecks": [
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            },
+            {
+              "field": null,
+              "rows": 8,
+              "system": "trading",
+              "table": "fx"
+            },
+            {
+              "field": "borrower_id",
+              "rows": 8,
+              "system": "lending",
+              "table": "lines"
+            },
+            {
+              "field": "loan_ref",
+              "rows": 12,
+              "system": "core",
+              "table": "accounts"
+            },
+            {
+              "field": "cif",
+              "rows": 12,
+              "system": "core",
+              "table": "accounts"
+            },
+            {
+              "field": "pledge_id",
+              "rows": 2,
+              "system": "lending",
+              "table": "pledges"
+            },
+            {
+              "field": "obligor",
+              "rows": 6,
+              "system": "lending",
+              "table": "sureties"
+            },
+            {
+              "field": "cp_id",
+              "rows": 56,
+              "system": "trading",
+              "table": "marks"
+            },
+            {
+              "field": "subject_id",
+              "rows": 2,
+              "system": "risk",
+              "table": "ceilings"
+            },
+            {
+              "field": "subject_id",
+              "rows": 10,
+              "system": "risk",
+              "table": "ratings"
+            }
+          ]
+        },
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "confirm",
+          "rechecks": [
+            {
+              "count": 1,
+              "table": "parties"
+            },
+            {
+              "count": 8,
+              "table": "fx"
+            },
+            {
+              "count": 8,
+              "table": "lines"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 2,
+              "table": "pledges"
+            },
+            {
+              "count": 6,
+              "table": "sureties"
+            },
+            {
+              "count": 56,
+              "table": "marks"
+            },
+            {
+              "count": 2,
+              "table": "ceilings"
+            },
+            {
+              "count": 10,
+              "table": "ratings"
+            },
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": []
+        }
+      ],
+      "requests": 3,
+      "result": {
+        "contributions": 42,
+        "fields": [
+          "evidence_ref",
+          "status",
+          "total_usd"
+        ],
+        "status": "resolved_scope",
+        "total_usd": 322000000
+      },
+      "role": "aggregate",
+      "tokens": {
+        "cached": 0,
+        "input": 820,
+        "output": 116
+      },
+      "tool_ms": [
+        82,
+        1424
+      ],
+      "trace_digests": {
+        "host": "9b280822abeb681930356121ea36acca0c3167a36d1c0ac3bfc76c5ab2663f65",
+        "model": "a8b249eda23a51440f8d1cb815cd4abb9a13fe6f3d241d8f67d61578bbd7880f",
+        "receipt": "1310b9e84b0fb89fb6df70156874b04a59975201560f3b4e3c19c1c59bd1a0c9",
+        "service": "468b5bf25aa02a7ae1343f40f2589c98b62a62893b25ad1b3e4f06f425420540"
+      }
+    },
+    {
+      "calls": [
+        "find_entities",
+        "analyze_exposure"
+      ],
+      "estimated_usd": 0.0001365,
+      "host_event_span_seconds": 5.197,
+      "interface": "MCP",
+      "operations": [
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "access",
+          "rechecks": [],
+          "system_rows": []
+        },
+        {
+          "graph_queries": [],
+          "interface": "MCP",
+          "operation": "find_entities",
+          "rechecks": [],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            }
+          ]
+        },
+        {
+          "graph_queries": [
+            {
+              "endpoint": "control",
+              "rows": 4
+            },
+            {
+              "endpoint": "facts",
+              "rows": 6
+            },
+            {
+              "endpoint": "facts",
+              "rows": 5
+            },
+            {
+              "endpoint": "facts",
+              "rows": 22
+            }
+          ],
+          "interface": "MCP",
+          "operation": "analyze_exposure",
+          "rechecks": [
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": [
+            {
+              "field": "_id",
+              "rows": 1,
+              "system": "kyc",
+              "table": "parties"
+            },
+            {
+              "field": null,
+              "rows": 8,
+              "system": "trading",
+              "table": "fx"
+            },
+            {
+              "field": "borrower_id",
+              "rows": 8,
+              "system": "lending",
+              "table": "lines"
+            },
+            {
+              "field": "loan_ref",
+              "rows": 12,
+              "system": "core",
+              "table": "accounts"
+            },
+            {
+              "field": "cif",
+              "rows": 12,
+              "system": "core",
+              "table": "accounts"
+            },
+            {
+              "field": "pledge_id",
+              "rows": 2,
+              "system": "lending",
+              "table": "pledges"
+            },
+            {
+              "field": "obligor",
+              "rows": 6,
+              "system": "lending",
+              "table": "sureties"
+            },
+            {
+              "field": "cp_id",
+              "rows": 56,
+              "system": "trading",
+              "table": "marks"
+            },
+            {
+              "field": "subject_id",
+              "rows": 2,
+              "system": "risk",
+              "table": "ceilings"
+            },
+            {
+              "field": "subject_id",
+              "rows": 10,
+              "system": "risk",
+              "table": "ratings"
+            }
+          ]
+        },
+        {
+          "graph_queries": [],
+          "interface": "REST",
+          "operation": "confirm",
+          "rechecks": [
+            {
+              "count": 1,
+              "table": "parties"
+            },
+            {
+              "count": 8,
+              "table": "fx"
+            },
+            {
+              "count": 8,
+              "table": "lines"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 12,
+              "table": "accounts"
+            },
+            {
+              "count": 2,
+              "table": "pledges"
+            },
+            {
+              "count": 6,
+              "table": "sureties"
+            },
+            {
+              "count": 56,
+              "table": "marks"
+            },
+            {
+              "count": 2,
+              "table": "ceilings"
+            },
+            {
+              "count": 10,
+              "table": "ratings"
+            },
+            {
+              "count": 5,
+              "table": "parties"
+            },
+            {
+              "count": 6,
+              "table": "ownership"
+            },
+            {
+              "count": 5,
+              "table": "borrowers"
+            },
+            {
+              "count": 5,
+              "table": "counterparties"
+            },
+            {
+              "count": 6,
+              "table": "customers"
+            },
+            {
+              "count": 6,
+              "table": "subjects"
+            }
+          ],
+          "system_rows": []
+        }
+      ],
+      "requests": 3,
+      "result": {
+        "contributions": 42,
+        "fields": [
+          "evidence_ref",
+          "status",
+          "total_usd"
+        ],
+        "status": "resolved_scope",
+        "total_usd": 322000000
+      },
+      "role": "aggregate",
+      "tokens": {
+        "cached": 0,
+        "input": 810,
+        "output": 111
+      },
+      "tool_ms": [
+        92,
+        1483
+      ],
+      "trace_digests": {
+        "host": "4a42586cf2338777463936cf6cbe58d99e6d03b20fdc3c1e0d47dec0a87ffb28",
+        "model": "6fd9608cb5f281fae80215938805ae16106881acc63534f52bc138bab39bcb7d",
+        "receipt": "38854da94d42ef5fc1d9407c485ab0e586d5ff310717b3b7c51b09f06a75e057",
+        "service": "c1a359bd04bea78b633054ce16922b1bde98f5651b08b5d4c88e0ca860159052"
+      }
+    },
+    {
+      "calls": [
+        "analyze_portfolio"
+      ],
+      "estimated_usd": 0.0002534,
+      "host_event_span_seconds": 248.039,
+      "interface": "REST",
+      "operations": [
+        {
+          "graph_queries": [
+            {
+              "endpoint": "book",
+              "rows": 366418
+            },
+            {
+              "endpoint": "book",
+              "rows": 116272
+            },
+            {
+              "endpoint": "book",
+              "rows": 91272
+            },
+            {
+              "endpoint": "book",
+              "rows": 116272
+            },
+            {
+              "endpoint": "book",
+              "rows": 116272
+            },
+            {
+              "endpoint": "book",
+              "rows": 116272
+            },
+            {
+              "endpoint": "book",
+              "rows": 45
+            },
+            {
+              "endpoint": "membership",
+              "rows": 114786
+            }
+          ],
+          "interface": "REST",
+          "operation": "analyze_portfolio",
+          "rechecks": [],
+          "system_rows": [
+            {
+              "field": null,
+              "rows": 108026,
+              "system": "core",
+              "table": "e3_hc_full1_customers"
+            },
+            {
+              "field": null,
+              "rows": 114788,
+              "system": "lending",
+              "table": "e3_hc_full1_borrowers"
+            },
+            {
+              "field": null,
+              "rows": 74301,
+              "system": "trading",
+              "table": "e3_hc_full1_counterparties"
+            },
+            {
+              "field": null,
+              "rows": 127641,
+              "system": "risk",
+              "table": "e3_hc_full1_subjects"
+            },
+            {
+              "field": null,
+              "rows": 116272,
+              "system": "kyc",
+              "table": "e3_hc_full1_parties"
+            },
+            {
+              "field": null,
+              "rows": 91272,
+              "system": "kyc",
+              "table": "e3_hc_full1_ownership"
+            },
+            {
+              "field": null,
+              "rows": 116272,
+              "system": "kyc",
+              "table": "e3_hc_full1_registrations"
+            },
+            {
+              "field": null,
+              "rows": 116272,
+              "system": "kyc",
+              "table": "e3_hc_full1_activities"
+            },
+            {
+              "field": null,
+              "rows": 116272,
+              "system": "kyc",
+              "table": "e3_hc_full1_disclosures"
+            },
+            {
+              "field": null,
+              "rows": 232544,
+              "system": "risk",
+              "table": "e3_hc_full1_ratings"
+            },
+            {
+              "field": null,
+              "rows": 232544,
+              "system": "risk",
+              "table": "e3_hc_full1_review_events"
+            },
+            {
+              "field": null,
+              "rows": 8,
+              "system": "trading",
+              "table": "e3_hc_full1_fx"
+            },
+            {
+              "field": null,
+              "rows": 50000,
+              "system": "risk",
+              "table": "e3_hc_full1_ceilings"
+            },
+            {
+              "field": null,
+              "rows": 57782,
+              "system": "lending",
+              "table": "e3_hc_full1_pledges"
+            },
+            {
+              "field": null,
+              "rows": 269401,
+              "system": "core",
+              "table": "e3_hc_full1_account_register"
+            },
+            {
+              "field": null,
+              "rows": 269401,
+              "system": "core",
+              "table": "e3_hc_full1_accounts"
+            },
+            {
+              "field": null,
+              "rows": 167904,
+              "system": "lending",
+              "table": "e3_hc_full1_facility_register"
+            },
+            {
+              "field": null,
+              "rows": 167904,
+              "system": "lending",
+              "table": "e3_hc_full1_lines"
+            },
+            {
+              "field": null,
+              "rows": 52963,
+              "system": "lending",
+              "table": "e3_hc_full1_guarantee_register"
+            },
+            {
+              "field": null,
+              "rows": 52963,
+              "system": "lending",
+              "table": "e3_hc_full1_sureties"
+            },
+            {
+              "field": null,
+              "rows": 337161,
+              "system": "trading",
+              "table": "e3_hc_full1_trade_register"
+            },
+            {
+              "field": null,
+              "rows": 674322,
+              "system": "trading",
+              "table": "e3_hc_full1_marks"
+            }
+          ]
+        }
+      ],
+      "requests": 2,
+      "result": {
+        "account_legs": 269401,
+        "allocation_digest": "f98eec5c0a3625dd332abb96271c65a94b3650d9613d5ef804bb1af0dc7afcf4",
+        "as_of": "2025-12-31",
+        "book_usd": 13014934000000,
+        "control_edges": {
+          "active": 71900,
+          "expired": 4653,
+          "minority": 14719
+        },
+        "eligible_usd": null,
+        "excluded_contracts": 0,
+        "graph_digest": "d215567c6c7141d8a35d7ec9e83953cd3aa8d23428e3260bd9b8cdf199e34a09",
+        "index_digest": "49419905a3069325725ebbf88d0eb20c8e9877647edd9316c185311e1df237d7",
+        "inferred_pairs": 114786,
+        "instruments": 558028,
+        "inventory_digest": "cde958577d04342c78762d9437620231cfa25c91bc755668e2e52b5be05301f8",
+        "known_components_usd": {
+          "derivatives": 2176569600000,
+          "drawn": 6368375700000,
+          "guarantees": 1298047200000,
+          "undrawn": 3171941500000
+        },
+        "known_usd": {
+          "eligible": 679038712562,
+          "ineligible": 8560826233204,
+          "unknown": 3775069054234
+        },
+        "missing_amounts": {},
+        "parties": 116272,
+        "root_counts": {
+          "eligible": 2962,
+          "ineligible": 36934,
+          "unknown": 4476
+        },
+        "share_pct": null,
+        "status": "incomplete",
+        "unallocated_usd": {
+          "unclassified_root": 989348648834,
+          "unconfirmed_identity_or_ancestry": 2785720405400
+        }
+      },
+      "role": "portfolio",
+      "tokens": {
+        "cached": 0,
+        "input": 919,
+        "output": 323
+      },
+      "tool_ms": [
+        244192
+      ],
+      "trace_digests": {
+        "host": "f9c56e2c02693d515082bbb5ed08f91756d87e5e8e1b181a59a25fce59926d8f",
+        "model": "1c6042daa4d1e7b0199586b877f85e4774aac7cba9ed9acf769611b5184d1017",
+        "receipt": "bb312ce7bf6810f8185afaedfdc0486fd0e8c417d658405a19f2e5afce858337",
+        "service": "ca94c51f20b30147c2b2e718fa81cab7a826bd44178c64f62ef97c250e83392a"
+      }
+    },
+    {
+      "calls": [
+        "analyze_portfolio"
+      ],
+      "estimated_usd": 0.0002514,
+      "host_event_span_seconds": 235.817,
+      "interface": "MCP",
+      "operations": [
+        {
+          "graph_queries": [
+            {
+              "endpoint": "book",
+              "rows": 366418
+            },
+            {
+              "endpoint": "book",
+              "rows": 116272
+            },
+            {
+              "endpoint": "book",
+              "rows": 91272
+            },
+            {
+              "endpoint": "book",
+              "rows": 116272
+            },
+            {
+              "endpoint": "book",
+              "rows": 116272
+            },
+            {
+              "endpoint": "book",
+              "rows": 116272
+            },
+            {
+              "endpoint": "book",
+              "rows": 45
+            },
+            {
+              "endpoint": "membership",
+              "rows": 114786
+            }
+          ],
+          "interface": "MCP",
+          "operation": "analyze_portfolio",
+          "rechecks": [],
+          "system_rows": [
+            {
+              "field": null,
+              "rows": 108026,
+              "system": "core",
+              "table": "e3_hc_full1_customers"
+            },
+            {
+              "field": null,
+              "rows": 114788,
+              "system": "lending",
+              "table": "e3_hc_full1_borrowers"
+            },
+            {
+              "field": null,
+              "rows": 74301,
+              "system": "trading",
+              "table": "e3_hc_full1_counterparties"
+            },
+            {
+              "field": null,
+              "rows": 127641,
+              "system": "risk",
+              "table": "e3_hc_full1_subjects"
+            },
+            {
+              "field": null,
+              "rows": 116272,
+              "system": "kyc",
+              "table": "e3_hc_full1_parties"
+            },
+            {
+              "field": null,
+              "rows": 91272,
+              "system": "kyc",
+              "table": "e3_hc_full1_ownership"
+            },
+            {
+              "field": null,
+              "rows": 116272,
+              "system": "kyc",
+              "table": "e3_hc_full1_registrations"
+            },
+            {
+              "field": null,
+              "rows": 116272,
+              "system": "kyc",
+              "table": "e3_hc_full1_activities"
+            },
+            {
+              "field": null,
+              "rows": 116272,
+              "system": "kyc",
+              "table": "e3_hc_full1_disclosures"
+            },
+            {
+              "field": null,
+              "rows": 232544,
+              "system": "risk",
+              "table": "e3_hc_full1_ratings"
+            },
+            {
+              "field": null,
+              "rows": 232544,
+              "system": "risk",
+              "table": "e3_hc_full1_review_events"
+            },
+            {
+              "field": null,
+              "rows": 8,
+              "system": "trading",
+              "table": "e3_hc_full1_fx"
+            },
+            {
+              "field": null,
+              "rows": 50000,
+              "system": "risk",
+              "table": "e3_hc_full1_ceilings"
+            },
+            {
+              "field": null,
+              "rows": 57782,
+              "system": "lending",
+              "table": "e3_hc_full1_pledges"
+            },
+            {
+              "field": null,
+              "rows": 269401,
+              "system": "core",
+              "table": "e3_hc_full1_account_register"
+            },
+            {
+              "field": null,
+              "rows": 269401,
+              "system": "core",
+              "table": "e3_hc_full1_accounts"
+            },
+            {
+              "field": null,
+              "rows": 167904,
+              "system": "lending",
+              "table": "e3_hc_full1_facility_register"
+            },
+            {
+              "field": null,
+              "rows": 167904,
+              "system": "lending",
+              "table": "e3_hc_full1_lines"
+            },
+            {
+              "field": null,
+              "rows": 52963,
+              "system": "lending",
+              "table": "e3_hc_full1_guarantee_register"
+            },
+            {
+              "field": null,
+              "rows": 52963,
+              "system": "lending",
+              "table": "e3_hc_full1_sureties"
+            },
+            {
+              "field": null,
+              "rows": 337161,
+              "system": "trading",
+              "table": "e3_hc_full1_trade_register"
+            },
+            {
+              "field": null,
+              "rows": 674322,
+              "system": "trading",
+              "table": "e3_hc_full1_marks"
+            }
+          ]
+        }
+      ],
+      "requests": 2,
+      "result": {
+        "account_legs": 269401,
+        "allocation_digest": "f98eec5c0a3625dd332abb96271c65a94b3650d9613d5ef804bb1af0dc7afcf4",
+        "as_of": "2025-12-31",
+        "book_usd": 13014934000000,
+        "control_edges": {
+          "active": 71900,
+          "expired": 4653,
+          "minority": 14719
+        },
+        "eligible_usd": null,
+        "excluded_contracts": 0,
+        "graph_digest": "d215567c6c7141d8a35d7ec9e83953cd3aa8d23428e3260bd9b8cdf199e34a09",
+        "index_digest": "49419905a3069325725ebbf88d0eb20c8e9877647edd9316c185311e1df237d7",
+        "inferred_pairs": 114786,
+        "instruments": 558028,
+        "inventory_digest": "cde958577d04342c78762d9437620231cfa25c91bc755668e2e52b5be05301f8",
+        "known_components_usd": {
+          "derivatives": 2176569600000,
+          "drawn": 6368375700000,
+          "guarantees": 1298047200000,
+          "undrawn": 3171941500000
+        },
+        "known_usd": {
+          "eligible": 679038712562,
+          "ineligible": 8560826233204,
+          "unknown": 3775069054234
+        },
+        "missing_amounts": {},
+        "parties": 116272,
+        "root_counts": {
+          "eligible": 2962,
+          "ineligible": 36934,
+          "unknown": 4476
+        },
+        "share_pct": null,
+        "status": "incomplete",
+        "unallocated_usd": {
+          "unclassified_root": 989348648834,
+          "unconfirmed_identity_or_ancestry": 2785720405400
+        }
+      },
+      "role": "portfolio",
+      "tokens": {
+        "cached": 0,
+        "input": 914,
+        "output": 320
+      },
+      "tool_ms": [
+        230615
+      ],
+      "trace_digests": {
+        "host": "76972817b74fc1fe78d5c1dfca67cfb9a6c8e9302a729927cfeeedf87896597e",
+        "model": "daa8d6d8b7c66797ecdf354e545f629cab79789fc8aa098e8c9089498d17da1b",
+        "receipt": "d4a5ff9b42b733d47f84ed6a926d0be405e96f7e0c5149c073cb5925ccc7cd8f",
+        "service": "59b291ebffc00a9fdd351e9a0dc8ff0f05fc93260a7fa78ba49c3e8878c2ca45"
+      }
+    }
+  ],
+  "plan": "07962033c681bd23e5bb8e9118e7ebd6f81f3f89aa4d2a684f44f44e6cb7324d",
+  "prior_rejected_requests": 1,
+  "prior_status": "credit_balance_exhausted",
+  "release": "2ffc10e58aa266c3d3284f03dfa8a27dd18a3afd5854a74453cf86b12ab71724",
+  "service_events": 22,
+  "tokens": {
+    "cached": 6714,
+    "input": 21543,
+    "output": 1860
+  },
+  "uncached_upper_usd": 0.0030843,
+  "unsettled_reservation_usd": 0.0283,
+  "upper_with_reservation_usd": 0.0313843,
+  "verifier_stops": [
+    "Unexpected tool loop",
+    "Unexpected tool loop"
+  ]
+}

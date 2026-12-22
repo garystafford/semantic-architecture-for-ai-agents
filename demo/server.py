@@ -1,6 +1,7 @@
 """Serve only the credit demo and its read-only local analyst on loopback."""
 
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore
@@ -40,9 +41,9 @@ class Handler(BaseHTTPRequestHandler):
             )
         if not self.local() or self.path not in ("/", "/index.html"):
             return self.reply(404, {"error": "Unknown page"})
-        self.reply(
-            200, Path(__file__).with_name("index.html").read_bytes(), "text/html"
-        )
+        # The embedded page contains historical demo results and evaluation labels.
+        page = "service.html" if "HARBOR_URL" in os.environ else "index.html"
+        self.reply(200, Path(__file__).with_name(page).read_bytes(), "text/html")
 
     def do_POST(self):
         if (

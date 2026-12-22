@@ -1,0 +1,513 @@
+{
+  "checks": [
+    {
+      "business_evidence": {
+        "graph_queries": [
+          {
+            "endpoint": "control",
+            "rows": 4
+          },
+          {
+            "endpoint": "facts",
+            "rows": 6
+          },
+          {
+            "endpoint": "facts",
+            "rows": 5
+          },
+          {
+            "endpoint": "facts",
+            "rows": 22
+          }
+        ],
+        "interface": "REST",
+        "operation": "analyze_exposure",
+        "rechecks": [
+          {
+            "count": 5,
+            "table": "parties"
+          },
+          {
+            "count": 6,
+            "table": "ownership"
+          },
+          {
+            "count": 5,
+            "table": "borrowers"
+          },
+          {
+            "count": 5,
+            "table": "counterparties"
+          },
+          {
+            "count": 6,
+            "table": "customers"
+          },
+          {
+            "count": 6,
+            "table": "subjects"
+          }
+        ],
+        "system_rows": [
+          {
+            "field": "_id",
+            "rows": 1,
+            "system": "kyc",
+            "table": "parties"
+          },
+          {
+            "field": null,
+            "rows": 8,
+            "system": "trading",
+            "table": "fx"
+          },
+          {
+            "field": "borrower_id",
+            "rows": 8,
+            "system": "lending",
+            "table": "lines"
+          },
+          {
+            "field": "loan_ref",
+            "rows": 12,
+            "system": "core",
+            "table": "accounts"
+          },
+          {
+            "field": "cif",
+            "rows": 12,
+            "system": "core",
+            "table": "accounts"
+          },
+          {
+            "field": "pledge_id",
+            "rows": 2,
+            "system": "lending",
+            "table": "pledges"
+          },
+          {
+            "field": "obligor",
+            "rows": 6,
+            "system": "lending",
+            "table": "sureties"
+          },
+          {
+            "field": "cp_id",
+            "rows": 56,
+            "system": "trading",
+            "table": "marks"
+          },
+          {
+            "field": "subject_id",
+            "rows": 2,
+            "system": "risk",
+            "table": "ceilings"
+          },
+          {
+            "field": "subject_id",
+            "rows": 10,
+            "system": "risk",
+            "table": "ratings"
+          }
+        ]
+      },
+      "contributions": 42,
+      "interface": "REST",
+      "operation_sequence": [
+        "access",
+        "find_entities",
+        "analyze_exposure",
+        "project_credit",
+        "confirm"
+      ],
+      "role": "analyst"
+    },
+    {
+      "business_evidence": {
+        "graph_queries": [
+          {
+            "endpoint": "control",
+            "rows": 4
+          },
+          {
+            "endpoint": "facts",
+            "rows": 6
+          },
+          {
+            "endpoint": "facts",
+            "rows": 5
+          },
+          {
+            "endpoint": "facts",
+            "rows": 22
+          }
+        ],
+        "interface": "MCP",
+        "operation": "analyze_exposure",
+        "rechecks": [
+          {
+            "count": 5,
+            "table": "parties"
+          },
+          {
+            "count": 6,
+            "table": "ownership"
+          },
+          {
+            "count": 5,
+            "table": "borrowers"
+          },
+          {
+            "count": 5,
+            "table": "counterparties"
+          },
+          {
+            "count": 6,
+            "table": "customers"
+          },
+          {
+            "count": 6,
+            "table": "subjects"
+          }
+        ],
+        "system_rows": [
+          {
+            "field": "_id",
+            "rows": 1,
+            "system": "kyc",
+            "table": "parties"
+          },
+          {
+            "field": null,
+            "rows": 8,
+            "system": "trading",
+            "table": "fx"
+          },
+          {
+            "field": "borrower_id",
+            "rows": 8,
+            "system": "lending",
+            "table": "lines"
+          },
+          {
+            "field": "loan_ref",
+            "rows": 12,
+            "system": "core",
+            "table": "accounts"
+          },
+          {
+            "field": "cif",
+            "rows": 12,
+            "system": "core",
+            "table": "accounts"
+          },
+          {
+            "field": "pledge_id",
+            "rows": 2,
+            "system": "lending",
+            "table": "pledges"
+          },
+          {
+            "field": "obligor",
+            "rows": 6,
+            "system": "lending",
+            "table": "sureties"
+          },
+          {
+            "field": "cp_id",
+            "rows": 56,
+            "system": "trading",
+            "table": "marks"
+          },
+          {
+            "field": "subject_id",
+            "rows": 2,
+            "system": "risk",
+            "table": "ceilings"
+          },
+          {
+            "field": "subject_id",
+            "rows": 10,
+            "system": "risk",
+            "table": "ratings"
+          }
+        ]
+      },
+      "contributions": 42,
+      "interface": "MCP",
+      "operation_sequence": [
+        "access",
+        "find_entities",
+        "analyze_exposure",
+        "project_credit",
+        "confirm"
+      ],
+      "role": "analyst"
+    },
+    {
+      "business_evidence": {
+        "graph_queries": [
+          {
+            "endpoint": "control",
+            "rows": 4
+          },
+          {
+            "endpoint": "facts",
+            "rows": 6
+          },
+          {
+            "endpoint": "facts",
+            "rows": 5
+          },
+          {
+            "endpoint": "facts",
+            "rows": 22
+          }
+        ],
+        "interface": "REST",
+        "operation": "analyze_exposure",
+        "rechecks": [
+          {
+            "count": 5,
+            "table": "parties"
+          },
+          {
+            "count": 6,
+            "table": "ownership"
+          },
+          {
+            "count": 5,
+            "table": "borrowers"
+          },
+          {
+            "count": 5,
+            "table": "counterparties"
+          },
+          {
+            "count": 6,
+            "table": "customers"
+          },
+          {
+            "count": 6,
+            "table": "subjects"
+          }
+        ],
+        "system_rows": [
+          {
+            "field": "_id",
+            "rows": 1,
+            "system": "kyc",
+            "table": "parties"
+          },
+          {
+            "field": null,
+            "rows": 8,
+            "system": "trading",
+            "table": "fx"
+          },
+          {
+            "field": "borrower_id",
+            "rows": 8,
+            "system": "lending",
+            "table": "lines"
+          },
+          {
+            "field": "loan_ref",
+            "rows": 12,
+            "system": "core",
+            "table": "accounts"
+          },
+          {
+            "field": "cif",
+            "rows": 12,
+            "system": "core",
+            "table": "accounts"
+          },
+          {
+            "field": "pledge_id",
+            "rows": 2,
+            "system": "lending",
+            "table": "pledges"
+          },
+          {
+            "field": "obligor",
+            "rows": 6,
+            "system": "lending",
+            "table": "sureties"
+          },
+          {
+            "field": "cp_id",
+            "rows": 56,
+            "system": "trading",
+            "table": "marks"
+          },
+          {
+            "field": "subject_id",
+            "rows": 2,
+            "system": "risk",
+            "table": "ceilings"
+          },
+          {
+            "field": "subject_id",
+            "rows": 10,
+            "system": "risk",
+            "table": "ratings"
+          }
+        ]
+      },
+      "contributions": 42,
+      "interface": "REST",
+      "operation_sequence": [
+        "access",
+        "find_entities",
+        "analyze_exposure",
+        "confirm"
+      ],
+      "role": "summary"
+    },
+    {
+      "business_evidence": {
+        "graph_queries": [
+          {
+            "endpoint": "control",
+            "rows": 4
+          },
+          {
+            "endpoint": "facts",
+            "rows": 6
+          },
+          {
+            "endpoint": "facts",
+            "rows": 5
+          },
+          {
+            "endpoint": "facts",
+            "rows": 22
+          }
+        ],
+        "interface": "MCP",
+        "operation": "analyze_exposure",
+        "rechecks": [
+          {
+            "count": 5,
+            "table": "parties"
+          },
+          {
+            "count": 6,
+            "table": "ownership"
+          },
+          {
+            "count": 5,
+            "table": "borrowers"
+          },
+          {
+            "count": 5,
+            "table": "counterparties"
+          },
+          {
+            "count": 6,
+            "table": "customers"
+          },
+          {
+            "count": 6,
+            "table": "subjects"
+          }
+        ],
+        "system_rows": [
+          {
+            "field": "_id",
+            "rows": 1,
+            "system": "kyc",
+            "table": "parties"
+          },
+          {
+            "field": null,
+            "rows": 8,
+            "system": "trading",
+            "table": "fx"
+          },
+          {
+            "field": "borrower_id",
+            "rows": 8,
+            "system": "lending",
+            "table": "lines"
+          },
+          {
+            "field": "loan_ref",
+            "rows": 12,
+            "system": "core",
+            "table": "accounts"
+          },
+          {
+            "field": "cif",
+            "rows": 12,
+            "system": "core",
+            "table": "accounts"
+          },
+          {
+            "field": "pledge_id",
+            "rows": 2,
+            "system": "lending",
+            "table": "pledges"
+          },
+          {
+            "field": "obligor",
+            "rows": 6,
+            "system": "lending",
+            "table": "sureties"
+          },
+          {
+            "field": "cp_id",
+            "rows": 56,
+            "system": "trading",
+            "table": "marks"
+          },
+          {
+            "field": "subject_id",
+            "rows": 2,
+            "system": "risk",
+            "table": "ceilings"
+          },
+          {
+            "field": "subject_id",
+            "rows": 10,
+            "system": "risk",
+            "table": "ratings"
+          }
+        ]
+      },
+      "contributions": 42,
+      "interface": "MCP",
+      "operation_sequence": [
+        "access",
+        "find_entities",
+        "analyze_exposure",
+        "confirm"
+      ],
+      "role": "summary"
+    }
+  ],
+  "denials": [
+    [
+      "MCP",
+      "analyze_portfolio"
+    ],
+    [
+      "MCP",
+      "authenticate"
+    ],
+    [
+      "REST",
+      "analyze_portfolio"
+    ],
+    [
+      "REST",
+      "analyze_portfolio"
+    ]
+  ],
+  "events": 22,
+  "mode": "local no-model checks",
+  "paid_calls": 0,
+  "plan": "07962033c681bd23e5bb8e9118e7ebd6f81f3f89aa4d2a684f44f44e6cb7324d",
+  "release": "2ffc10e58aa266c3d3284f03dfa8a27dd18a3afd5854a74453cf86b12ab71724"
+}
