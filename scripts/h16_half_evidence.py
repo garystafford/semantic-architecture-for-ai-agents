@@ -33,13 +33,13 @@ def collect():
 
     dest = HOME / "audit"
     dest.mkdir(mode=0o700, exist_ok=True)
-    groups = {"harbor-half-v16-semantic-1": {}, "harbor-half-v16-fresh": {}}
+    groups = {"harbor-half-semantic-1": {}, "harbor-half-fresh": {}}
     for path in (HOME / "ui").glob("*.json"):
         d = json.loads(path.read_text())
         target = (
-            "harbor-half-v16-fresh"
+            "harbor-half-fresh"
             if d["tag"].startswith("U2.six.")
-            else "harbor-half-v16-semantic-1"
+            else "harbor-half-semantic-1"
         )
         for ev in d["events"]:
             o = ev.get("result", {})

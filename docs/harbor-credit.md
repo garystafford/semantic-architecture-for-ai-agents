@@ -4,7 +4,7 @@ This feature implements the first four phases for the fixed **31 December 2025**
 
 See [Meridian verification](harbor-credit-verification.md) for the live results, release ID and limitations.
 
-**Current local deployment.** Phases 5 and 6 supersede the initial bind-mount instructions below. Use [the named-volume configuration](harbor-portfolio.md#durable-deployment) to operate the combined services. The group-only instructions below record the earlier baseline.
+This historical record describes the earlier service. See [the original deployment instructions](https://github.com/garystafford/semantic-architecture-for-ai-agents/blob/73ad1f761e18810d30234c0a1738a0ee6b3aca87/docs/harbor-credit.md) or [run the current application](harbor.md#run-and-recover).
 
 ## Baseline and isolation
 
@@ -19,7 +19,7 @@ The [baseline](../esi/harbor/baseline.json) contains only table counts, order-in
 | Original control trace | `98feb60922c548cf5dfca9bb7e9e953919aa288921d00cb9c7c2dba75a1edec0` |
 | Original proposal trace | `4e66d260cc831caa4c97e94ec80205e065b22b8a4e2adab82aadb6c77223eeea` |
 
-The [Compose project](../compose.harbor.yaml) adds two services. The API joins the existing bank network using its five read-only `study4_*` principals. Only the API can reach the private Fuseki network. The graph process needs a writable TDB2 volume for locking and exposes read-only endpoints. The host API listens on loopback port 8094. The original bank's five services and volumes retain their own Compose project.
+The [Compose project](https://github.com/garystafford/semantic-architecture-for-ai-agents/blob/73ad1f761e18810d30234c0a1738a0ee6b3aca87/compose.harbor.yaml) adds two services. The API joins the existing bank network using its five read-only `study4_*` principals. Only the API can reach the private Fuseki network. The graph process needs a writable TDB2 volume for locking and exposes read-only endpoints. The host API listens on loopback port 8094. The original bank's five services and volumes retain their own Compose project.
 
 ## Publication and requests
 
@@ -31,19 +31,7 @@ The [Compose project](../compose.harbor.yaml) adds two services. The API joins t
 
 ## Local operation
 
-Use a Python 3.11 environment with the existing bank reader secrets in the private ESI configuration directory. Supply `BANK_DIR` as the absolute path to the original `output/enterprise/bank`. Set `BANK_NETWORK` if the original Compose network has a different name. Use a fresh output directory for initial extraction. Retain the generated keys locally. The default release directory is `output/harbor`. Set `HARBOR_HOME` to an absolute private directory for alternative Docker mounts and substitute that directory in the commands below. `HARBOR_READERS` can point at the existing read-only reader secret directory. Do not mount the bank directory as a whole. It contains evaluation data.
-
-```sh
-python -m pip install -e '.[databases,harbor,test]'
-python -m esi.harbor.release init output/harbor
-python -m esi.harbor.inventory "$BANK_DIR" output/harbor/extract
-GRAPH_ID=$(python -m esi.harbor.release stage output/harbor)
-export GRAPH_ID
-export DIAGNOSTIC_ROOT=K41C2E6C503760455
-sh harbor/deploy
-```
-
-The deploy script builds the images, runs the separate publisher if needed, checks its receipt and starts Fuseki. An unpublished API probe verifies the candidate release and reads the graph version and reference data. Only after that succeeds does deployment switch the pointer, recreate the API and run the local contract check. Reuse the staged graph ID for unchanged graph inputs. Never run two publishers against the same staging directory. Each Jena diagnostic constructs three independent models and never serves the modified one. The two indirect keys must disappear only in the middle result.
+The retired interface is documented below.
 
 ### Access
 

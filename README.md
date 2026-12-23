@@ -6,9 +6,20 @@ Version 0.3.0 | Financial services demonstrator | All data is synthetic.
 
 A fictional multinational bank needs to understand whether a corporate group exceeds its internal credit limit. No single operational system has all the necessary information. ESI materializes a shared business vocabulary and relationships from five independent source systems and provides read-only domain tools for an AI agent. Python computes each total and returns the source IDs behind it.
 
-The primary local deployment is [Harbor Credit v1.6 R2](docs/harbor-v16.md). It supports customer selection, dated transaction and portfolio analysis, REST and MCP jobs, and [live graph exploration](docs/harbor-v16-graph-explorer.md). [Local validation](docs/harbor-v16-validation.md) distinguishes verified calculations, model behavior and coverage limits.
+## Run Harbor Credit
 
-The [v1.4 service path](docs/harbor-credit.md) is retained for historical reference. Its containers can remain stopped. The embedded demonstration below still runs independently.
+[Harbor Credit](docs/harbor.md) supports customer selection, dated transaction and portfolio analysis, REST and MCP jobs, and [live graph exploration](docs/graph-explorer.md). See [validation results](docs/harbor-v16-validation.md) for the scope and limits of the evidence.
+
+- [compose.yaml](compose.yaml) runs the five source databases.
+- [compose.app.yaml](compose.app.yaml) runs Apache Jena Fuseki, FastAPI with REST and MCP, and Zazuko Graph Explorer.
+
+**First installation** — [Generate and verify the synthetic R2 data](docs/harbor.md#first-installation). The checkout includes the generator. Each installation creates its own credentials, publication and Docker volumes. No OpenAI key is needed for manual plans or graph exploration.
+
+**Existing installation** — [Start or recover the services](docs/harbor.md#run-and-recover). The analyst workspace runs on the host.
+
+### Earlier releases and evidence
+
+The [original service](docs/harbor-credit.md) and its [deployment files](https://github.com/garystafford/semantic-architecture-for-ai-agents/tree/73ad1f761e18810d30234c0a1738a0ee6b3aca87/) are preserved in Git history. The embedded demonstration below still runs independently.
 
 [Harbor Credit portfolio analytics](docs/harbor-portfolio.md) adds a separate four-parent corporate book, a portfolio grant and durable Docker volumes. See the [verification results](docs/harbor-portfolio-verification.md) for the reconciled book and the limits of the demonstration.
 
@@ -108,7 +119,7 @@ python -m esi --groups 1 --haircut 30 --validate --graph output/fixture.ttl
 
 The [test requirements](requirements-test.txt) install the service, database drivers, offline SDK and historical study dependencies together. A fresh checkout skips tests that need private data, native services or archived traces. For just the small fixture, install with `python -m pip install -e .` and run the final command.
 
-On a provisioned machine, run `ESI_TEST_DATABASES=1 ESI_TEST_ENTERPRISE=1 ESI_TEST_STUDY41=1 python -m pytest -q` to include the original bank and Study 4.1 checks. These require the existing snapshot, service credentials and attestation. Keep them outside Git. See [R2 operations](docs/harbor-v16.md#run-and-recover) to start the current services without reseeding.
+On a provisioned machine, run `ESI_TEST_DATABASES=1 ESI_TEST_ENTERPRISE=1 ESI_TEST_STUDY41=1 python -m pytest -q` to include the original bank and Study 4.1 checks. These require the existing snapshot, service credentials and attestation. Keep them outside Git. See [R2 operations](docs/harbor.md#run-and-recover) to start the current services without reseeding.
 
 ## Local database access
 

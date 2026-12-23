@@ -49,9 +49,9 @@ def main():
             "docker",
             "exec",
             "-i",
-            "harbor-validation-v16-semantic-1"
+            "harbor-validation-semantic-1"
             if os.getenv("HC16_VALIDATION") == "1"
-            else "harbor-v16-semantic-1",
+            else "harbor-semantic-1",
             "python",
             "-c",
             ADMIN,

@@ -14,16 +14,17 @@ The canvas displays one named graph at a time. A graph containing only links can
 
 ## Operate the viewer
 
-Use the repository root while the v1.6 stack is running. The wrapper selects the separate `harbor-explorer` project and the same private `r2.env` as the [R2 launcher](harbor-v16.md#run-and-recover), under `~/.local/share/harbor-credit/v16` or an absolute `HC16_HOME`. Run the first command again after an authorized release change. The service restarts with Docker unless explicitly stopped.
+The [application launcher](harbor.md#run-and-recover) starts the viewer with Fuseki and FastAPI. From the repository root, you can operate just the viewer after deployment.
 
 ```sh
-deployment16/explorer/compose up -d --build --wait
-deployment16/explorer/compose ps
-node deployment16/explorer/verify.mjs
+deployment/harbor compose up -d --wait explorer
+deployment/harbor compose ps
+node deployment/explorer/verify.mjs
+deployment/harbor compose stop explorer
 ```
 
-The optional verification command needs Node 20 or later. It checks the live catalog, two graph scopes and the read-only request controls. To stop only the viewer, run `deployment16/explorer/compose stop`.
+The optional verification command needs Node 20 or later. It checks the live catalog, two graph scopes and the read-only request controls. The final command stops only the viewer. The example links above use the R2 graph names. For a different publication, choose a graph in the live menu.
 
-The [Docker build](../deployment16/explorer/Dockerfile) pins [Zazuko Graph Explorer 2.1.0](https://github.com/zazuko/graph-explorer/tree/a748252d29b40e9f4fd41f18a88c0485d236e991). The connection uses Zazuko's SPARQL provider and workspace. A local gateway supplies the graph key and checks the release on each Fuseki response. It accepts single-graph SELECT and CONSTRUCT queries. The key volume mounts read-only. The container user defaults to the existing Mac's graph-key owner and group, adjustable with `GRAPH_UID` and `GRAPH_GID`.
+The [Docker build](../deployment/explorer/Dockerfile) pins [Zazuko Graph Explorer 2.1.0](https://github.com/zazuko/graph-explorer/tree/a748252d29b40e9f4fd41f18a88c0485d236e991). The connection uses Zazuko's SPARQL provider and workspace. A local gateway supplies the graph key and checks the release on each Fuseki response. It accepts single-graph SELECT and CONSTRUCT queries. The key volume mounts read-only. The deployment script assigns the staged key to the container’s unprivileged Node user.
 
 **Keep the viewer on loopback.** Anyone with access to this local port can inspect the synthetic RDF, including identity links, independently of analyst roles. The viewer has no credentials for the five source databases. Fuseki stays on the private Docker network.

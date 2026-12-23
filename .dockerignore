@@ -1,13 +1,12 @@
+# The application build needs only source and package metadata.
 **
-!harbor/
-!harbor/Dockerfile
-!harbor/Harbor.java
-!harbor/launch
+!deployment/
+!deployment/Dockerfile
+!deployment/Temporal.java
 !pyproject.toml
 !esi/
 !esi/**
+!hc16/
+!hc16/**
 **/__pycache__/
-!compose.harbor.yaml
-
-!harbor/Portfolio.java
-!compose.portfolio.yaml
+**/*.pyc

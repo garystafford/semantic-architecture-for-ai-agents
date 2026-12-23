@@ -1,8 +1,8 @@
-# Harbor Credit v1.6
+# Harbor Credit
 
-The [analyst workspace](http://127.0.0.1:8896/) is a local, read-only synthetic banking demo. See the [R5 targeted validation](harbor-v16-r5-results.md), [R4 full validation](harbor-v16-r4-results.md), [R3 rerun and follow-up](harbor-v16-r3-results.md), [first full run](harbor-v16-full-results.md), [local validation and limits](harbor-v16-validation.md) and [targeted repair results](harbor-v16-repairs.md) before using any result. The v1.4 service and the historical studies retain their original data and execution paths.
+The [analyst workspace](http://127.0.0.1:8896/) is a local, read-only synthetic banking demo. See the [R5 targeted validation](harbor-v16-r5-results.md), [R4 full validation](harbor-v16-r4-results.md), [R3 rerun and follow-up](harbor-v16-r3-results.md), [first full run](harbor-v16-full-results.md), [local validation and limits](harbor-v16-validation.md) and [targeted repair results](harbor-v16-repairs.md) before using any result. Earlier deployments are documented alongside their historical results.
 
-For direct, read-only inspection of Fuseki, open [Zazuko Graph Explorer](http://127.0.0.1:10444/) or see the [named graph guide](harbor-v16-graph-explorer.md).
+For direct, read-only inspection of Fuseki, open [Zazuko Graph Explorer](http://127.0.0.1:10444/) or see the [named graph guide](graph-explorer.md).
 
 ## Try it
 
@@ -12,7 +12,7 @@ For direct, read-only inspection of Fuseki, open [Zazuko Graph Explorer](http://
 4. Use **Explain** for supporting keys. **Total all** uses the completed ordered result. **Total page** uses the displayed page. **Project** computes a read-only scenario. **Check limit** independently checks the approved ceiling. Reload and select **Resume** to recover an unexpired job.
 
 ```sh
-deployment16/harbor analyst --principal combined
+deployment/harbor analyst --principal combined
 ```
 
 The host starts with model calls disabled. The plan editor, search and results work without a model. Hosted planning uses `gpt-6.2-sol` with medium reasoning when explicitly configured with `HC16_PROVIDER=openai`, `HC16_PAID_ENABLED=1` and a credential. Use the metered test host for an authorized validation run. Optional loopback inference requires an explicit `HC16_PROVIDER=local` selection. Service credentials stay on the host. Do not expose the trusted local host beyond loopback.
@@ -27,6 +27,7 @@ flowchart TB
   API <--> Jobs[("Private results, grants and disclosure history")]
   API --> Index[("Read-only identity decisions and directory")]
   API -->|SPARQL| Fuseki["Apache Jena Fuseki · ontology and dated paths"]
+  Explorer["Zazuko Graph Explorer"] -->|Read-only SPARQL| Fuseki
   API --> K["KYC · MongoDB"]
   API --> C["Core Banking · PostgreSQL"]
   API --> L["Lending · MySQL"]
@@ -37,7 +38,7 @@ flowchart TB
   Pub --> V["Private verification evidence"]
 ```
 
-The two v1.6 containers share the five original database services. Source-owned tables, collections, grants, graph volumes, identity index and service state are isolated by release or project. The host owns the model connection. FastAPI evaluates the actual authorized plan. Local reads can use a single source. Graph-backed calculations verify graph assertions and read the covering native partitions. The service never consults expected answers. The directory is a search and identity index. It does not store balances or customer exposure.
+Of the three application services, only FastAPI joins the database network. Explorer and FastAPI reach Fuseki over the private application network. Source-owned tables, collections, grants, graph volumes, identity index and service state are isolated by release or project. The host owns the model connection. FastAPI evaluates the actual authorized plan. Local reads can use a single source. Graph-backed calculations verify graph assertions and read the covering native partitions. The service never consults expected answers. The directory is a search and identity index. It does not store balances or customer exposure.
 
 - **Corporate** uses `h16corp2`. **Retail** uses `h16people2`. **Cases** uses `h16diag2`. Each has 14 month-end views from December 2024 through January 2026. Their release and period identities are distinct. Corporate totals exclude retail customers.
 - **Time** uses `as_of` for the reporting close, `known_at` for later recorded evidence and `membership_at` for an explicit regrouping date. `since` is inclusive. `date_basis` defaults to booking and can use value date. Posting fields `historical_root` and `reporting_root` distinguish ownership at booking and reporting.
@@ -76,29 +77,71 @@ An example editable plan follows. The values are user inputs. They are absent fr
 
 Field expressions start with `$`. Quantifiers bind a variable for each related fact. Put conditions on the same related record inside one quantifier. To require different records, bind two variables and compare their identifiers. Aggregates and ordering name projected columns. Formula inputs inherit authorization, units and nulls. Inspect the [plan validator](../hc16/planner.py) for the complete grammar. A validated plan can still misunderstand the business question.
 
+## First installation
+
+From the repository root, use Python 3.11, Docker with Compose v2 or later, and a POSIX shell. The [database stack](../compose.yaml) owns the five source volumes. The [application stack](../compose.app.yaml) builds from public images and uses the default database network. For a custom database project, export `BANK_NETWORK` with its actual network name.
+
+Run the following **once on an empty installation**. The full R2 data set contains 17,848,146 rows. Use [recovery](#run-and-recover) for an existing bank. The loader creates new namespaces and users and refuses to reuse the release directories.
+
+```sh
+umask 077
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements-test.txt
+export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
+docker compose up -d --wait
+.venv/bin/python -m scripts.provision_native bootstrap-kyc
+.venv/bin/python -m scripts.h16_load h16corp2 corporate 25000 1616
+.venv/bin/python -m scripts.h16_load h16people2 retail 60 2616
+.venv/bin/python -m scripts.h16_load h16diag2 cases 64 3616
+.venv/bin/python -m scripts.h16_publish r2 h16people2 h16diag2 h16corp2
+deployment/harbor deploy r2
+deployment/harbor verify
+deployment/harbor analyst --principal combined
+```
+
+The loader creates reader credentials. Publication reads the five databases and builds the graph and identity indexes. Deployment stages the inputs and creates local role tokens. Only the optional hosted model needs an API key. Run the analyst in the foreground and stop it with Ctrl-C.
+
+### Check the regenerated data
+
+The original R2 release covers 29 tables in 202 partitions. Compare the counts and digests below in another terminal. Each digest covers every partition's row counts and content fingerprints, including duplicate records. Rebuilding can change compressed graph bytes, generated keys and publication IDs. The runtime verifier checks that all services agree on the **local** publication.
+
+```sh
+export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
+.venv/bin/python - <<'PY'
+import json
+from hc16.contract import digest
+from hc16.native import root
+for name in ("h16corp2", "h16people2", "h16diag2"):
+    data = json.loads((root() / "bundles" / "r2" / (name + ".json")).read_text())
+    print(name, sum(data["counts"].values()), digest(data["parts"]))
+PY
+```
+
+| Population | Rows | Expected partition digest |
+| --- | ---: | --- |
+| h16corp2 | 17,771,876 | `100796fa19dac9093fe5e924198df95090be7e0bc75038c2ed9971915d827def` |
+| h16people2 | 16,282 | `0095f937f0e3338c30a437c00e0d191c33c6c1eef7199deea05ba4313b1544c9` |
+| h16diag2 | 59,988 | `cf56d7f6f1e9a949c79c9cadb18a3f1020c217131c4e6c7e8b35efda88f590ed` |
+
 ## Run and recover
 
-The primary deployment uses the permanent **R2** publication, the original five-source Docker network and both pinned Harbor portfolio images in [deployment16/Dockerfile](../deployment16/Dockerfile). The earlier v1.4 services can stay offline. Keep the base images for rebuilding, all data volumes for recovery and the preserved historical releases for comparison.
-
-Use Python 3.11 and the [checkout instructions](../README.md#run-the-small-fixture). The [launcher](../deployment16/harbor) reads `~/.local/share/harbor-credit/v16` by default. Set `HC16_HOME` to an absolute path for a different private location. It must contain the existing `r2.env`, `bundles/r2`, `releases` and `secrets`. Keep this directory owner-only. Git contains the deployment code. Credentials, job state, audit files, source data and published indexes remain local.
-
-For an existing installation, confirm the five database services, the external network, R2 volumes and images are present before starting. Run from the checkout that will manage the deployment. These commands reuse the existing publication. They do not load or seed any data.
+The [launcher](../deployment/harbor) defaults to `~/.local/share/harbor-credit/v16`. To use another directory, set `HC16_HOME` to its absolute path before loading, publishing and running. Keep this directory and `~/.config/enterprise-semantic-intelligence` owner-only. Run from the repository root.
 
 ```sh
-deployment16/harbor compose up -d --no-build --pull never
-deployment16/harbor explorer up -d --no-build --pull never --wait
-deployment16/harbor verify
-deployment16/harbor analyst --principal combined
+docker compose up -d --wait
+deployment/harbor compose up -d --wait --no-build --pull never
+deployment/harbor verify
+deployment/harbor analyst --principal combined
 ```
 
-The verifier compares release and index digests, API readiness and the live Fuseki catalog. The analyst command runs on the host in the foreground. Stop it with Ctrl-C. To stop the viewer and R2 services while retaining their volumes, run the following.
+Use `deployment/harbor compose stop` to stop all three application services. Stop the databases separately with `docker compose stop`. Both retain data.
 
-```sh
-deployment16/harbor explorer stop
-deployment16/harbor compose stop
-```
+- **Missing images, application inputs or graph volume** — With the matching databases, `bundles/r2` and `secrets` intact, run `deployment/harbor deploy r2` to build, stage and start the application. The launcher writes `app.env`. Fuseki reloads the graph on an empty graph volume. Compose assigns project-scoped volumes. No existing Docker volume names are required.
+- **Moving from the previous layout** — Stop the old services before reusing their ports. Back up and transfer the stopped semantic service's entire `/state` directory to the new project's empty state volume before starting it. Use `deployment/harbor deploy r2 --prepare-only` and `deployment/harbor compose create` to provision the new volumes first. Keep the originals until you verify the transfer.
+- **Database loss** — Restore a consistent backup with the matching credentials or regenerate a separate installation using the recipe above. A graph export alone cannot restore the bank.
+- **History** — Back up the state volume, local publication directory and original experiment artifacts separately. Regeneration cannot recover old jobs, steward actions, disclosure history or the exact model traces. Git contains selected reports and redacted evidence. Avoid `down -v` and volume pruning when retaining data.
 
-The semantic service verifies the mounted graph, manifest and identity files. On restart, interrupted work fails explicitly. Completed results stay sealed until expiry. Job TTL is two hours with periodic cleanup. Disclosure history persists independently. Keep `output/v16` private if linked to the deployment. It contains tokens, model traces and diagnostic evidence. For direct Python commands targeting the permanent installation, first run `export HC16_HOME="$HOME/.local/share/harbor-credit/v16"`. Use `scripts.h16_access` as the local steward to revoke, restore or scope a relationship principal. Role scope defaults to no group access until provisioned. Use `--help` for syntax. Role provisioning and disclosure are separate from financial data publication.
+The semantic service verifies the mounted graph, manifest and identity files. On restart, interrupted work fails explicitly. Completed results stay sealed until expiry. Job TTL is two hours with periodic cleanup. Disclosure history persists independently. Keep `output/v16` private if linked to the deployment. It contains tokens, model traces and diagnostic evidence. For direct Python commands targeting the permanent installation, first run `export HC16_HOME="$HOME/.local/share/harbor-credit/v16"`. Use `scripts.access` as the local steward to revoke, restore or scope a relationship principal. Role scope defaults to no group access until provisioned. Use `--help` for syntax. Role provisioning and disclosure are separate from financial data publication.
 
 ## New release procedure
 

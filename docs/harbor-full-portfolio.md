@@ -1,5 +1,7 @@
 # Harbor Credit · Full corporate book
 
+This historical record describes the earlier service. See [the original deployment instructions](https://github.com/garystafford/semantic-architecture-for-ai-agents/blob/73ad1f761e18810d30234c0a1738a0ee6b3aca87/docs/harbor-full-portfolio.md) or [run the current application](harbor.md#run-and-recover).
+
 Phase 7 covers the separate `hc_full1` synthetic snapshot at the December 31, 2025 close. The December 22, 2026 authorization covers local implementation, reconciliation, independent review and validation. The [original bank](harbor-credit.md) and the [four-parent example](harbor-portfolio.md) have separate data, resolution indexes, graphs and release histories. The requested segment consists of European manufacturing parents rated below investment grade and their worldwide controlled subsidiaries.
 
 ## What can be reported
@@ -38,7 +40,7 @@ The existing resolver received native directory evidence only. It accepted 366,4
 
 ## How the service computes the book
 
-1. [Publication](../scripts/full_publish.py) reads KYC and the directories under dedicated, read-only `hc_full1_*` accounts. It checks source fingerprints, reads the restricted SQLite resolution index and writes the party, ownership, dated evidence, accepted identity and reference graphs. [Jena](../harbor/Portfolio.java) applies publication SHACL to batches and checks the stored triples. Neither financial observations nor a membership table enter Fuseki.
+1. [Publication](https://github.com/garystafford/semantic-architecture-for-ai-agents/blob/73ad1f761e18810d30234c0a1738a0ee6b3aca87/scripts/full_publish.py) reads KYC and the directories under dedicated, read-only `hc_full1_*` accounts. It checks source fingerprints, reads the restricted SQLite resolution index and writes the party, ownership, dated evidence, accepted identity and reference graphs. [Jena](../harbor/Portfolio.java) applies publication SHACL to batches and checks the stored triples. Neither financial observations nor a membership table enter Fuseki.
 2. After a portfolio grant passes, [FastAPI](../esi/harbor/full.py) reads the full native populations through 22 source operations. [SPARQL](../esi/harbor/full_graph.py) retrieves accepted links, classification fields, the reference hierarchy and the OWL Micro control relation. FastAPI reconciles the fields with native source records, checks each membership path and uses the disclosure and every incoming source edge to reconcile parent flags. A change from a historical nonparent to a confirmed root requires a dated absence declaration and evidence that each prior relationship was minority or expired.
 3. [Classification](../esi/harbor/book_classification.py) applies the parent's registered jurisdiction, approved principal activity and latest effective review known by cutoff. An unresolved review that could affect the selected grade blocks reliance on it. A conclusive failure of geography or activity is sufficient for ineligibility. Neither a local subject ID nor an unresolved servicing account can silently promote an exposure to a confirmed segment.
 4. [Valuation](../esi/harbor/full_finance.py) streams the entire book without a segment filter. It holds servicing accounts with their facility and checks contract IDs, local owners, currencies, closing dates and registers in both directions. Four local workers apply the [same financial rules](../esi/harbor/book_finance.py) and pySHACL to temporary RDFLib graphs in batches of up to 1,250 primary instruments. Shared collateral is recorded separately. The service counts the rounded facility commitment once, split between drawn and undrawn. A missing ceiling has no effect on gross exposure.
@@ -86,15 +88,4 @@ Each transport was measured once after service recreation. These observations in
 
 ## Local operation
 
-Both REST `POST /v1/portfolio/analyze` and MCP `analyze_portfolio` accept `{}` for the fixed scope. [The local example](harbor-portfolio.md) uses the separate portfolio grant. Check the snapshot and release on every answer. An ordinary request scans the complete release and creates a private evidence stream. Allow for the measured runtime above. Local clients that use a shorter timeout can disconnect before the result arrives.
-
-Preserve the images, named volumes, local credentials and the matching release directory. For normal restarts use the sealed configuration. Do not rerun source creation or publication.
-
-```sh
-root=output/phase7
-release="$root/$(cat "$root/active")"
-docker compose --env-file "$release/compose.env" -f "$release/compose.portfolio.yaml" ps
-docker compose --env-file "$release/compose.env" -f "$release/compose.portfolio.yaml" up -d --no-build
-```
-
-The [deployment script](../scripts/full_deploy.py) is scoped to the original local Meridian and four-parent releases. The initial sequence is `scripts.full_release`, `scripts.full_inventory`, `scripts.full_publish`, then `scripts.full_deploy`, each run as a Python module with a private umask. New source or policy corrections require their own version. The local HTTP and MCP tests exercise the application interfaces directly. They provide no evidence about hosted model behavior or agent performance.
+See the [current runbook](harbor.md#run-and-recover).

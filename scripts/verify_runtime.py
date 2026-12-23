@@ -1,7 +1,8 @@
-"""Verify an existing R2 publication against the local API and Fuseki viewer."""
+"""Verify the selected publication against the local API and Fuseki viewer."""
 
 import json
 import os
+import re
 from pathlib import Path
 
 import httpx
@@ -13,30 +14,33 @@ from hc16.contract import digest, require
 def check_files(home):
     config = dict(
         line.split("=", 1)
-        for line in (home / "r2.env").read_text().splitlines()
+        for line in (home / "app.env").read_text().splitlines()
         if line
     )
-    bundle = home / "bundles" / "r2"
+    selected = config["APP_BUNDLE"]
+    require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", selected), "Invalid bundle")
+    bundle = home / "bundles" / selected
     manifest = bundle / "manifest.json"
-    require(sha(manifest) == config["MANIFEST_ID"], "R2 manifest mismatch")
+    require(sha(manifest) == config["MANIFEST_ID"], "Publication manifest mismatch")
     meta = json.loads(manifest.read_text())
     require(
-        config["COMPOSE_PROJECT_NAME"] == "harbor-v16"
+        config["COMPOSE_PROJECT_NAME"] == "harbor"
         and config["HC16_PORT"] == "8096"
-        and meta["bundle"] == "r2"
+        and meta["bundle"] == selected
         and meta["graph"] == config["GRAPH_VERSION"] == sha(bundle / "graph.nq.gz"),
-        "R2 graph or project mismatch",
+        "Publication graph or project mismatch",
     )
     require(
-        set(meta["releases"]) == {"h16corp2", "h16diag2", "h16people2"},
-        "Unexpected R2 populations",
+        sorted(r["domain"] for r in meta["releases"].values())
+        == ["cases", "corporate", "retail"],
+        "Unexpected populations",
     )
     for name, release in meta["releases"].items():
         description = json.loads((bundle / (name + ".json")).read_text())
         require(
             digest(description) == release["manifest"]
             and sha(bundle / (name + ".sqlite")) == release["index"],
-            "R2 population mismatch",
+            "Publication population mismatch",
         )
     return config
 
@@ -62,4 +66,4 @@ if __name__ == "__main__":
     config = check_files(Path(os.environ["HC16_HOME"]))
     with httpx.Client(trust_env=False, timeout=20) as client:
         count = verify(config, client)
-    print(f"R2 publication, API and Fuseki viewer match ({count} named graphs).")
+    print(f"Selected publication, API and Fuseki viewer match ({count} named graphs).")

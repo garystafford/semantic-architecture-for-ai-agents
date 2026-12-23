@@ -1,0 +1,77 @@
+name: harbor
+services:
+  ontology:
+    build: {context: ., dockerfile: deployment/Dockerfile, target: ontology}
+    image: harbor-ontology:${GRAPH_BUILD:?}
+    environment:
+      GRAPH_VERSION: ${GRAPH_VERSION:?}
+    restart: unless-stopped
+    networks: [private]
+    volumes:
+      - graphs:/graphs
+      - graph-input:/release:ro
+      - graph-key:/run/secrets:ro
+    read_only: true
+    tmpfs: [/tmp]
+
+  semantic:
+    build: {context: ., dockerfile: deployment/Dockerfile, target: semantic}
+    image: harbor-semantic:${BUILD_ID:?}
+    environment:
+      GRAPH_VERSION: ${GRAPH_VERSION}
+      MANIFEST_ID: ${MANIFEST_ID:?}
+    depends_on: [ontology]
+    restart: unless-stopped
+    networks: [private, bank]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 30s
+    ports: ["127.0.0.1:${HC16_PORT:-8096}:8000"]
+    volumes:
+      - release:/release:ro
+      - readers:/run/secrets:ro
+      - state:/state
+    read_only: true
+    tmpfs: [/tmp]
+
+  explorer:
+    build: ./deployment/explorer
+    depends_on: [ontology]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 256m
+    ports: ["127.0.0.1:10444:10444"]
+    networks: [private, local]
+    environment:
+      GRAPH_VERSION: ${GRAPH_VERSION}
+    volumes:
+      - graph-key:/run/secrets:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:10444/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 8s
+      retries: 6
+      start_period: 10s
+
+networks:
+  private: {internal: true}
+  local: {}
+  bank:
+    external: true
+    name: ${BANK_NETWORK:-enterprise-semantic-intelligence_default}
+
+volumes:
+  graphs: {}
+  state: {}
+  # The deployment script stages immutable inputs for this project and release.
+  graph-input: {external: true, name: "${COMPOSE_PROJECT_NAME}_${MANIFEST_ID}_nq"}
+  graph-key: {external: true, name: "${COMPOSE_PROJECT_NAME}_${MANIFEST_ID}_graphkey"}
+  readers: {external: true, name: "${COMPOSE_PROJECT_NAME}_${MANIFEST_ID}_readers"}
+  release: {external: true, name: "${COMPOSE_PROJECT_NAME}_${MANIFEST_ID}_release"}
