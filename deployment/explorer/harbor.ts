@@ -8,6 +8,8 @@ import {
   SparqlGraphBuilder,
   OWLRDFSSettings,
   getContentFittingBox,
+  applyLayout,
+  removeOverlaps,
 } from "../src/graph-explorer/index";
 import {
   onPageLoad,
@@ -19,7 +21,6 @@ const select = document.getElementById("named") as HTMLSelectElement;
 const state = document.getElementById("state")!;
 const ontology = "urn:hc16:ontology";
 const control = "<https://example.org/esi/finance#controlsDirectly>";
-const schema = "https://example.org/esi/finance#";
 const nameOf = (variable: string) => `CONCAT(
   IF(STRSTARTS(STR(${variable}), "https://spec.edmcouncil.org/fibo/"), "FIBO · ",
     IF(STR(${variable}) = "urn:hc16:securedBy", "hc16 · ", "")),
@@ -56,13 +57,7 @@ const settings = {
 function initialQuery(name: string) {
   // These return only triples present in the selected named graph.
   if (name === ontology)
-    return `PREFIX f: <${schema}>
-    CONSTRUCT { ?s ?p ?o } WHERE {
-      { ?s ?p ?o . VALUES ?p { rdfs:domain rdfs:range }
-        VALUES ?s { f:hasInstrument f:hasRiskLimit f:securedBy } }
-      UNION
-      { ?s ?p ?o . VALUES ?p { rdfs:subClassOf } FILTER(STRSTARTS(STR(?o), "${schema}")) }
-    }`;
+    return `CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }`;
   if (isControl(name))
     return `
     CONSTRUCT { ?s ${control} ?o } WHERE {
@@ -173,6 +168,13 @@ async function start(container: HTMLDivElement) {
       const loading = builder.getGraphFromConstruct(initialQuery(requested));
       workspace.showWaitIndicatorWhile(loading);
       const graph = await loading;
+      if (requested === ontology) {
+        // Zazuko draws IRI objects as links and puts literals inside their cards.
+        for (const card of graph.diagram.layoutData.elements) {
+          const data = graph.preloadedElements[card.iri];
+          card.isExpanded = !!data && Object.keys(data.properties).length > 0;
+        }
+      }
       await model.importLayout({ ...graph, dataProvider });
     }
     // Let Zazuko measure the node cards before computing the layout and fitting it
@@ -183,6 +185,19 @@ async function start(container: HTMLDivElement) {
     );
     workspace.getDiagram().performSyncUpdate();
     if (!diagram) workspace.forceLayout();
+    if (!diagram && requested === ontology && model.elements.length) {
+      // Fit the full graph to the canvas even when the force layout is tall.
+      const box = getContentFittingBox(model.elements, model.links);
+      const aspect = container.clientWidth / container.clientHeight;
+      const transpose = (box.width < box.height) === (aspect > 1);
+      if (transpose) {
+        for (const el of model.elements) {
+          const { x, y } = el.position;
+          el.setPosition({ x: y, y: x });
+        }
+        applyLayout(model, removeOverlaps({ model, padding: { x: 50, y: 50 } }));
+      }
+    }
     workspace.getDiagram().performSyncUpdate();
     if (model.elements.length) {
       const { x, y, width, height } = getContentFittingBox(
@@ -199,6 +214,8 @@ async function start(container: HTMLDivElement) {
   }
   createRoot(container).render(
     createElement(Workspace, {
+      zoomOptions: requested === ontology ? { min: 0.02 } : undefined,
+      collapseNavigator: requested === ontology,
       ref: (ws: Workspace | null) => {
         if (ws) connect(ws).catch(unavailable);
       },
