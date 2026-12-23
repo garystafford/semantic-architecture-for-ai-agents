@@ -1,67 +1,59 @@
-# Harbor Credit
+# Harbor Credit 2.0
 
-An AI agent for credit risk analysis across five banking systems. Ask whether a corporate group is over its limit, trace the ownership links that determine which companies count, and inspect the transactions and contracts behind the answer.
+Harbor Credit answers credit risk questions across five banking systems. An analyst can check a corporate group’s exposure, test a change to its credit lines and trace the result to the underlying records.
 
-**Harbor Credit 2.0** covers **258 corporate groups** and **$54.94 billion** in gross exposure at the December 31, 2025 close. The bank and all its records are synthetic.
+The [synthetic portfolio](docs/credit2-portfolio.md) covers **258 corporate groups** with **$54.94 billion in gross exposure** as of December 31, 2025.
 
-- **First visit?** Open [`demo/index.html`](demo/index.html) from a local checkout. The [original Meridian walkthrough](docs/meridian.md) runs offline with no setup.
-- **Running 2.0?** Open the [analyst workspace](http://127.0.0.1:8898/) and [try a credit decision](#try-a-credit-decision), or explore the [ontology](http://127.0.0.1:10445/).
+- **With the bank installed**, [try the RiverDelta credit decision](#try-the-riverdelta-decision).
+- **From a fresh checkout**, open [`demo/index.html`](demo/index.html) in a browser. The [original Meridian walkthrough](docs/meridian.md) runs offline from a saved snapshot.
 
-## System architecture
+## How it works
 
-[![Harbor Credit 2.0 architecture. The analyst agent calls OpenAI GPT-6.2 Sol via the Responses API and queries the local semantic API. The API reads Fuseki and five independent databases. Graph Explorer reads only ontology definitions.](docs/images/harbor-credit-architecture.svg)](docs/images/harbor-credit-architecture.svg)
+[![Harbor Credit architecture. The browser connects to the Python agent and Graph Explorer. The agent calls OpenAI and the semantic API. The API queries Fuseki and five read-only data sources.](docs/images/harbor-credit-architecture.svg)](docs/images/harbor-credit-architecture.svg)
 
 [Full-size diagram](docs/images/harbor-credit-architecture.svg) · [Application containers](compose.knowledge-platform.yaml) · [Database containers](compose.data-sources.yaml)
 
-1. **The agent interprets the question.** The [Python analyst](demo/analyst.py) calls **[OpenAI GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)** with medium reasoning through the Responses API to select a report or build a structured query. It submits the request over REST or Model Context Protocol (MCP).
-2. **The graph connects the records.** The [semantic API](hc16/api.py) checks permissions and reporting dates. It queries Apache Jena Fuseki for relationships such as which subsidiaries a parent controls, directly or through another company.
-3. **The service calculates the answer.** It reads the relevant [source databases](hc16/native.py), applies the [credit rules](hc16/credit_rules.py) in Python and returns supporting record IDs. The model has no database credentials.
+**Planning.** The [Python agent](demo/analyst.py) uses OpenAI GPT-6.2 Sol by default to select a report or build a structured query. It calls the [semantic API](hc16/api.py) over REST or Model Context Protocol (MCP). The model has no database credentials.
 
-The [ontology](esi/finance.ttl) defines what control means. The knowledge graph records who controls whom. For example, if a parent controls a subsidiary that controls a borrower, the borrower belongs in the parent’s group. A minority investment alone does not establish control.
+**Group membership.** The [ontology](esi/finance.ttl) defines corporate control. The [publisher](scripts/h16_publish.py) verifies and links records across systems. After checking access, the API [queries Fuseki](hc16/graph.py) to find the companies the parent controlled directly or indirectly on the reporting date.
 
-The [publisher](scripts/h16_publish.py) builds a versioned graph with verified relationships and [credit policy](hc16/credit_policy.ttl). Balances, transactions and valuations stay in the source systems. [Graph Explorer](docs/graph-explorer.md) shows the published definitions. Use **Relationships** in the analyst workspace to inspect customer records your role permits.
+**Calculation.** The semantic service reads the relevant [source records](hc16/native.py), applies the [credit rules](hc16/credit_rules.py) and returns supporting evidence. Balances, transactions and valuations stay in the source databases.
 
-## Try a credit decision
+Browse the [ontology in Graph Explorer](docs/graph-explorer.md) or choose **Relationships** in the analyst workspace to inspect the links between records.
 
-In the [2.0 analyst](http://127.0.0.1:8898/), choose **Corporate credit · 2.0** and **December 31, 2025**. Search for **RiverDelta Motors** and select **RiverDelta Motors 4483A2 Ltd**.
+## Try the RiverDelta decision
 
-> At the reporting close, is this corporate group over its approved limit? How would the position change if unused commitments fell by 50%?
+> Would cutting RiverDelta Motors’ unused credit commitments in half bring the group back within its $325 million limit?
 
-| RiverDelta Motors | Gross exposure | Position against the $325 million limit |
+**No.** The group’s 11 companies have $370.83 million in gross exposure, including $89.98 million in unused credit. Halving that portion still leaves RiverDelta **$840,392 over its limit**.
+
+| Reduction in unused commitments | Gross exposure | Position against the $325M limit |
 |---|---:|---:|
-| At the reporting close | $370,831,100 | $45,831,100 over |
-| Cut unused commitments by 50% | $325,840,392 | $840,392 over |
-| Cut unused commitments by 55% | $321,341,322 | $3,658,678 under |
+| None | $370,831,100 | $45,831,100 over |
+| 50% | $325,840,392 | $840,392 over |
+| 55% | $321,341,322 | $3,658,678 under |
 
-To reproduce the last row, enter **55** under **Reduce unused commitments by (%)** and choose **Check group exposure and limit**. Select **Explain** to inspect the supporting records. Both scenarios leave the bank’s records unchanged.
+Gross exposure includes full credit commitments, active guarantees at face value and positive trading valuations. Each credit line already includes its drawn balance.
 
-This report counts the full amount of each credit line, active guarantees at face value and positive trading valuations. A credit line already includes the drawn balance. Adding it again would double-count it. The separate **Group limits** report measures the bank’s share of commitments.
+### Reproduce the result
 
-[Check the arithmetic on a small example](docs/credit2.md#small-worked-example) · [Try nine more questions](docs/credit2.md#explore-the-larger-bank) · [Portfolio methodology](docs/credit2-portfolio.md)
+Start the analyst with `deployment/credit2` from the repository root. This requires the [installed 2.0 services and published bank](docs/credit2.md#restart-on-the-installed-demo-machine). The populated databases, graph release and credentials live outside Git.
 
-## Run Harbor Credit
+1. Open the [analyst workspace](http://127.0.0.1:8898/). Choose **Corporate credit · 2.0** and **December 31, 2025**.
+2. Search for **RiverDelta Motors** and select **RiverDelta Motors 4483A2 Ltd**.
+3. Enter **50** under **Reduce unused commitments by (%)** and choose **Check group exposure and limit**. Repeat with **55**.
+4. Choose **Explain** to see the records behind the result. Both scenarios leave the source data unchanged.
 
-**Original Meridian** works from the HTML file. Choose **Trace the $77M** to see how two indirect subsidiaries turn an apparent $5 million cushion into a $72 million breach. The [optional live agent](docs/meridian.md#live-ai-questions) requires the Meridian data and an OpenAI API key.
-
-**Harbor Credit 2.0** requires the five database containers, three application containers and a published bank. The repository includes data generators. The populated databases, graph release and credentials live outside Git. The [2.0 deployment guide](docs/credit2.md#restart-on-the-installed-demo-machine) covers restarting an installed bank and publishing the portfolio on an existing database setup.
-
-Set `OPENAI_API_KEY` in the analyst’s environment or point `ESI_OPENAI_ENV_FILE` to a private file containing it. Start the analyst from the repository root.
-
-```sh
-deployment/credit2
-```
-
-Open [127.0.0.1:8898](http://127.0.0.1:8898/). **Ask analyst** sends the question and relevant context to OpenAI and incurs API charges. Context can include selected IDs, permitted fields and rows from a previous answer. Without a key the nine reports and query editor still work. There is no fallback to a local model.
-
-### Local validation only
-
-With Ollama running and [Qwen3 4B](https://ollama.com/library/qwen3:4b) installed, run `deployment/credit2 --validate-local`. This opens a separate analyst at [127.0.0.1:8899](http://127.0.0.1:8899/) with OpenAI calls disabled. Both analysts use the same bank and credit rules.
+The report above works without a key. To [ask questions in your own words](docs/credit2.md#explore-the-larger-bank), set `OPENAI_API_KEY` or point `ESI_OPENAI_ENV_FILE` to a private file containing it before starting the analyst. **Ask analyst** sends the question and relevant context to OpenAI and incurs API charges.
 
 ## Verification
 
-The **Qwen3 4B validation run** passed all **231 regression scenarios** on both REST and MCP. Of those, 204 exercised the model and 27 verified that invalid data or unauthorized requests stopped before AI use. All 151 corporate questions also ran against the full portfolio. Retail and exceptional cases used separate test records where needed. The GPT-6.2 Sol rerun is pending.
+All **231 scenarios** passed over both REST and MCP in [local validation](docs/credit2-regression.md). Of these, 204 used Qwen3 4B and 27 checked that the system blocked invalid data or unauthorized requests before calling a model. The 2.0 suite has yet to run on GPT-6.2 Sol.
 
-To run the [CI unit suite](.github/workflows/unit-tests.yml) from a fresh checkout, use Python 3.11.
+<details>
+<summary>Run the unit tests or validate locally</summary>
+
+From a fresh checkout with Python 3.11, run the same [unit suite as CI](.github/workflows/unit-tests.yml).
 
 ```sh
 python3.11 -m venv .venv
@@ -70,4 +62,6 @@ python -m pip install -r requirements-test.txt
 python -m pytest -q @tests/unit.txt
 ```
 
-[Reproduce the full regression](docs/credit2-regression.md) · [Earlier releases and research](docs/earlier-work.md)
+For local validation against the installed bank, start Ollama with `qwen3:4b` available and run `deployment/credit2 --validate-local`. The [validation workspace](http://127.0.0.1:8899/) disables OpenAI calls. The default analyst never falls back to Ollama.
+
+</details>
