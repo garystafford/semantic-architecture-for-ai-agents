@@ -31,6 +31,17 @@ public class Temporal {
             System.out.println("Published graph "+version);
         }
         Dataset db=TDB2Factory.connectDataset(Path.of("/graphs",Files.readString(ready)).toString());
+        // The viewer has no business credential. Serve an immutable snapshot
+        // of exactly one publication-controlled vocabulary in its own dataset.
+        Dataset terms = DatasetFactory.createTxnMem();
+        Txn.executeRead(db, () -> Txn.executeWrite(terms, () ->
+            terms.getDefaultModel().add(db.getNamedModel("urn:hc16:ontology"))));
+        FusekiServer.create().port(3031).addFilter("/*",(req,resp,chain)->{
+            var r=(HttpServletRequest)req;var out=(HttpServletResponse)resp;
+            if(!r.getRequestURI().equals("/definitions/query")
+                || !version.equals(r.getHeader("X-Graph-Release"))){out.sendError(403);return;}
+            out.setHeader("X-Graph-Release",version);chain.doFilter(req,resp);
+        }).add("/definitions",terms,false).build().start();
         FusekiServer.create().port(3030).addFilter("/*",(req,resp,chain)->{
             var r=(HttpServletRequest)req;var out=(HttpServletResponse)resp;
             if(!r.getRequestURI().equals("/ontology/query") || !token.equals(r.getHeader("X-Graph-Key"))

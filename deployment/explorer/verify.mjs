@@ -1,21 +1,17 @@
 // Local smoke test for the application viewer. Requires Node 20+.
 import assert from "node:assert/strict";
 
-const origin = "http://127.0.0.1:10444";
+const origin = "http://127.0.0.1:" + (process.env.EXPLORER_PORT || "10444");
 const ontology = "urn:hc16:ontology";
 const finance = "https://example.org/esi/finance#";
 const homepage = await (await fetch(origin + "/")).text();
 assert.match(homepage, /href="\/">Entity model/);
-assert.match(homepage, /<form id="picker" hidden/);
+assert.doesNotMatch(homepage, /Browse named graphs/);
 const catalog = await fetch(origin + "/graphs");
 assert.equal(catalog.status, 200);
 const { graphs, release } = await catalog.json();
 assert.match(release, /^[a-f0-9]{64}$/);
-assert.ok(graphs.includes(ontology));
-const controls = graphs
-  .filter((g) => /^urn:hc16:h16[a-z0-9]+:\d+:[a-f0-9]{64}$/.test(g))
-  .sort();
-assert.ok(controls.length);
+assert.deepEqual(graphs, [ontology]);
 console.log("Live graph release", release, "named graphs", graphs.length);
 
 async function query(graph, body, status = 200, source = origin) {
@@ -32,7 +28,7 @@ async function query(graph, body, status = 200, source = origin) {
   return response;
 }
 
-for (const graph of [ontology, controls[0]]) {
+for (const graph of [ontology]) {
   const response = await query(
     graph,
     `SELECT (COUNT(*) AS ?total)
@@ -41,7 +37,7 @@ for (const graph of [ontology, controls[0]]) {
   );
   const [{ total, edges }] = (await response.json()).results.bindings;
   assert.ok(Number(total.value) > 0);
-  assert.equal(edges.value, graph === ontology ? "0" : total.value);
+  assert.equal(edges.value, "0");
   console.log(graph, total.value, "triples");
 }
 const turtle = await query(
@@ -53,6 +49,7 @@ const turtle = await query(
 assert.match(turtle.headers.get("Content-Type"), /^text\/turtle/);
 assert.match(await turtle.text(), /CreditFacility/);
 const simple = "SELECT * WHERE { ?s ?p ?o } LIMIT 1";
+await query("urn:harbor:credit:h16v5bank:obligations", simple, 404);
 await query("urn:hc16:absent", simple, 404);
 await query(ontology, simple, 403, "https://example.invalid");
 for (const body of [

@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from . import credit_catalog
 from .contract import DIRS, FIELDS, MONTHS, START, canonical, require
 from .native import check_name
 from .semantics import unique
@@ -34,7 +35,13 @@ NATIVE = {
     "inflow_minor",
     "outflow_minor",
 }
-FACTS = set(FIELDS) | {"groups", "allocations", "movements"}
+NATIVE.update(
+    f
+    for fields_ in credit_catalog.VIEWS.values()
+    for f in fields_.split()
+    if f.endswith("_minor")
+)
+FACTS = set(FIELDS) | set(credit_catalog.VIEWS) | {"groups", "allocations", "movements"}
 PROTECTED = {
     "bounds",
     "authority",
@@ -91,6 +98,8 @@ DEFAULTS = {
 
 
 def fields(t):
+    if t in credit_catalog.VIEWS:
+        return set(credit_catalog.VIEWS[t].split())
     derived = {
         "parties": "root root_name is_root standalone child_count descendant_count country activity headquarters risk_country sites grade grade_issue band region section grade_order name drawn_usd undrawn_usd gross_usd known_usd scope limit_usd headroom_usd facility_count members collateral_usd attribution_issue ownership_issue",
         "movements": "party name parent_country root currency movement_minor group_movement_minor inflow_minor outflow_minor entry_count",
@@ -214,6 +223,18 @@ for kind in (
     RELS.setdefault(kind, {})["company"] = "parties"
 
 
+def legacy_obligations(expr):
+    if not isinstance(expr, list) or not expr:
+        return False
+    return (
+        isinstance(expr[0], str)
+        and expr[0] in NESTED | {"first"}
+        and len(expr) > 1
+        and isinstance(expr[1], str)
+        and expr[1].split(".")[-1] == "obligations"
+    ) or any(legacy_obligations(v) for v in expr[1:])
+
+
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     release: str
@@ -244,6 +265,27 @@ class Plan(BaseModel):
             self.source in FACTS and self.as_of in MONTHS,
             "choose a published source and close",
         )
+        if self.source in credit_catalog.VIEWS:
+            require(
+                credit_catalog.expanded(self.release)
+                and not self.since
+                and not self.membership_at,
+                "choose a credit release and a published close",
+            )
+            require(
+                all(
+                    m and m[0] in ("count", "distinct") for m in self.measures.values()
+                ),
+                "credit views support counts only across rows with shared limits or native currencies",
+            )
+        if credit_catalog.expanded(self.release):
+            require(
+                not any(
+                    legacy_obligations(expr)
+                    for expr in [self.where, *self.select.values()]
+                ),
+                "choose credit_obligations or co_borrowers",
+            )
         if self.subject_scope == "group_members":
             require(
                 self.source == "parties" and self.subjects,

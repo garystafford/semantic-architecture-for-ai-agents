@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import credit_catalog
 from .contract import (
     GRADES,
     KEYS,
@@ -151,6 +152,11 @@ class Service:
 
     def policy(self, plan, role):
         allow(plan.release in self.domains(role))
+        if plan.source in credit_catalog.VIEWS:
+            allow(
+                role in ("analyst", "combined")
+                and plan.release in self.rt.meta.get("credit_releases", [])
+            )
         if plan.subject_scope == "group_members":
             allow(
                 role in {"analyst", "combined"}
@@ -359,6 +365,17 @@ class Service:
             sources = ["groups"] if limited or role == "relationship" else sorted(FACTS)
             if role == "scenario":
                 sources = ["groups", "parties"]
+            credit_releases = (
+                [
+                    r
+                    for r in self.rt.meta.get("credit_releases", [])
+                    if r in self.domains(role)
+                ]
+                if role in ("analyst", "combined")
+                else []
+            )
+            if not credit_releases:
+                sources = [s for s in sources if s not in credit_catalog.VIEWS]
             requested = args.get("source")
             if requested:
                 allow(requested in sources)
@@ -369,6 +386,8 @@ class Service:
                 "populations": {n: self.rt.domain(n) for n in self.domains(role)},
                 "months": MONTHS,
                 "sources": sources,
+                "credit_releases": credit_releases,
+                "credit_views": credit_catalog.VIEWS if credit_releases else {},
                 "release_id": self.rt.version,
                 "operations": ["discover", "query", "status", "cancel", "page"]
                 + (
@@ -424,7 +443,9 @@ class Service:
                     },
                     key=KEYS.get(
                         requested,
-                        ["party"]
+                        [credit_catalog.VIEWS[requested].split()[0]]
+                        if requested in credit_catalog.VIEWS
+                        else ["party"]
                         if requested == "groups"
                         else ["party", "currency"]
                         if requested == "movements"

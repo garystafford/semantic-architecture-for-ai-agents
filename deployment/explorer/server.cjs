@@ -4,14 +4,15 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { Parser } = require("sparqljs");
-const key = fs.readFileSync("/run/secrets/graph", "utf8").trim();
+
 const version = process.env.GRAPH_VERSION;
-if (key.length < 40 || !/^[a-f0-9]{64}$/.test(version))
+if (!/^[a-f0-9]{64}$/.test(version))
   throw Error("Missing graph binding");
 const ontology = "urn:hc16:ontology";
 const media = "application/sparql-results+json";
 const site = path.join(__dirname, "site");
-const hosts = new Set(["localhost:10444", "127.0.0.1:10444"]);
+const port = process.env.EXPLORER_PORT || "10444";
+const hosts = new Set(["localhost:" + port, "127.0.0.1:" + port, "127.0.0.1:10444"]);
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
@@ -27,15 +28,14 @@ const fail = (status) => {
 };
 
 async function upstream(query, graph, accept = media) {
-  const url = new URL("http://ontology:3030/ontology/query");
-  if (graph) url.searchParams.set("default-graph-uri", graph);
+  const url = new URL("http://ontology:3031/definitions/query");
+  if (graph !== ontology) fail(404);
   url.searchParams.set("timeout", "10000");
   const r = await fetch(url, {
     method: "POST",
     redirect: "error",
     signal: AbortSignal.timeout(15000),
     headers: {
-      "X-Graph-Key": key,
       "X-Graph-Release": version,
       Accept: accept,
       "Content-Type": "application/sparql-query; charset=utf-8",
@@ -54,21 +54,6 @@ async function upstream(query, graph, accept = media) {
     data.push(chunk);
   }
   return Buffer.concat(data);
-}
-
-let catalog,
-  loaded = 0;
-async function graphs() {
-  if (!catalog || Date.now() - loaded > 60000) {
-    const raw = await upstream(
-      'SELECT DISTINCT ?g WHERE { GRAPH ?g {} FILTER(STRSTARTS(STR(?g), "urn:hc16:")) }'
-    );
-    const names = JSON.parse(raw).results.bindings.map((r) => r.g.value);
-    if (!names.includes(ontology)) fail(503);
-    catalog = new Set(names);
-    loaded = Date.now();
-  }
-  return catalog;
 }
 
 // Only the provider's local, single-graph SELECT and CONSTRUCT operations.
@@ -114,7 +99,7 @@ async function handle(req, res) {
       fail(415);
     if (req.headers.origin !== "http://" + host) fail(403);
     const name = url.searchParams.get("graph");
-    if (!(await graphs()).has(name)) fail(404);
+    if (name !== ontology) fail(404);
     let text = "";
     req.setEncoding("utf8");
     for await (const chunk of req) {
@@ -139,7 +124,7 @@ async function handle(req, res) {
       fail(403);
     return send(
       "application/json",
-      JSON.stringify({ release: version, graphs: [...(await graphs())] })
+      JSON.stringify({ release: version, graphs: [ontology] })
     );
   }
   const file = url.pathname === "/" ? "/index.html" : url.pathname;

@@ -112,6 +112,15 @@ def deploy(name, only=False, validation=False, prepare_only=False, no_build=Fals
             "test population only",
         )
         env.update(HC16_PORT="8097", COMPOSE_PROJECT_NAME="harbor-validation")
+    elif name.startswith("credit2_"):
+        # Separate state, graphs and ports. Preserve the installed stack.
+        env.update(
+            HC16_PORT="8098",
+            EXPLORER_PORT="10445",
+            COMPOSE_PROJECT_NAME="harbor-credit2",
+            PLATFORM_VOLUME_PROJECT="harbor-credit2",
+            PLATFORM_VOLUMES_EXTERNAL="false",
+        )
     else:
         env.update(HC16_PORT="8096", COMPOSE_PROJECT_NAME="knowledge-platform")
     project = env["COMPOSE_PROJECT_NAME"]
@@ -140,6 +149,13 @@ def deploy(name, only=False, validation=False, prepare_only=False, no_build=Fals
         "HC16_PORT",
     )
     destination = root() / ("app.env" if not validation else name + ".env")
+    if project == "harbor-credit2":
+        destination = root() / "credit2.env"
+        fields += (
+            "EXPLORER_PORT",
+            "PLATFORM_VOLUME_PROJECT",
+            "PLATFORM_VOLUMES_EXTERNAL",
+        )
     if only:
         destination = root() / (name + ".graph.env")
     if not prepare_only:

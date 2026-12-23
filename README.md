@@ -8,6 +8,8 @@ A fictional multinational bank needs to understand whether a corporate group exc
 
 ## Run Harbor Credit
 
+The separate [Harbor Credit 2.0 demo](docs/credit2.md) adds six credit reports and a definitions-only ontology viewer. The original installation stays on its existing ports.
+
 [Harbor Credit](docs/harbor.md) supports customer selection, dated transaction and portfolio analysis, REST and MCP jobs, and [live graph exploration](docs/graph-explorer.md). See [validation results](docs/harbor-v16-validation.md) for the scope and limits of the evidence.
 
 - **data-sources** uses [compose.data-sources.yaml](compose.data-sources.yaml) to run the five source databases.

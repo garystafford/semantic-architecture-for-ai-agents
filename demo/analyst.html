@@ -12,16 +12,22 @@ section{background:white;border:1px solid #dde5ec;padding:22px;border-radius:12p
 small,.muted{color:#5a7185}#scope{background:#edf7f6;color:#00665a;border-radius:6px;padding:7px 12px}
 #results{overflow:auto;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #e2e8ef;white-space:nowrap;font-variant-numeric:tabular-nums}th{background:#edf3f8;font-size:12px;color:#3a5a70}tr:hover{background:#f4fafa}
 #q{font-size:18px;margin:9px 0 14px;padding:14px}pre,#plan{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;background:#f4f7fb;padding:16px;border-radius:8px}
-details{margin-top:16px}summary{padding:4px 0}#notice{margin:16px 0;line-height:1.55}#findings{max-height:240px;overflow:auto;display:grid;gap:4px}#findings button{text-align:left;font-weight:400}#notice.error{color:#a43728}#state{font-size:13px;font-weight:600;color:#006e64}#side{max-height:440px;overflow:auto}
+details{margin-top:16px}summary{padding:4px 0}#notice{margin:16px 0;line-height:1.55}#findings{max-height:240px;overflow:auto;display:grid;gap:4px}#findings button{text-align:left;font-weight:400}#notice.error{color:#a43728}#state{font-size:13px;font-weight:600;color:#006e64}#side{max-height:440px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f8f7;border-left:4px solid #006e64;padding:16px;margin-top:14px}#side details{margin:8px 0 0}#answer{scroll-margin:16px}#reports button[aria-pressed=true]{color:white;background:#006e64}
 [hidden]{display:none!important}#guide{line-height:1.7;font-size:14px}
 </style>
-<header><strong>Harbor <em>Credit</em></strong><span>Analyst workspace &nbsp; / &nbsp; v1.6 &nbsp; · &nbsp; Synthetic bank</span></header>
+<header><strong>Harbor <em>Credit</em></strong><span>Analyst workspace &nbsp; / &nbsp; 2.0 preview &nbsp; · &nbsp; Synthetic bank</span></header>
 <main><h1>Customer and portfolio analysis</h1>
 <div class="row"><label>Population<select id="release"></select></label><label>Reporting date<select id="day"></select></label><label>Interface<select id="channel"><option>REST</option><option>MCP</option></select></label><div class="grow"></div><button id="reset">New analysis</button></div>
 <section>
 <div id="directory" class="row"><label>Directory<select id="kind"><option value="parties">Legal parties</option><option value="">All authorized sources</option></select></label><label class="grow">Find a customer or product<input id="search" placeholder="Name, alias, registration or local identifier"></label><button id="find">Search</button><button hidden id="more">More</button></div>
 <div id="findings"></div>
 <div class="row" style="margin:18px 0"><span id="scope">Whole authorized population</span><button id="clear" hidden>Clear selection</button></div>
+<div id="credit" hidden>
+<h2>Credit reports</h2>
+<p class="muted">Run a report for your selection or the whole bank. Amounts use the currency shown. Choose Explain for the records behind each answer.</p>
+<div class="row" id="reports"></div>
+<p><label>Include corrections recorded through<input id="cut" type="date" style="max-width:220px"></label></p>
+</div>
 <label for="q">Ask the analyst</label>
 <textarea id="q" rows="3" placeholder="Ask a question about your selection or the portfolio. Specify the measure and the comparison you want."></textarea>
 <div class="row"><button class="primary" id="ask">Ask analyst</button><button id="stop" hidden>Cancel job</button><button id="resume" hidden>Resume</button><span id="state" role="status"></span></div>
@@ -31,7 +37,7 @@ details{margin-top:16px}summary{padding:4px 0}#notice{margin:16px 0;line-height:
 <section hidden id="answer"><div class="row"><h2 id="heading" class="grow">Query results</h2><span id="pageinfo" class="muted"></span></div><p id="description"></p><div id="results"></div>
 <div id="navigation" class="row"><button id="back">Previous</button><button id="next">Next</button><div class="grow"></div><label>Additive field<select id="amount"></select></label><button id="all">Total all</button><button id="screen">Total page</button></div>
 <details id="policy"><summary>Scenario and credit policy</summary><div class="row"><label>Displayed row<input type="number" id="index" min="1" value="1"></label><label>Undrawn reduction (%)<input type="number" id="pct" min="0" max="100" step="1" value="10"></label><button id="scenario">Project</button><button id="assess">Check limit</button></div></details>
-<pre id="side" hidden></pre>
+<div id="side" hidden></div>
 <details><summary>Scope, input dates and coverage</summary><pre id="summary"></pre></details>
 </section><small>Read-only synthetic data. Amounts ending in USD are whole dollars. Native ledger entries are signed minor units. An unknown value is never a zero.</small></main>
 <script>
@@ -56,7 +62,7 @@ function act(id,fn){el(id).onclick=()=>{notify('');Promise.resolve().then(fn).ca
 function scope(){return {release:value('release'),as_of:value('day'),subjects:selection.map(r=>r.id)}}
 function clearResult(){++runId;ticket='';sessionStorage.removeItem('hcTicket');plan=null;stack=[];page='';hide('answer');hide('stop');hide('resume');put('state','');el('plan').value='';hide('side')}
 function redraw(){put('scope',selection.length?selection.map(x=>x.name+' · '+x.id).join(' / '):'Whole authorized population');hide('clear',!selection.length)}
-function reset(){clearResult();selection=[];redraw();el('findings').replaceChildren();hide('more');notify('')}
+function reset(){clearResult();for(const b of el('reports').children)b.removeAttribute('aria-pressed');selection=[];redraw();el('findings').replaceChildren();hide('more');notify('')}
 el('day').onchange=el('release').onchange=reset
 act('reset',()=>{reset();el('q').value='';session=crypto.randomUUID();sessionStorage.setItem('hcSession',session)})
 act('clear',reset)
@@ -85,7 +91,42 @@ act('compose',async()=>{await guide();let p={...scope(),source:value('source'),i
  if(!rights.includes('find')&&value('source')==='groups')p.select={gross:'$gross_usd'}
  if(!rights.includes('find')&&(await call('discover')).operators.includes('sum'))p.measures={gross:['sum','gross']}
  el('plan').value=pretty(p)})
+const reports={
+ facility_capacity:['Available credit','facility currency commitment_minor drawn_minor reserved_minor available_minor excess_minor bank_share_minor retained_minor status'],
+ credit_obligations:['Outstanding loans','obligation facility party creditor currency principal_minor liability status'],
+ protection:['Guarantees','agreement provider borrowers currency remaining_minor covered_minor contractual_minor recognized_minor residual_minor status'],
+ group_decisions:['Group limits','scope_id parent mode currency cap_minor observed_minor excess_minor discrepancy escalation status'],
+ counterparty_risk:['Trading exposure','counterparty netting currency signed_minor positive_minor future_minor horizon model status'],
+ credit_links:['Relationships','source record relationship target_id valid_from valid_until recorded']
+}
+function creditMenu(d){
+ const refresh=()=>{
+  const enabled=d.credit_releases?.includes(value('release'))
+  hide('credit',!enabled)
+  for(const opt of el('source').options)if(reports[opt.value])opt.disabled=!enabled
+  if(!enabled&&reports[value('source')])el('source').value='groups'
+  el('cut').min=value('day');el('cut').max=d.months.at(-1);el('cut').value=value('day')
+ }
+ for(const [source,[label,fields]] of Object.entries(reports)){
+  if(!d.credit_views?.[source])continue
+  let button=document.createElement('button');button.textContent=label;button.id='view-'+source;el('reports').append(button)
+  act(button.id,async()=>{
+   if(!el('cut').reportValidity())return
+   const select=Object.fromEntries(fields.split(' ').map(k=>[k,'$'+k]))
+   const p={...scope(),source,select,interpretation:label,page_size:10}
+   if(value('cut')&&value('cut')!==p.as_of)p.known_at=value('cut')
+   const serial=++runId
+   hide('answer');put('state','Checking records…')
+   const reply=await call('query',{plan:p,idempotency_key:crypto.randomUUID()})
+   if(serial===runId)return handle(reply)
+  })
+ }
+ for(const k of ['release','day'])el(k).addEventListener('change',refresh)
+ refresh()
+}
+function monetary(p,k){return reports[p?.source]&&p.select?.[k]?.toString().endsWith('_minor')&&!Object.hasOwn(p.measures||{},k)}
 function cellText(v,k,p){
+ if(typeof v==='number'&&monetary(p,k))return (v/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
  if(v!=null)return typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:8}):String(v)
  const direct=!Object.hasOwn(p?.measures||{},k)&&!Object.hasOwn(p?.derive||{},k)
  return direct&&['$grade_issue','$ownership_issue','$attribution_issue'].includes(p?.select?.[k])?'None reported':'Unknown'
@@ -94,20 +135,37 @@ async function show(cursor=''){
  const key=ticket,d=await call('page',{ticket,cursor});if(key!==ticket)return
  page=cursor;next=d.next||'';plan=d.plan;hide('answer',false);hide('side')
  put('pageinfo',d.total==null?'Approved aggregate':(d.rows.length?d.offset+1:0)+'–'+(d.offset+d.rows.length)+' of '+d.total)
- put('description',d.summary?.intent||'');put('summary',pretty(d.summary));put('heading','Query results');put('state',d.summary?.status||'Completed');el('description').title='The status reflects data coverage for this plan. Check whether the plan addresses each part of the question.'
+ put('description',d.summary?.intent||'');put('summary',pretty(d.summary));put('heading',reports[plan?.source]?.[0]||'Query results');put('state',d.summary?.status||'Completed');el('description').title='The status reflects data coverage for this plan. Check whether the plan addresses each part of the question.'
  if(plan){el('plan').value=pretty(plan);el('release').value=plan.release;el('day').value=plan.as_of;el('source').value=plan.source
  selection=plan.subjects.map(id=>selection.find(x=>x.id===id)||{name:'Selected',id});redraw()}
  el('next').disabled=!next;el('back').disabled=!stack.length
- const keys=Object.keys(d.rows[0]||{});options('amount',keys.filter(k=>plan?.measures&&(!Object.keys(plan.measures).length&&['$known_usd','$gross_usd','$drawn_usd','$undrawn_usd'].includes(plan.select[k]))))
+ const keys=Object.keys(d.rows[0]||{})
+ if(reports[plan?.source]){
+   const fields=reports[plan.source][1].split(' ')
+   keys.sort((a,b)=>(fields.indexOf(a)+1||99)-(fields.indexOf(b)+1||99))
+   const notes={
+    facility_capacity:'Available credit is the amount left after draws and reservations. Excess shows how far a facility is over its commitment.',
+    credit_obligations:'Each row is one obligation. A single credit line may have several obligations.',
+    protection:'The provider guarantees payment up to the remaining cap. Contractual cover alone does not reduce reported exposure.',
+    group_decisions:'Each group is measured against its own approved limit. A difference between the signed list and corporate control requires review.',
+    counterparty_risk:'The signed value can be negative. Future exposure is shown only when an approved model run matches the current inputs.',
+    credit_links:'Each row connects two records. The recorded date shows when the bank learned about that relationship.'
+   }
+   put('description',notes[plan.source])
+ }
+ for(const button of el('reports').children)button.setAttribute('aria-pressed',String(button.id==='view-'+plan?.source))
+ options('amount',keys.filter(k=>plan?.measures&&(!Object.keys(plan.measures).length&&['$known_usd','$gross_usd','$drawn_usd','$undrawn_usd'].includes(plan.select[k]))))
  for(let k of ['all','screen','amount'])el(k).disabled=!value('amount')
  let table=document.createElement('table');let header=table.createTHead().insertRow()
- for(let title of [...(rights.includes('explain')?['Evidence']:[]),...keys]){let th=document.createElement('th');th.textContent=title.replaceAll('_',' ');header.append(th)}
+ for(let title of [...(rights.includes('explain')?['Evidence']:[]),...keys]){let th=document.createElement('th');th.textContent=(monetary(plan,title)?title.replace(/_minor$/,''):title).replaceAll('_',' ');header.append(th)}
  const body=table.createTBody();d.rows.forEach((r,i)=>{let tr=body.insertRow();let b=document.createElement('button');b.textContent='Explain';b.onclick=()=>detail('explain',{index:i}).catch(e=>notify(e.message,true));if(rights.includes('explain'))tr.insertCell().append(b)
  keys.forEach(k=>{tr.insertCell().textContent=cellText(r[k],k,plan)})})
  el('results').replaceChildren(table)
+ if(reports[plan?.source])el('answer').scrollIntoView({block:'start'})
  hide('policy',!rights.includes('scenario')||!['groups','parties'].includes(plan?.source)||!!Object.keys(plan?.measures||{}).length||!d.rows.length)
  if(!d.rows.length)put('results',d.summary?.status==='empty'?'No matching records.':'No confirmed matches. Check coverage.')
- if(d.summary?.status==='partial')notify('Partial result. '+d.summary.predicate_unknown+' starting rows have uncertain membership. Review missing values and coverage before drawing conclusions.')
+ if(d.summary?.status==='partial'&&reports[plan?.source])notify('Some values could not be verified. These are marked Unknown. Check each row’s status and evidence.')
+ else if(d.summary?.status==='partial')notify('Partial result. '+d.summary.predicate_unknown+' starting rows have uncertain membership. Review missing values and coverage before drawing conclusions.')
 }
 async function poll(){
  const id=++runId;hide('stop',false);hide('resume',false)
@@ -124,7 +182,7 @@ async function poll(){
    put('summary','');put('state','failed');notify(s.error||'Job failed before verified completion.',true);return
   }
   if(s.state==='completed'){hide('stop');hide('resume');stack=[];await show();return}
-  put('state',s.state+(s.partitions?' · '+s.verified+' of '+s.partitions+' partitions verified':''))
+  put('state',s.state==='queued'?'Waiting to run…':'Checking source records…')
   if(!['queued','running'].includes(s.state)){hide('stop');return}
   await new Promise(r=>setTimeout(r,1250))
  }
@@ -148,12 +206,52 @@ act('resume',poll);act('stop',async()=>{
  }else put('state',result.state)
 })
 act('next',()=>{stack.push(page);return show(next)});act('back',()=>show(stack.pop()))
-async function detail(op,args){let d=await call(op,{ticket,cursor:page,...args});hide('side',false);put('side',pretty(d))}
+function explainCredit(d){
+ const r=d.result, s=d.support, p=d.plan
+ const money=k=>r[k]==null?'unknown':(r.currency||'')+' '+cellText(r[k],k,p)
+ let note=''
+ switch(p.source){
+ case 'facility_capacity':
+   note='Of '+money('commitment_minor')+' committed, '+money('drawn_minor')+' is drawn and '+money('reserved_minor')+' is reserved. Available credit is '+money('available_minor')+'.'
+   break
+ case 'group_decisions':
+   note='The '+r.mode+' limit is '+money('cap_minor')+'. Exposure is '+money('observed_minor')+'. The decision is '+r.status+'.'+(r.discrepancy?' Credit Risk must review the group membership.':'')
+   break
+ case 'protection':
+   note=(r.provider||'Unverified provider')+' · '+s.obligations?.length+' covered obligations. The remaining cap is '+money('remaining_minor')+'. '+(r.recognized_minor==null?'Recognized protection could not be established.':'Recognized guarantee cover is '+money('recognized_minor')+'.')
+   break
+ case 'credit_obligations':
+   note='This obligation belongs to facility '+r.facility+'. Outstanding principal is '+money('principal_minor')+'.'
+   break
+ case 'counterparty_risk':
+   note='Current signed value is '+money('signed_minor')+'. '+(r.future_minor==null?'No verified future exposure is available.':'The '+r.horizon+'-day future exposure is '+money('future_minor')+'.')
+   break
+ case 'credit_links':
+   note=r.source+' record '+r.record+' links to '+r.target_id+' through '+r.relationship.replaceAll('_',' ')+'.'
+ }
+ const fields=reports[p.source][1].split(' ')
+ if(!fields.every(k=>p.select[k]==='$'+k))note=p.interpretation
+ put('side',note+'\nReported '+p.as_of+' · Information through '+(p.known_at||p.as_of))
+ const more=document.createElement('details'),title=document.createElement('summary'),raw=document.createElement('pre')
+ title.textContent='Source records and query details';raw.textContent=pretty(d);more.append(title,raw);el('side').append(more)
+}
+async function detail(op,args){
+ const current=ticket, cursor=page, d=await call(op,{ticket,cursor,...args})
+ if(current!==ticket||cursor!==page)return
+ hide('side',false)
+ if(op==='explain'&&reports[d.plan?.source])explainCredit(d)
+ else put('side',pretty(d))
+ el('side').scrollIntoView({block:'nearest'})
+}
 for(let op of ['scenario','assess'])act(op,()=>detail(op,{index:Number(value('index'))-1,reduce_undrawn_pct:Number(value('pct'))}))
 for(let [k,scope] of [['all','all'],['screen','page']])act(k,()=>detail('total',{scope,field:value('amount')}))
-async function init(){let d=await call('discover');rights=d.operations;hide('directory',!rights.includes('find'));hide('assess',!rights.includes('assess'));hide('policy',!rights.includes('scenario'));hide('navigation',!rights.includes('total'));options('release',d.releases);options('source',d.sources);options('day',d.months);el('day').value=d.months.at(-1);el('release').value=d.releases.find(n=>d.populations?.[n]==='corporate')||d.releases[0]
+async function init(){let d=await call('discover');rights=d.operations;hide('directory',!rights.includes('find'));hide('assess',!rights.includes('assess'));hide('policy',!rights.includes('scenario'));hide('navigation',!rights.includes('total'));options('release',d.releases);options('source',d.sources);options('day',d.months);el('day').value=d.months.at(-1);el('release').value=d.credit_releases?.[0]||d.releases.find(n=>d.populations?.[n]==='corporate')||d.releases[0]
  for(let opt of el('release').options)opt.textContent=(d.populations?.[opt.value]||'Bank')+' · '+opt.value;el('source').value='groups'
  for(let k of ['customers','borrowers','subjects','counterparties','accounts','lines','trades','sureties'])el('kind').add(new Option(k,k))
- hide('resume',!ticket);await guide()}
+ if(d.credit_releases?.length){
+  el('day').value=d.months.at(-2)
+  for(const opt of el('release').options)if(d.credit_releases.includes(opt.value))opt.textContent='Corporate credit · 2.0'
+ }
+ creditMenu(d);hide('resume',!ticket);await guide()}
 init().catch(e=>notify(e.message,true))
 </script></html>

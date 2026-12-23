@@ -9,6 +9,7 @@ from pathlib import Path
 
 from esi.harbor.source import Bank
 
+from . import credit_catalog as credit
 from .contract import FIELDS, SOURCE, canonical, require
 
 
@@ -117,12 +118,15 @@ class Reader(Bank):
             yield self
 
     def rows(self, t, part, verify=True):
+        sources, fields_by_name = SOURCE, FIELDS
+        if self.manifest.get("credit") == credit.VERSION:
+            sources, fields_by_name = SOURCE | credit.SOURCE, FIELDS | credit.FIELDS
         require(
-            t in SOURCE and str(part) in self.manifest["parts"], "unknown partition"
+            t in sources and str(part) in self.manifest["parts"], "unknown partition"
         )
-        source = SOURCE[t]
+        source = sources[t]
         name = self.prefix + t
-        fields = FIELDS[t]
+        fields = fields_by_name[t]
         query = f"SELECT {','.join(quote(f, source) for f in fields)} FROM {name} WHERE packet={int(part)}"
         if source == "kyc":
             query = "find " + name + " packet=" + str(part)
@@ -146,8 +150,9 @@ class Reader(Bank):
         return records
 
     def read_part(self, part, tables):
+        columns = FIELDS | credit.FIELDS
         return {
-            t: [dict(zip(FIELDS[t], r, strict=True)) for r in self.rows(t, part)]
+            t: [dict(zip(columns[t], r, strict=True)) for r in self.rows(t, part)]
             for t in sorted(set(tables))
         }
 

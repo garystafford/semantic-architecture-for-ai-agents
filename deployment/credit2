@@ -1,0 +1,14 @@
+#!/bin/sh
+# Local analyst for the isolated 2.0 demo. Uses the installed five-source bank.
+set -eu
+cd "$(dirname "$0")/.."
+export HC16_HOME="${HC16_HOME:-$HOME/.local/share/harbor-credit/v16}"
+export HC16_PROVIDER=local HC16_MODEL="${HC16_MODEL:-qwen3:4b}" HC16_PAID_ENABLED=0 HC16_PORT=8098 HC16_VALIDATION=0
+if [ -x .venv/bin/python ]; then
+    python_bin=.venv/bin/python
+elif [ -x ../../../projects/enterprise-semantic-intelligence/.venv/bin/python ]; then
+    python_bin=../../../projects/enterprise-semantic-intelligence/.venv/bin/python
+else
+    python_bin=python3
+fi
+exec "$python_bin" -m demo.analyst --principal combined --port 8898

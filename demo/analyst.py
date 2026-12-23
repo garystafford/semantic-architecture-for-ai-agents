@@ -29,7 +29,7 @@ from hc16.native import root
 from hc16.planner import NESTED, Plan, summary_plan
 
 SERVICE = "http://127.0.0.1:" + (
-    "8097" if os.getenv("HC16_VALIDATION") == "1" else "8096"
+    "8097" if os.getenv("HC16_VALIDATION") == "1" else os.getenv("HC16_PORT", "8096")
 )
 
 
@@ -216,7 +216,7 @@ def completed_action(response):
     return response.output_text
 
 
-async def generate(messages):
+async def generate(messages, *, schema=None):
     if os.getenv("HC16_PROVIDER") == "openai":
         # Explicit host configuration, never a fallback when local inference fails.
         from openai import AsyncOpenAI
@@ -248,7 +248,7 @@ async def generate(messages):
                 "model": os.getenv("HC16_MODEL", "qwen3:4b"),
                 "stream": False,
                 "think": False,
-                "format": "json",
+                "format": schema or "json",
                 "messages": messages,
                 "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 900},
             },
@@ -469,6 +469,21 @@ def check_meaning(question, plan):
     for expr in [plan.where, *plan.select.values()]:
         visit(expr)
     q = question.casefold()
+    if plan.release.startswith("h16v5"):
+        if "legal name" in q:
+            require(
+                bool(fields & {"name", "legal_name"}),
+                "Include the requested legal name using parties.name.",
+            )
+        if "country of registration" in q or "registered country" in q:
+            require(
+                "country" in fields, "Use parties.country for registration country."
+            )
+        if re.search(r"\b(available credit|credit available|remaining credit)\b", q):
+            require(
+                "available_minor" in fields and "currency" in fields,
+                "Use facility_capacity with available_minor and currency.",
+            )
     if (
         plan.subjects
         and re.search(
@@ -601,6 +616,56 @@ def check_meaning(question, plan):
         )
 
 
+async def local_projection(question, catalogs, rules):
+    """Constrain simple selections to the live catalog. Delegate complex plans to the full planner."""
+    sources = {k: v["fields"] for k, v in catalogs.items() if "fields" in v}
+    fields = sorted({field for values in sources.values() for field in values})
+    schema = {
+        "type": "object",
+        "properties": {
+            "source": {"type": "string", "enum": [*sources, "complex"]},
+            "fields": {
+                "type": "array",
+                "items": {"type": "string", "enum": fields},
+                "maxItems": 12,
+            },
+        },
+        "required": ["source", "fields"],
+        "additionalProperties": False,
+    }
+    prompt = (
+        "Select one source and the exact fields needed to answer a question about already selected companies. "
+        "Choose complex for a filter, a different company, a calculation, an aggregation or a comparison. "
+        "Use parties for a company, name for its legal name and country for its registration country. "
+        "Return identifying fields requested, and include currency with amounts. "
+        + rules
+        + "\n"
+        + "\n".join(k + " fields " + " ".join(v) for k, v in sources.items())
+    )
+    raw = await generate(
+        [{"role": "system", "content": prompt}, {"role": "user", "content": question}],
+        schema=schema,
+    )
+    try:
+        result = json.loads(raw)
+        source = result["source"]
+        columns = result["fields"]
+        if (
+            source not in sources
+            or not columns
+            or not set(columns) <= set(sources[source])
+        ):
+            return None
+        if source == "facility_capacity" and "facility" not in columns:
+            columns.insert(0, "facility")
+        if any(k.endswith("_minor") for k in columns) and "currency" in sources[source]:
+            columns.append("currency")
+        plan = {"source": source, "select": {k: "$" + k for k in columns}}
+        return canonical({"operation": "query", "arguments": {"plan": plan}})
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 async def ask(
     client,
     question,
@@ -647,6 +712,11 @@ async def ask(
         "trades",
         "marks",
         "ratings",
+        *(
+            available.get("credit_views", {})
+            if release in available.get("credit_releases", [])
+            else []
+        ),
     ]:
         if t in sources:
             details = await client.call("discover", source=t, as_of=day)
@@ -669,6 +739,11 @@ async def ask(
         "relationship_meanings": meanings,
         **({"aggregate_contract": restricted} if restricted else {}),
         "allowed_sources": sources,
+        "credit_rules": (
+            "Amounts ending _minor are minor units within currency. For incoming guarantees use protection. For remaining credit use facility_capacity. For trade exposure use counterparty_risk. For group limits use group_decisions. Use credit_obligations for individual claims."
+            if release in available.get("credit_releases", [])
+            else ""
+        ),
         "source_fields": catalogs,
         "operations": available["operations"],
         "as_of": day,
@@ -680,6 +755,16 @@ async def ask(
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": canonical(context) + "\nRequest: " + question},
     ]
+    projection = None
+    if (
+        generate_fn is generate
+        and os.getenv("HC16_PROVIDER") == "local"
+        and release in available.get("credit_releases", [])
+        and not previous
+        and not restricted
+        and subjects
+    ):
+        projection = await local_projection(question, catalogs, context["credit_rules"])
     evidence = []
     responses = []
     allowed = set(subjects or [])
@@ -688,7 +773,10 @@ async def ask(
     attempted = set()
     for _ in range(5):
         try:
-            raw = await generate_fn(messages)
+            if projection:
+                raw, projection = projection, None
+            else:
+                raw = await generate_fn(messages)
         except IncompleteAction:
             return {
                 "error": "The model reached its output limit before completing the action. No query was submitted."

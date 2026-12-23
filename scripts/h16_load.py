@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from esi.enterprise.store import Snapshot
+from hc16 import credit_catalog as credit
 from hc16.contract import (
     FIELDS,
     INTS,
@@ -34,9 +35,15 @@ def private(path):
     return path.read_text().strip()
 
 
+def schema(name):
+    if credit.expanded(name):
+        return SOURCE | credit.SOURCE, FIELDS | credit.FIELDS
+    return SOURCE, FIELDS
+
+
 def grant(db, source):
     user = db.name + "_" + source
-    tables = [db.prefix + t for t, s in SOURCE.items() if s == source]
+    tables = [db.prefix + t for t, s in schema(db.name)[0].items() if s == source]
     pw = private(root() / "secrets" / user)
     if source == "kyc":
         with admin() as client:
@@ -100,15 +107,17 @@ def create(db):
         not any(n.startswith(db.prefix) for n in db.kyc.list_collection_names()),
         "KYC table exists",
     )
-    for t, s in SOURCE.items():
+    for t, s in schema(db.name)[0].items():
         name = db.prefix + t
         if s == "kyc":
             db.kyc.create_collection(name).create_index("packet")
             continue
-        fields = ["packet"] + FIELDS[t]
+        fields = ["packet"] + schema(db.name)[1][t]
 
-        def dtype(f, s=s):
-            is_num = f in INTS or f == "packet"
+        def dtype(f, s=s, t=t):
+            is_num = (
+                f in (credit.NUMBERS if t in credit.FIELDS else INTS) or f == "packet"
+            )
             if s == "trading":
                 return "Int64" if is_num else "String"
             return "BIGINT" if is_num else "VARCHAR(96)"
@@ -117,7 +126,9 @@ def create(db):
             quote(f, s) + " " + dtype(f) + ("" if s == "trading" else " NOT NULL")
             for f in fields
         )
-        key = ",".join(quote(f, s) for f in KEYS[t])
+        key = ",".join(
+            quote(f, s) for f in (KEYS[t] if t in KEYS else [fields[1], "recorded"])
+        )
         if s == "trading":
             db.trades.command(
                 f"CREATE TABLE {name} ({specs}) ENGINE=MergeTree ORDER BY (packet,{key})"
@@ -132,9 +143,9 @@ def create(db):
 def write(db, t, num, rows):
     if not rows:
         return
-    s = SOURCE[t]
+    s = schema(db.name)[0][t]
     name = db.prefix + t
-    fs = FIELDS[t]
+    fs = schema(db.name)[1][t]
     if s == "kyc":
         db.kyc[name].insert_many(
             [dict(zip(fs, v, strict=True), packet=num) for v in rows]
@@ -221,6 +232,13 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None):
             }
         )
     )
+    columns = schema(name)[1]
+    if credit.expanded(name):
+        from scripts.credit_data import extend
+
+        require(domain == "corporate", "credit schema requires corporate release")
+        m["credit"] = credit.VERSION
+        m["watermarks"] = {s: "2026-02-01T00:00:00Z" for s in set(SOURCE.values())}
     with Snapshot(name).open() as db:
         create(db)
         for j in range(0, n, 125):
@@ -239,9 +257,11 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None):
             del contracts
             if i == 0:
                 rows["fx"] = reference_rows()
-            issued = {t: fingerprint(rows[t]) for t in FIELDS}
+            if credit.expanded(name):
+                extend(rows, j, seed)
+            issued = {t: fingerprint(rows[t]) for t in columns}
             (stage / f"{i}.control").write_text(canonical(issued))
-            for t in FIELDS:
+            for t in columns:
                 if t in REGISTERS:
                     require(issued_contracts[t] == issued[t], "issuance mismatch")
                 else:
