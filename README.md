@@ -48,7 +48,7 @@ The report above works without a key. To [ask questions in your own words](docs/
 
 ## Verification
 
-All **231 scenarios** passed over both REST and MCP in [local validation](docs/credit2-regression.md). Of these, 204 used Qwen3 4B and 27 checked that the system blocked invalid data or unauthorized requests before calling a model. The 2.0 suite has yet to run on GPT-6.2 Sol.
+**GPT-6.2 Sol passed all 204 AI scenarios** on REST and MCP after two fixes. The [regression report](docs/credit2-regression.md) covers the initial failures, the retests and all 151 corporate questions repeated on the full portfolio. Another 27 scenarios verified that the application blocked invalid data or unauthorized requests before calling a model.
 
 <details>
 <summary>Run the unit tests or validate locally</summary>

@@ -1,4 +1,4 @@
-"""Exercise the browser and local model on isolated instances of the installed bank."""
+"""Exercise the browser and configured validation model on isolated instances of the installed bank."""
 
 import json
 import os
@@ -10,6 +10,7 @@ from pathlib import Path
 
 from scripts.credit_bank import originate
 from scripts.credit_controls import PORT, ROLES, Replica, host, read, save
+from scripts.portfolio_sol import validation
 
 DAY = "2025-12-31"
 SEED = 1616
@@ -87,16 +88,15 @@ def controls(out, parts):
     os.environ.update(
         HC16_PORT=str(PORT),
         HC16_VALIDATION="0",
-        HC16_PROVIDER="ollama-validation",
-        HC16_PAID_ENABLED="0",
     )
+    meter = validation(out)
     with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
         replica = Replica(base, Path(tmp), out, bundles)
         stack.callback(replica.close)
         print("Isolated service", replica.start(), flush=True)
         replica.admin("scope")
         for i, role in enumerate(ROLES):
-            server = host(role, PORT + 1 + i, out / "host")
+            server = host(role, PORT + 1 + i, out / "host", meter=meter)
             stack.callback(setattr, server, "should_exit", True)
         os.environ.setdefault(
             "NODE_PATH",

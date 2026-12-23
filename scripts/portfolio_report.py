@@ -224,7 +224,7 @@ def run(args):
             "Role",
             "Alternate MCP question",
             "Alternate MCP role",
-            "Local AI",
+            "AI used",
             "Test data",
             "REST",
             "MCP",
@@ -296,6 +296,10 @@ def run(args):
         "data": Counter(row[6] for row in lines[1:]),
         "evidence": vars(args),
     }
+    if (base / "usage.sqlite").is_file():
+        from scripts.portfolio_sol import reconcile
+
+        summary["hosted_usage"] = reconcile(base, final, direct, blocked)
     (base / "report.json").write_text(json.dumps(summary, indent=2, default=str) + "\n")
 
 

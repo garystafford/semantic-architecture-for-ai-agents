@@ -17,6 +17,7 @@ from hc16.native import root
 from scripts.portfolio_cohorts import join
 from scripts.portfolio_controls import BANK, BUNDLE, DAY, book
 from scripts.portfolio_selection import examples
+from scripts.portfolio_sol import validation
 from scripts.portfolio_variants import anchor, inventory, variant
 
 
@@ -109,9 +110,8 @@ async def run(folder, mode, filters):
     os.umask(0o077)
     os.environ.update(
         HC16_VALIDATION="0",
-        HC16_PROVIDER="ollama-validation",
-        HC16_PAID_ENABLED="0",
     )
+    meter = validation(folder)
     from demo.analyst import SERVICE, app_for
 
     folder.mkdir(parents=True)
@@ -124,6 +124,8 @@ async def run(folder, mode, filters):
     api = "http://127.0.0.1:18991"
 
     def ready():
+        if meter and meter.totals()["errors"]:
+            raise RuntimeError("Unresolved hosted request, check the ledger")
         assert httpx.get(SERVICE + "/ready", timeout=45, trust_env=False).json() == {
             "ready": True,
             "manifest": manifest,
@@ -136,7 +138,7 @@ async def run(folder, mode, filters):
     async def one(k, q, ch):
         role = q["role"]
         if role not in clients:
-            app = app_for(role, 18991, audit_path=folder / "host")
+            app = app_for(role, 18991, audit_path=folder / "host", meter=meter)
             clients[role] = httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app),
                 base_url=api,
