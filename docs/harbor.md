@@ -1,4 +1,6 @@
-# Harbor Credit
+# Harbor Credit 1.6 operations
+
+This historical guide applies to the retired 1.6 service. For the current applications, see [Harbor Credit 2.0](credit2.md) and [Meridian](meridian.md).
 
 For a new installation, start with [the demo setup](#first-installation). For a previously published bank, use [the restart instructions](#run-and-recover).
 
@@ -93,7 +95,7 @@ Compose mounts file-backed secrets under `/run/secrets`. Only FastAPI and Fuseki
 
 From the repository root, use Python 3.11, Docker with Compose v2 or later, and a POSIX shell. Run the commands as your regular user. The local Docker engine needs access to the private host directory. On Docker Desktop, allow file sharing for that location. The [data-sources stack](../compose.data-sources.yaml) owns the five source volumes. The [knowledge-platform stack](../compose.knowledge-platform.yaml) builds from public images and uses the `data-sources_default` network. The analyst runs on the host, outside both Compose projects. For a custom database project, export `BANK_NETWORK` with its actual network name.
 
-Run these commands **once on a fresh installation**. See the [README](../README.md#run-harbor-credit) for timing. If you already have a bank, use [Run and recover](#run-and-recover).
+Run these commands **once on a fresh installation**. If you already have a bank, use [Run and recover](#run-and-recover).
 
 ```sh
 python3.11 -m venv .venv

@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="932" viewBox="0 0 1280 932" role="img" aria-labelledby="title description">
+  <title id="title">Harbor Credit 2.0 system architecture</title>
+  <desc id="description">The browser sends questions to the local analyst agent, which calls Ollama and the semantic API. The API reads Apache Jena Fuseki and five separate bank databases. A second browser path opens Graph Explorer, which can read only ontology definitions. Arrows show the direction of requests.</desc>
+  <defs>
+    <style>
+      text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#102d45}
+      .title {font-size:32px;font-weight:700;fill:white;letter-spacing:-.5px}
+      .legend {font-size:19px;fill:#def0f7}
+      .zone {font-size:18px;font-weight:700;letter-spacing:1.9px}
+      .tag {font-size:16px;font-weight:700;fill:white;text-anchor:middle}
+      .box {fill:white;stroke:#c5d4e3;stroke-width:1.6}
+      .name {font-size:25px;font-weight:700;letter-spacing:-.35px}
+      .detail {font-size:20px;fill:#3d556a}
+      .port {font-family:"SFMono-Regular",Consolas,monospace;font-size:17px;font-weight:600;fill:#415f76;text-anchor:end}
+      .route {fill:none;stroke:#146a9a;stroke-width:3.2;stroke-linejoin:round;marker-end:url(#tip)}
+      .viewer {stroke:#7152ad;marker-end:url(#violet)}
+      .source {stroke:#0b786e;marker-end:url(#teal)}
+      .link {font-size:18px;font-weight:600;fill:#146895;text-anchor:middle}
+      .db {font-size:23px;font-weight:700;text-anchor:middle}
+      .engine {font-size:19px;font-weight:600;fill:#076e64;text-anchor:middle}
+      .facts {font-size:19px;fill:#37546a;text-anchor:middle}
+      .icon {stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+    <marker id="tip" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1 11 6 1 11Z" fill="#146a9a"/></marker>
+    <marker id="violet" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1 11 6 1 11Z" fill="#7152ad"/></marker>
+    <marker id="teal" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1 11 6 1 11Z" fill="#0b786e"/></marker>
+    <g id="database" class="icon" color="#08786e">
+      <ellipse cx="0" cy="-12" rx="18" ry="6" fill="#d1f3eb"/>
+      <path d="M-18-12V12a18 6 0 0 0 36 0V-12M-18 0a18 6 0 0 0 36 0"/>
+    </g>
+    <g id="store">
+      <rect x="-112" width="224" height="189" rx="15" fill="white" stroke="#b4d8d3" stroke-width="1.6"/>
+      <use xlink:href="#database" y="36"/>
+    </g>
+    <clipPath id="canvas"><rect width="1280" height="932" rx="22"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#canvas)">
+    <rect width="1280" height="932" fill="#eff5fb"/>
+    <rect y="320" width="1280" height="281" fill="#f6f5fc"/>
+    <rect y="601" width="1280" height="331" fill="#eaf7f4"/>
+    <rect width="1280" height="82" fill="#102d45"/>
+    <path d="M0 320H1280M0 601H1280" stroke="#d4dfe7" stroke-width="1.5"/>
+    <g transform="translate(41 22)" fill="none" stroke="#68dfc7" stroke-width="4.5" stroke-linejoin="round">
+      <path d="M0 34 17 3l7 13-10 18ZM25 34l7-13 7 13Z"/>
+    </g>
+    <text class="title" x="99" y="52">Harbor Credit 2.0</text>
+    <path d="M868 41h46m-10-8 10 8-10 8" stroke="#68dfc7" fill="none" stroke-width="3"/>
+    <text class="legend" x="1238" y="48" text-anchor="end">Arrows show request direction</text>
+
+    <!-- The browser, analyst process and model run on the host. -->
+    <rect x="40" y="105" width="40" height="26" rx="7" fill="#146a9a"/>
+    <text class="tag" x="60" y="124">01</text>
+    <text class="zone" x="94" y="125">LOCAL WORKSTATION</text>
+    <rect class="box" x="40" y="154" width="308" height="137" rx="15"/>
+    <g class="icon" color="#146a9a" transform="translate(64 172)">
+      <rect width="37" height="28" rx="4"/><path d="M0 9H37M6 4.5h1m5 0h1M9 34h19M18 29v5"/>
+    </g>
+    <text class="name" x="63" y="241">Browser</text>
+    <text class="detail" x="63" y="270">Questions and reports</text>
+
+    <path class="route" d="M349 224H464"/>
+    <text class="link" x="407" y="209">HTTP</text>
+
+    <rect class="box" x="468" y="154" width="344" height="137" rx="15"/>
+    <g class="icon" color="#146a9a" transform="translate(491 172)">
+      <path d="M5 0h28q5 0 5 5v17q0 5-5 5H16L6 35v-8H5q-5 0-5-5V5q0-5 5-5Z"/>
+      <path d="m10 10 4 4-4 4m10 0h8"/>
+    </g>
+    <text class="port" x="789" y="195">:8898</text>
+    <text class="name" x="491" y="241">Analyst agent</text>
+    <text class="detail" x="491" y="270">Python · Builds the query</text>
+
+    <path class="route" d="M813 224H928"/>
+    <text class="link" x="871" y="209">Model call</text>
+
+    <rect class="box" x="932" y="154" width="308" height="137" rx="15"/>
+    <g class="icon" color="#146a9a" transform="translate(957 174)">
+      <rect x="3" y="1" width="30" height="30" rx="5"/><rect x="11" y="9" width="14" height="14" rx="2"/>
+      <path d="M10-3v4m8-4v4m8-4v4M10 31v4m8-4v4m8-4v4M-1 8h4m-4 8h4m-4 8h4M33 8h4m-4 8h4m-4 8h4"/>
+    </g>
+    <text class="port" x="1217" y="195">:11434</text>
+    <text class="name" x="955" y="241">Ollama</text>
+    <text class="detail" x="955" y="270">Local model · Qwen3 4B</text>
+
+    <!-- Two separate paths. The explorer has no database connections. -->
+    <rect x="40" y="343" width="40" height="26" rx="7" fill="#6651a6"/>
+    <text class="tag" x="60" y="362">02</text>
+    <text class="zone" x="94" y="363">APP CONTAINERS</text>
+    <path class="route viewer" d="M302 292V389"/>
+    <text class="link" x="400" y="360" style="fill:#6746a0">Ontology view</text>
+    <path class="route" d="M724 292V332Q724 349 741 349H1069Q1086 349 1086 366V389"/>
+    <rect x="823" y="330" width="163" height="38" rx="19" fill="#146a9a"/>
+    <text x="904.5" y="356" style="fill:white;font-size:18px;font-weight:700;text-anchor:middle">REST or MCP</text>
+
+    <rect class="box" x="40" y="393" width="308" height="179" rx="15"/>
+    <g class="icon" color="#7152ad" transform="translate(65 417)">
+      <circle cx="14" cy="13" r="14"/><path d="m24 23 12 12M7 14l8-7 7 10"/>
+      <circle cx="7" cy="14" r="2"/><circle cx="15" cy="7" r="2"/><circle cx="22" cy="17" r="2"/>
+    </g>
+    <text class="port" x="325" y="438">:10445</text>
+    <text class="name" x="63" y="491">Graph Explorer</text>
+    <text class="detail" x="63" y="523">Zazuko · Read-only</text>
+    <text class="detail" x="63" y="550">ontology definitions</text>
+
+    <path class="route viewer" d="M349 482H464"/>
+    <text class="link" x="407" y="465" style="fill:#6746a0">SPARQL</text>
+
+    <rect class="box" x="468" y="393" width="344" height="179" rx="15"/>
+    <g class="icon" color="#7152ad" transform="translate(491 415)">
+      <path d="M10 8l18 7M8 11l7 17m5 1 9-10"/>
+      <circle cx="6" cy="6" r="5"/><circle cx="33" cy="16" r="5"/><circle cx="17" cy="33" r="5"/>
+    </g>
+    <text class="port" x="789" y="438">PRIVATE</text>
+    <text class="name" x="491" y="491">Apache Jena Fuseki</text>
+    <text class="detail" x="491" y="523">Ontology, dated relationships</text>
+    <text class="detail" x="491" y="550">and credit policy rules</text>
+
+    <path class="route" d="M931 482H816"/>
+    <text class="link" x="871" y="465">SPARQL</text>
+    <rect x="932" y="393" width="308" height="179" rx="15" fill="#123d59"/>
+    <g class="icon" color="#76ecd4" transform="translate(956 417)">
+      <path d="m0 8 19-9 19 9-19 9ZM0 17l19 9 19-9M0 26l19 9 19-9"/>
+    </g>
+    <text class="port" x="1217" y="438" style="fill:#c3e3f2">:8098</text>
+    <text class="name" x="955" y="491" style="fill:white">Semantic API</text>
+    <text class="detail" x="955" y="523" style="fill:#e4f4fb">FastAPI · Access checks,</text>
+    <text class="detail" x="955" y="550" style="fill:#e4f4fb">calculations and evidence</text>
+
+    <!-- Each operational system runs in a separate container. -->
+    <rect x="40" y="625" width="40" height="26" rx="7" fill="#08786e"/>
+    <text class="tag" x="60" y="644">03</text>
+    <text class="zone" x="94" y="645">DATABASE CONTAINERS</text>
+    <path d="M1086 572V662Q1086 678 1070 678H168Q152 678 152 694V705M1070 678H1112Q1128 678 1128 694V705" stroke="#0b786e" stroke-width="3.2" fill="none"/>
+    <text x="1065" y="646" style="font-size:19px;font-weight:600;fill:#096d65;text-anchor:end">Read-only queries to the source systems</text>
+    <path class="route source" d="M152 695V711"/>
+    <path class="route source" d="M396 678V711"/>
+    <path class="route source" d="M640 678V711"/>
+    <path class="route source" d="M884 678V711"/>
+    <path class="route source" d="M1128 695V711"/>
+
+    <g transform="translate(152 715)">
+      <use xlink:href="#store"/>
+      <text class="db" y="84">KYC</text>
+      <text class="engine" y="112">MongoDB</text>
+      <text class="facts" y="145">Legal entities</text><text class="facts" y="169">and ownership</text>
+    </g>
+    <g transform="translate(396 715)">
+      <use xlink:href="#store"/>
+      <text class="db" y="84">Core banking</text>
+      <text class="engine" y="112">PostgreSQL</text>
+      <text class="facts" y="145">Accounts, balances</text><text class="facts" y="169">and transactions</text>
+    </g>
+    <g transform="translate(640 715)">
+      <use xlink:href="#store"/>
+      <text class="db" y="84">Lending</text>
+      <text class="engine" y="112">MySQL</text>
+      <text class="facts" y="145">Loans, guarantees</text><text class="facts" y="169">and collateral</text>
+    </g>
+    <g transform="translate(884 715)">
+      <use xlink:href="#store"/>
+      <text class="db" y="84">Trading</text>
+      <text class="engine" y="112">ClickHouse</text>
+      <text class="facts" y="145">Trades, valuations</text><text class="facts" y="169">and margin</text>
+    </g>
+    <g transform="translate(1128 715)">
+      <use xlink:href="#store"/>
+      <text class="db" y="84">Risk</text>
+      <text class="engine" y="112">PostgreSQL</text>
+      <text class="facts" y="145">Credit ratings</text><text class="facts" y="169">and approved limits</text>
+    </g>
+  </g>
+</svg>
