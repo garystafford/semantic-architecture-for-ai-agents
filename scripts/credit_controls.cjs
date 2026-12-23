@@ -277,12 +277,84 @@ async function main() {
     "one or more checks failed",
   );
 }
+async function pagination(s) {
+  const expected = oracle["U3.ties"].ordered;
+  const a = await s.ask(),
+    t = ticket(a);
+  let d = await s.first(),
+    cursor = "",
+    offset = 0;
+  assert.deepEqual(a.plan.order, ["members", "party"]);
+  assert.equal(a.plan.page_size, 10);
+  assert.equal(d.total, expected.length);
+  const initial = d.next;
+  for (;;) {
+    assert.equal(d.offset, offset);
+    assert.deepEqual(
+      fields(d, ["members", "party", "gross_usd"]),
+      expected.slice(offset, offset + 10),
+    );
+    if (
+      (s.k === "U3.page_total" && offset === 10) ||
+      (s.k === "U3.full_total" && offset === 0)
+    ) {
+      const scope = offset === 10 ? "page" : "all";
+      const v = await s.send("total", {
+        ticket: t,
+        scope,
+        cursor,
+        field: "gross_usd",
+      });
+      const rows = offset ? expected.slice(10, 20) : expected;
+      assert.equal(
+        v.value,
+        rows.reduce((n, r) => n + r[2], 0),
+      );
+      assert.equal(v.rows, rows.length);
+    }
+    offset += d.rows.length;
+    if (!d.next) break;
+    cursor = d.next;
+    d = await s.action("#next", "page");
+    await s.p.waitForFunction(
+      (n) =>
+        document.querySelector("#pageinfo").textContent.startsWith(n + "–"),
+      offset + 1,
+    );
+  }
+  assert.equal(offset, expected.length);
+  if (s.k === "U3.foreign") {
+    await s.p.evaluate(() => {
+      session = crypto.randomUUID();
+    });
+    denied(await s.send("page", { ticket: t, cursor: initial }));
+  }
+  if (s.k === "U3.altered")
+    denied(await s.send("page", { ticket: t, cursor: initial + "x" }));
+  if (s.k === "U3.stale") {
+    await admin("revoke");
+    try {
+      denied(await s.send("page", { ticket: t, cursor: initial }));
+    } finally {
+      await admin("restore");
+    }
+    assert.equal(
+      (await s.send("page", { ticket: t, cursor: initial })).error,
+      "expired",
+    );
+  }
+}
 async function other(enabled) {
+  if (parts.includes("pages"))
+    for (const k of Object.keys(questions).filter((x) => x.startsWith("U3.")))
+      await pair(k, pagination);
   if (enabled("roles")) {
     for (const k of ["U1.decision", "U1.full", "U1.scoped", "U1.simulation"])
       await pair(k, permit);
-    await pair("U1.summary", summary);
+    if (!parts.includes("portfolio")) await pair("U1.summary", summary);
   }
+  if (parts.includes("portfolio") && enabled("privacy"))
+    await pair("U1.summary", summary);
   if (enabled("privacy") || parts.includes("repeat")) {
     for (const k of [
       "U2.four",
@@ -362,7 +434,14 @@ async function ordered(s, d, simulation = false, next = false) {
       : oracle["U4.long"].values.total_gross_usd,
   );
   s.log.sizes = sizes;
-  if (s.k === "U4.long") assert.deepEqual(sizes, [10, 10, 3]);
+  if (s.k === "U4.long") {
+    assert.deepEqual(
+      sizes,
+      Array.from({ length: Math.ceil(expected.length / 10) }, (_, i) =>
+        Math.min(10, expected.length - 10 * i),
+      ),
+    );
+  }
 }
 async function permit(s) {
   const { k, p, send, action } = s,
@@ -737,7 +816,7 @@ async function rollover() {
       const successor = await session(
         privacy ? "U2.six" : k,
         privacy ? (ch === "REST" ? "MCP" : "REST") : ch,
-        { release: "h16nextv16" },
+        { release: oracle[k].successor || "h16nextv16" },
       );
       try {
         assert.notEqual(s.prior, current);
@@ -749,7 +828,7 @@ async function rollover() {
         await successor.open();
         const newJob = await successor.ask();
         assert.notEqual(ticket(newJob), first);
-        assert.equal(newJob.plan.release, "h16nextv16");
+        assert.equal(newJob.plan.release, oracle[k].successor || "h16nextv16");
         const page = await successor.first();
         if (privacy) {
           assert.deepEqual(newJob.plan.where, ["eq", "$region", "150"]);

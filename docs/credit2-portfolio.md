@@ -28,7 +28,7 @@ Borrowers drew 47.4% of committed loan amounts. [Bank of America’s 2025 commer
 
 ## Verification and recovery
 
-The [reconciliation](../scripts/credit_portfolio_checks.py) regenerates the issued source records from seed 1616 in a separate process. It uses ownership events, statements, signed limits, contract terms, currency rates and trading marks to calculate expected group figures. It compares those figures with paginated responses from the installed app. Only query inputs go to the app. The app reads the five native stores and the graph. The archived 231 regression cases use their own original data.
+The [reconciliation](../scripts/credit_portfolio_checks.py) regenerates the issued source records from seed 1616 in a separate process. It uses ownership events, statements, signed limits, contract terms, currency rates and trading marks to calculate expected group figures. It compares those figures with paginated responses from the installed app. Only query inputs go to the app. The app reads the five native stores and the graph. The [231-case portfolio regression](credit2-regression.md) keeps the original cases and adds full-portfolio checks for the corporate questions. The older archived replay still uses its original data.
 
 From the installed worktree with HC16_HOME configured, run the following with a fresh destination.
 

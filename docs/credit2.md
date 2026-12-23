@@ -64,6 +64,8 @@ python -m scripts.h16_publish credit2_portfolio h16v5port h16worked --baseline r
 
 ## Verification and scope
 
+The [portfolio regression](credit2-regression.md) covers the 231 original scenarios. It includes fresh local AI requests and separate checks of all 151 corporate questions on the complete portfolio.
+
 Run the following against the installed demo from the worktree. The live checks use both REST and MCP with the local combined analyst account. They do not invoke a model.
 
 ```sh
@@ -75,7 +77,7 @@ HC16_PORT=8098 python -m scripts.credit_checks credit
 
 The worked case checks source participation, exposure, limits, branch allocation, the book and peer denominators, shared collateral and the signed entries supporting one servicing balance. The separate unit example of a $5 million guarantee on $10 million owed by two borrowers also checks that a $1 million payment reduces the remaining protection to $4 million.
 
-On a machine with the archived full3 bank, `python -m scripts.credit_regression output/replay.json` uses a new temporary service and the original source data. Supply an unused output file in an existing directory. The replay matched 177 cases across 24 families on both interfaces. Of the 231 original cases, 27 lacked an archived executable job and 27 required separate access or lifecycle checks. This comparison uses saved query plans and expected results. It does not test model interpretation of 231 questions.
+For comparison with the previous release, on a machine with the archived full3 bank, `python -m scripts.credit_regression output/replay.json` uses a new temporary service and the original source data. Supply an unused output file in an existing directory. The replay matched 177 cases across 24 families on both interfaces. Of the 231 original cases, 27 lacked an archived executable job and 27 required separate access or lifecycle checks. This comparison uses saved query plans and expected results. It does not test model interpretation of 231 questions.
 
 The [remaining 54 cases](credit2-controls.md) use a separate browser test with both REST and MCP, the original five-source validation bank, six user roles and the local model for permitted questions. The test checks rejected source deliveries, customer searches, permissions, privacy of totals and recovery after interruptions. It runs against isolated copies of the 2.0 service. It leaves the demonstration bank and its job history in place.
 

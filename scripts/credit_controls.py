@@ -120,10 +120,11 @@ def run(*args, data=None):
 
 
 class Replica:
-    def __init__(self, base, folder, out):
+    def __init__(self, base, folder, out, bundles=None):
         self.project = "credit-check-" + secrets.token_hex(6)
         self.name = self.project + "-semantic"
-        self.home = base / "full3"
+        self.home = base if bundles else base / "full3"
+        self.bundles = bundles or {}
         self.out = out
         self.folder = folder
         self.state = None
@@ -163,7 +164,7 @@ class Replica:
         return subprocess.check_output([*cmd, *args], env=env, text=True).strip()
 
     def ontology(self, bundle):
-        path = self.home / "bundles" / bundle
+        path = self.home / "bundles" / self.bundles.get(bundle, bundle)
         meta = check_bundle(path)
         readers = self.folder / (bundle + ".json")
         users = [
@@ -192,7 +193,7 @@ class Replica:
             PLATFORM_VOLUMES_EXTERNAL="false",
             HC16_PORT=str(PORT),
             MANIFEST_ID=sha(path / "manifest.json"),
-            APP_BUNDLE=bundle,
+            APP_BUNDLE=self.bundles.get(bundle, bundle),
             GRAPH_VERSION=meta["graph"],
         )
         self.projects[bundle] = (
@@ -216,7 +217,7 @@ class Replica:
     def ready(self):
         expected = self.projects[self.bundle][1]["MANIFEST_ID"]
         with httpx.Client(trust_env=False, timeout=3) as http:
-            for _ in range(150):
+            for _ in range(400):
                 try:
                     d = http.get(f"http://127.0.0.1:{PORT}/ready").json()
                     if d.get("ready"):
@@ -282,7 +283,7 @@ class Replica:
             user = hashlib.sha256(
                 (self.home / "secrets" / ("user-" + role)).read_text().strip().encode()
             ).hexdigest()
-            q = read(self.home / "questions.json")["U1.scoped"]
+            q = read(self.out / "questions.json")["U1.scoped"]
             return run(
                 "docker",
                 "exec",

@@ -211,6 +211,7 @@ async def group_request(question, details, model):
     available = set(details["fields"])
     patterns = {
         "party": r"\b(?:id|ids|identifier|identifiers)\b",
+        "members": r"\bmember count\b",
         "gross_usd": r"\bgross\b",
         "undrawn_usd": r"\b(?:unused|undrawn)\b",
         "limit_usd": r"\blimits?\b",
@@ -236,6 +237,16 @@ async def group_request(question, details, model):
         "descending group IDs": ["-party"],
         "group records without sorting": [],
     }
+    if {"members", "party"} <= set(requested):
+        modes.update(
+            {
+                "ascending member count then ascending group IDs": ["members", "party"],
+                "descending member count then ascending group IDs": [
+                    "-members",
+                    "party",
+                ],
+            }
+        )
     choice = await choose_one(
         "Choose the ordering for individual worldwide group records. The projected fields are "
         + canonical(requested)

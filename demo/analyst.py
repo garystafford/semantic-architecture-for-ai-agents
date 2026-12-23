@@ -725,6 +725,54 @@ async def ask(
                 previous["release"] == release and previous["as_of"] == day,
                 "start a new analysis for a different view",
             )
+    from demo.banking_reports import prepare, supports
+
+    if (
+        not previous
+        and os.getenv("HC16_PROVIDER") == "local"
+        and generate_fn is generate
+        and "parties" in sources
+        and supports(question)
+        and not (
+            release in available.get("credit_releases", [])
+            and company_source(question)
+            and "alias" not in question.casefold()
+            and "identifier" not in question.casefold()
+            and "registration number" not in question.casefold()
+        )
+    ):
+        replies = []
+
+        async def select_model(messages, *, schema):
+            raw = await generate_fn(messages, schema=schema)
+            replies.append(raw)
+            return raw
+
+        proposal = await prepare(
+            question, day, subjects, available, select_model, client, release
+        )
+        if not proposal:
+            return {
+                "clarification": "I could not identify a matching banking report. Please specify the records and fields you need."
+            }, replies
+        if "clarification" in proposal:
+            return proposal, replies
+        lookup = proposal.pop("lookup", None)
+        if subjects:
+            proposal["subjects"] = subjects
+        proposal.update(release=release, as_of=day, clauses={"request": question})
+        try:
+            bound = Plan.model_validate(proposal)
+            check_calculation(question, bound)
+            check_meaning(question, bound)
+        except ValueError as exc:
+            return {"clarification": str(exc)[:360]}, replies
+        result = await client.call(
+            "query", plan=bound.model_dump(), idempotency_key=secrets.token_hex(20)
+        )
+        if "ticket" in result:
+            result.update(plan=bound.model_dump(), lookup=[lookup] if lookup else [])
+        return result, replies
     group_extract = (
         generate_fn is generate
         and os.getenv("HC16_PROVIDER") == "local"

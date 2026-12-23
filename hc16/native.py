@@ -24,6 +24,10 @@ def fingerprint(rows):
     return [len(hashes), hashlib.sha256(b"".join(hashes)).hexdigest()]
 
 
+def verify_inventory(table, received, issued):
+    require(received == issued, "source inventory mismatch " + table)
+
+
 def root():
     return Path(os.environ.get("HC16_HOME", "output/v16"))
 
@@ -143,10 +147,7 @@ class Reader(Bank):
         proof = fingerprint(records)
         self.audit.append([source, t, part, proof, query])
         if verify:
-            require(
-                proof == self.manifest["parts"][str(part)][t],
-                "source inventory mismatch " + t,
-            )
+            verify_inventory(t, proof, self.manifest["parts"][str(part)][t])
         return records
 
     def read_part(self, part, tables):

@@ -193,7 +193,7 @@ def omit_observations(contracts, rows, manifest, packet, gaps):
         manifest["declared_gaps"][str(packet)] = gaps
 
 
-def main(name, domain, n, seed, producer=build, declared_gaps=None):
+def main(name, domain, n, seed, producer=build, declared_gaps=None, *, treasury=None):
     os.umask(0o077)
     where = partition(name)
     where.mkdir(mode=0o700, parents=True)
@@ -265,7 +265,9 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None):
             omit_observations(contracts, rows, m, i, gaps)
             del contracts
             if i == 0:
-                if bank:
+                if treasury is not None:
+                    rows["fx"] = list(treasury(seed))
+                elif bank:
                     from scripts.credit_bank import rates
 
                     rows["fx"] = list(rates(seed))

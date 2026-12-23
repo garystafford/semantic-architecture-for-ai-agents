@@ -587,3 +587,178 @@ def test_portfolio_rates_and_limits_are_reproducible():
             assert 1274 <= value <= 1290
         if currency == "USD":
             assert value == 10000
+
+
+def test_bank_report_valuation_and_knowledge_dates_are_separate():
+    from demo.banking_reports import bind
+
+    p = bind(
+        "Trade marks by valuation date",
+        "Marks on November 30 and December 31, 2025 restated as known by January 31, 2026",
+        "2025-12-31",
+        ["deal"],
+    )
+    assert p["known_at"] == "2026-01-31"
+    assert p["where"] == [
+        "or",
+        ["eq", "$valued", "2025-11-30"],
+        ["eq", "$valued", "2025-12-31"],
+    ]
+    assert (
+        bind(
+            "Trade marks by valuation date",
+            "Marks on November 31, 2025",
+            "2025-12-31",
+            [],
+        )
+        is None
+    )
+
+
+def test_bank_report_ledger_intent_must_match_the_user():
+    import asyncio
+    import json
+
+    from demo.banking_reports import prepare
+
+    async def interpret(**intent):
+        async def model(messages, *, schema):
+            assert schema["required"] == ["account", "entry", "attribute"]
+            return json.dumps(intent)
+
+        return await prepare(
+            "Show recorded purpose for entry 123 of account ACC7 booked in April 2026",
+            "2026-04-30",
+            ["person"],
+            {"sources": ["postings"], "operations": []},
+            model,
+            None,
+            "sample",
+        )
+
+    expected = {"account": "ACC7", "entry": 123, "attribute": "purpose"}
+    p = asyncio.run(interpret(**expected))
+    assert p["select"]["purpose"] == "$purpose" and "counterparty" not in p["select"]
+    assert p["where"] == ["and", ["eq", "$account", "ACC7"], ["eq", "$seq", 123]]
+    for changed in (
+        {"attribute": "counterparty"},
+        {"account": "ACC"},
+        {"entry": 12},
+    ):
+        assert asyncio.run(interpret(**(expected | changed))) is None
+
+
+def test_bank_report_direct_children_and_ultimate_group_differ():
+    from demo.banking_reports import bind
+
+    t = "Every direct subsidiary has guarantees"
+    q = "Is there at least one direct subsidiary and does every direct subsidiary have an obligation?"
+    p = bind(t, q, "2025-12-31", ["A"])
+    assert p["source"] == "parties"
+    assert p["select"]["flag"][:2] == ["and", ["any", "children", "s", True]]
+    assert (
+        bind(
+            t,
+            "Does every direct subsidiary of the group have obligations?",
+            "2025-12-31",
+            ["A"],
+        )["source"]
+        == "groups"
+    )
+
+
+def test_bank_report_follows_same_descendant_for_both_conditions():
+    from demo.banking_reports import bind
+
+    p = bind(
+        "Guarantees by controlled descendants registered in a country",
+        "Which controlled descendants registered in Japan guarantee a loan?",
+        "2025-12-31",
+        ["X"],
+    )
+    assert p["select"]["flag"] == [
+        "any",
+        "descendants",
+        "s",
+        ["and", ["eq", "$s.country", "JP"], ["any", "s.sureties", "g", True]],
+    ]
+
+
+def test_bank_report_does_not_replace_advanced_analysis():
+    from demo.banking_reports import supports
+
+    assert not supports("Which group has the highest drawn exposure?")
+    assert not supports("Which trading portfolios have offsetting trades?")
+    assert not supports("Show available credit for each facility.")
+    assert not supports("Did an acquisition create a breach?")
+    assert supports("List active facilities with maturity dates.")
+
+
+def test_bank_report_maturity_bounds():
+    from demo.banking_reports import bind
+
+    title = "Active facilities and maturities"
+    assert bind(title, "List facilities maturing after close", "2025-12-31", []) is None
+    p = bind(
+        title,
+        "List facilities maturing strictly after close through February 28, 2026 inclusive",
+        "2025-12-31",
+        [],
+    )
+    assert p["where"] == [
+        "and",
+        ["gt", "$maturity", "2025-12-31"],
+        ["le", "$maturity", "2026-02-28"],
+    ]
+
+
+def test_bank_report_does_not_guess_missing_alias():
+    import asyncio
+
+    from demo.banking_reports import prepare
+
+    class Directory:
+        async def call(self, op, **args):
+            assert op == "find" and args["q"] == "Wide Harbor"
+            return {"rows": [{"id": "A"}, {"id": "B"}]}
+
+    async def model(messages, *, schema):
+        return '{"report":"legal"}'
+
+    result = asyncio.run(
+        prepare(
+            "What is the legal name for the alias Wide Harbor?",
+            "2025-12-31",
+            [],
+            {"sources": ["parties"], "operations": []},
+            model,
+            Directory(),
+            "sample",
+        )
+    )
+    assert "Several records" in result["clarification"] and "subjects" not in result
+
+
+def test_native_inventory_detects_same_total_different_transactions():
+    from hc16.native import fingerprint, verify_inventory
+
+    issued = fingerprint([("a", 200), ("b", 300)])
+    verify_inventory("postings", fingerprint([("b", 300), ("a", 200)]), issued)
+    with pytest.raises(ValueError, match="source inventory mismatch postings"):
+        verify_inventory("postings", fingerprint([("a", 250), ("b", 250)]), issued)
+
+
+def test_bank_report_preserves_posting_basis_and_month():
+    from demo.banking_reports import bind
+
+    p = bind(
+        "Signed ledger postings",
+        "Show April 2026 postings by value date",
+        "2026-04-30",
+        [],
+    )
+    assert p["since"] == "2026-04-01" and p["date_basis"] == "value"
+    assert (
+        bind("Signed ledger postings", "Show April 2026 postings", "2026-05-31", [])
+        is None
+    )
