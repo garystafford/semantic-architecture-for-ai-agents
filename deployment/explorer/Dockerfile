@@ -16,7 +16,7 @@ COPY --from=frontend /build/dist/site ./site
 COPY --from=upstream /build/LICENSE /build/thirdparty.txt ./site/
 COPY --from=upstream /build/node_modules/sparqljs ./node_modules/sparqljs
 COPY --from=upstream /build/node_modules/rdf-data-factory ./node_modules/rdf-data-factory
-COPY server.cjs .
+COPY --chmod=0644 server.cjs .
 LABEL org.opencontainers.image.title="Zazuko Graph Explorer · Harbor Credit" org.opencontainers.image.source="https://github.com/zazuko/graph-explorer" org.opencontainers.image.revision="a748252d29b40e9f4fd41f18a88c0485d236e991"
 USER node
 EXPOSE 10444

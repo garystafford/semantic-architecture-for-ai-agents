@@ -24,7 +24,7 @@ flowchart TB
   UI["Local analyst UI"] --> Host["Host, role token and interaction"]
   Host <--> AI["Explicitly selected model provider"]
   Host -->|REST or MCP| API["FastAPI · typed plans, policy and computations"]
-  API <--> Jobs[("Private results, grants and disclosure history")]
+  API <--> Jobs[("Private results, revocations and disclosure history")]
   API --> Index[("Read-only identity decisions and directory")]
   API -->|SPARQL| Fuseki["Apache Jena Fuseki · ontology and dated paths"]
   Explorer["Zazuko Graph Explorer"] -->|Read-only SPARQL| Fuseki
@@ -77,9 +77,26 @@ An example editable plan follows. The values are user inputs. They are absent fr
 
 Field expressions start with `$`. Quantifiers bind a variable for each related fact. Put conditions on the same related record inside one quantifier. To require different records, bind two variables and compare their identifiers. Aggregates and ordering name projected columns. Formula inputs inherit authorization, units and nulls. Inspect the [plan validator](../hc16/planner.py) for the complete grammar. A validated plan can still misunderstand the business question.
 
+## Storage
+
+R2 means release 2 of the synthetic data. The same storage layout applies to other published bundles. The two Compose projects use seven persistent Docker volumes across eight containers.
+
+| Service | Persistent volume | Contents |
+| --- | --- | --- |
+| KYC, core banking, lending, risk and trading | One per database | Five independent data stores |
+| Apache Jena Fuseki | `graphs` | TDB2 indexes for published graphs |
+| FastAPI | `state` | Jobs, results, disclosure history and steward decisions |
+| Zazuko Graph Explorer | None | Saved layouts stay in the browser |
+
+MongoDB runs standalone. Its unused `/data/configdb` directory is a temporary filesystem. Customer data persists under `/data/db`.
+
+FastAPI reads the selected `$HC16_HOME/bundles/<bundle>` directory through a read-only bind mount. Fuseki mounts only its compressed graph input. Keep the bundle unchanged. The launcher checks the manifest, file hashes and exact directory contents. Keep private evidence, notes and answer keys outside the bundle.
+
+Compose mounts file-backed secrets under `/run/secrets`. All three application services receive the graph key. Only FastAPI receives the role grants and the reader passwords for the selected publication. The launcher derives an owner-only `readers-<manifest hash>.json` from the individual reader files. Role tokens stay on the host. Protect the host files and their backups. Local Compose leaves the source files on disk.
+
 ## First installation
 
-From the repository root, use Python 3.11, Docker with Compose v2 or later, and a POSIX shell. The [database stack](../compose.yaml) owns the five source volumes. The [application stack](../compose.app.yaml) builds from public images and uses the default database network. For a custom database project, export `BANK_NETWORK` with its actual network name.
+From the repository root, use Python 3.11, Docker with Compose v2 or later, and a POSIX shell. Run the commands as your regular user. The local Docker engine needs access to the private host directory. On Docker Desktop, allow file sharing for that location. The [database stack](../compose.yaml) owns the five source volumes. The [application stack](../compose.app.yaml) builds from public images and uses the default database network. For a custom database project, export `BANK_NETWORK` with its actual network name.
 
 Run the following **once on an empty installation**. The full R2 data set contains 17,848,146 rows. Use [recovery](#run-and-recover) for an existing bank. The loader creates new namespaces and users and refuses to reuse the release directories.
 
@@ -99,7 +116,7 @@ deployment/harbor verify
 deployment/harbor analyst --principal combined
 ```
 
-The loader creates reader credentials. Publication reads the five databases and builds the graph and identity indexes. Deployment stages the inputs and creates local role tokens. Only the optional hosted model needs an API key. Run the analyst in the foreground and stop it with Ctrl-C.
+The loader creates reader credentials. Publication reads the five databases and builds the graph and identity indexes. Deployment validates the publication, prepares Compose secrets and creates local role tokens. Only the optional hosted model needs an API key. Run the analyst in the foreground and stop it with Ctrl-C.
 
 ### Check the regenerated data
 
@@ -123,6 +140,20 @@ PY
 | h16people2 | 16,282 | `0095f937f0e3338c30a437c00e0d191c33c6c1eef7199deea05ba4313b1544c9` |
 | h16diag2 | 59,988 | `cf56d7f6f1e9a949c79c9cadb18a3f1020c217131c4e6c7e8b35efda88f590ed` |
 
+## Upgrade an existing installation
+
+For the previous two-file layout, keep the same Compose projects, data directories and published bundle. Wait for active jobs to finish. Back up the databases, application state, host publication, credentials and experiment files. Record the old mounts with `docker inspect` before replacing containers. Confirm that MongoDB uses the standalone configuration and its `/data/configdb` is empty. Stop if it contains data.
+
+```sh
+docker compose exec -T kyc ls -A /data/configdb
+# Continue only after confirming the directory is empty.
+docker compose up -d --wait --no-deps --renew-anon-volumes kyc
+deployment/harbor deploy r2
+deployment/harbor verify
+```
+
+Use your existing bundle name in place of `r2` if it differs. Deployment recreates the application services with the original graph and state volumes. Skip the loader and publisher. Compare job history, queries and the mounted volume names before retiring any detached volumes. The former `_nq`, `_release`, `_graphkey` and `_readers` volumes contain copies of host files. Verify every copy against its original, including credentials and grants. Remove only confirmed duplicates and the empty anonymous configuration volume by exact name. The deployment script never prunes volumes.
+
 ## Run and recover
 
 The [launcher](../deployment/harbor) defaults to `~/.local/share/harbor-credit/v16`. To use another directory, set `HC16_HOME` to its absolute path before loading, publishing and running. Keep this directory and `~/.config/enterprise-semantic-intelligence` owner-only. Run from the repository root.
@@ -136,8 +167,8 @@ deployment/harbor analyst --principal combined
 
 Use `deployment/harbor compose stop` to stop all three application services. Stop the databases separately with `docker compose stop`. Both retain data.
 
-- **Missing images, application inputs or graph volume** — With the matching databases, `bundles/r2` and `secrets` intact, run `deployment/harbor deploy r2` to build, stage and start the application. The launcher writes `app.env`. Fuseki reloads the graph on an empty graph volume. Compose assigns project-scoped volumes. No existing Docker volume names are required.
-- **Moving from the previous layout** — Stop the old services before reusing their ports. Back up and transfer the stopped semantic service's entire `/state` directory to the new project's empty state volume before starting it. Use `deployment/harbor deploy r2 --prepare-only` and `deployment/harbor compose create` to provision the new volumes first. Keep the originals until you verify the transfer.
+- **Missing images, application inputs or graph volume** — With the matching databases, `bundles/r2` and `secrets` intact, run `deployment/harbor deploy r2` to rebuild and start the application. Use `--no-build` only when the matching images are already local. The launcher writes `app.env`. Fuseki reloads the graph on an empty graph volume. Compose assigns project-scoped volumes. No existing Docker volume names are required.
+- **Moving to a different Compose project** — Stop the old services before reusing their ports. Back up and transfer the stopped semantic service's entire `/state` directory to the new project's empty state volume before starting it. Use `deployment/harbor deploy r2 --prepare-only` and `deployment/harbor compose create` to provision the new volumes first. Keep the originals until you verify the transfer.
 - **Database loss** — Restore a consistent backup with the matching credentials or regenerate a separate installation using the recipe above. A graph export alone cannot restore the bank.
 - **History** — Back up the state volume, local publication directory and original experiment artifacts separately. Regeneration cannot recover old jobs, steward actions, disclosure history or the exact model traces. Git contains selected reports and redacted evidence. Avoid `down -v` and volume pruning when retaining data.
 

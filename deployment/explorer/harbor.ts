@@ -81,6 +81,63 @@ function initialQuery(name: string) {
   } ORDER BY ?s LIMIT 8`;
 }
 
+// Keep the shared ontology in front. Never union control snapshots across dates.
+function setupPicker(graphs: string[], requested: string) {
+  const browse = document.getElementById("browse") as HTMLButtonElement;
+  const picker = document.getElementById("picker") as HTMLFormElement;
+  const family = document.getElementById("family") as HTMLSelectElement;
+  const partition = document.getElementById("partition") as HTMLSelectElement;
+  const collator = new Intl.Collator("en", { numeric: true });
+  const items = graphs.filter(g => g !== ontology).sort(collator.compare).map(g => {
+    const name = g.slice("urn:hc16:".length);
+    const match = /^(h16[a-z0-9]+):(\d+)(?::([a-f0-9]{64}))?$/.exec(name);
+    if (!match) return { g, group: "Reference data", part: "", label: name.replace(/^reference:/, "") };
+    const [, group, part, hash] = match;
+    const label = hash ? "Control snapshot · " + hash.slice(0, 12) : "Identities";
+    return { g, group, part, label };
+  });
+  if (!items.length) {
+    browse.hidden = true;
+    return;
+  }
+  const current = items.find(item => item.g === requested);
+  for (const group of new Set(items.map(item => item.group)))
+    family.add(new Option(group, group));
+  function showGraphs() {
+    select.replaceChildren();
+    for (const item of items) {
+      if (item.group !== family.value || item.part !== partition.value) continue;
+      const option = new Option(item.label, item.g);
+      option.title = item.g;
+      select.add(option);
+    }
+  }
+  function showPartitions() {
+    partition.replaceChildren();
+    const parts = items.filter(item => item.group === family.value).map(item => item.part);
+    for (const part of new Set(parts)) partition.add(new Option("Partition " + part, part));
+    partition.hidden = !parts[0];
+    showGraphs();
+  }
+  function expand(open: boolean) {
+    picker.hidden = !open;
+    browse.setAttribute("aria-expanded", String(open));
+    browse.textContent = open ? "Hide named graphs" : "Browse named graphs";
+  }
+  family.onchange = showPartitions;
+  partition.onchange = showGraphs;
+  browse.onclick = () => expand(picker.hidden);
+  browse.disabled = false;
+  if (current) family.value = current.group;
+  showPartitions();
+  if (current) {
+    partition.value = current.part;
+    showGraphs();
+    select.value = current.g;
+    expand(true);
+  }
+}
+
 async function start(container: HTMLDivElement) {
   const response = await fetch("/graphs");
   if (!response.ok) throw Error("Graph catalog unavailable");
@@ -89,34 +146,11 @@ async function start(container: HTMLDivElement) {
     new URLSearchParams(location.search).get("graph") || ontology;
   if (!graphs.includes(requested))
     throw Error("The requested graph is not in this release");
-  // Put the small reference and personal graphs before the corporate partitions.
-  const collator = new Intl.Collator("en", { numeric: true });
-  const sorted: string[] = graphs.sort(
-    (a: string, b: string) =>
-      Number(a.startsWith("urn:hc16:h16corp")) -
-        Number(b.startsWith("urn:hc16:h16corp")) || collator.compare(a, b)
-  );
-  select.replaceChildren();
-  for (const g of [ontology, ...sorted.filter((x) => x !== ontology)]) {
-    const label = g
-      .slice("urn:hc16:".length)
-      .replace(
-        /:([a-f0-9]{64})$/,
-        (_, hash) => " · control " + hash.slice(0, 12)
-      );
-    const option = new Option(label, g);
-    option.title = g;
-    select.add(option);
-  }
-  select.value = requested;
-  select.title = requested;
-  select.disabled = false;
-  select.onchange = () => {
-    location.assign("/?graph=" + encodeURIComponent(select.value));
-  };
+  setupPicker(graphs, requested);
   state.title = "Graph release " + release;
   state.textContent = "Apache Jena Fuseki · Read only";
-  document.title = "Zazuko Graph Explorer · " + select.selectedOptions[0].text;
+  document.title = "Zazuko Graph Explorer · " +
+    (requested === ontology ? "Entity model" : requested.slice(9));
   const dataProvider = new SparqlDataProvider(
     {
       endpointUrl: "/sparql?graph=" + encodeURIComponent(requested),

@@ -8,7 +8,37 @@ from pathlib import Path
 import httpx
 
 from esi.harbor.source import sha
-from hc16.contract import digest, require
+from hc16.contract import require
+from hc16.native import check_name
+
+
+def check_bundle(bundle):
+    """Only published files may be visible through the read-only directory mount."""
+    require(not bundle.is_symlink(), "Unexpected bundle link")
+    manifest = bundle / "manifest.json"
+    require(manifest.is_file() and not manifest.is_symlink(), "Missing manifest")
+    meta = json.loads(manifest.read_text())
+    require(meta["bundle"] == bundle.name, "Publication name mismatch")
+    expected = {"manifest.json", "graph.nq.gz"}
+    for name in meta["releases"]:
+        check_name(name)
+        expected.update((name + ".json", name + ".sqlite"))
+    require(
+        {p.name for p in bundle.iterdir()} == expected
+        and all(
+            (bundle / f).is_file() and not (bundle / f).is_symlink()
+            for f in expected
+        ),
+        "Unexpected, linked or missing publication files",
+    )
+    require(sha(bundle / "graph.nq.gz") == meta["graph"], "Publication graph mismatch")
+    for name, release in meta["releases"].items():
+        require(
+            sha(bundle / (name + ".json")) == release["manifest"]
+            and sha(bundle / (name + ".sqlite")) == release["index"],
+            "Publication population mismatch",
+        )
+    return meta
 
 
 def check_files(home):
@@ -22,12 +52,11 @@ def check_files(home):
     bundle = home / "bundles" / selected
     manifest = bundle / "manifest.json"
     require(sha(manifest) == config["MANIFEST_ID"], "Publication manifest mismatch")
-    meta = json.loads(manifest.read_text())
+    meta = check_bundle(bundle)
     require(
         config["COMPOSE_PROJECT_NAME"] == "harbor"
         and config["HC16_PORT"] == "8096"
-        and meta["bundle"] == selected
-        and meta["graph"] == config["GRAPH_VERSION"] == sha(bundle / "graph.nq.gz"),
+        and meta["graph"] == config["GRAPH_VERSION"],
         "Publication graph or project mismatch",
     )
     require(
@@ -35,13 +64,6 @@ def check_files(home):
         == ["cases", "corporate", "retail"],
         "Unexpected populations",
     )
-    for name, release in meta["releases"].items():
-        description = json.loads((bundle / (name + ".json")).read_text())
-        require(
-            digest(description) == release["manifest"]
-            and sha(bundle / (name + ".sqlite")) == release["index"],
-            "Publication population mismatch",
-        )
     return config
 
 
