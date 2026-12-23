@@ -52,7 +52,7 @@ Subsequent reviews prompted changes to posting-time identity and holder attribut
 
 ## Reproduction and evidence locations
 
-See [the runbook](harbor-v16.md). The local directory `output/v16` is intentionally ignored by Git. It contains private query traces, principal records and source keys. Keep raw evidence local.
+See [the runbook](harbor.md). The local directory `output/v16` is intentionally ignored by Git. It contains private query traces, principal records and source keys. Keep raw evidence local.
 
 | Evidence | Private relative location |
 |---|---|

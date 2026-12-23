@@ -1,6 +1,6 @@
 # Harbor Credit v1.6 R2 deployment verification
 
-On December 22, 2026, the [primary local deployment](harbor-v16.md#run-and-recover) moved to the main checkout with the permanent R2 data. The application tree at `48a567b` includes merge `fcee0a3` and the pytest discovery fix. This record documents that deployment retrospectively.
+On December 22, 2026, the [primary local deployment](harbor.md#run-and-recover) moved to the main checkout with the permanent R2 data. The application tree at `48a567b` includes merge `fcee0a3` and the pytest discovery fix. This record documents that deployment retrospectively.
 
 | Check | Observed result |
 | --- | --- |

@@ -18,7 +18,7 @@ def pins():
             "demo/analyst.py",
             "demo/analyst.html",
             "demo/agent.py",
-            "scripts/h16_deploy.py",
+            "scripts/deploy.py",
             "scripts/h16_cases.py",
             "docs/harbor-v16-half-run.md",
             "docs/harbor-v16-cases.json",

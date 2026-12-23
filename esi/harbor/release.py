@@ -129,11 +129,10 @@ def implementation():
         for name in [
             "harbor/Harbor.java",
             "harbor/Portfolio.java",
-            "compose.portfolio.yaml",
-            "harbor/Dockerfile",
-            "harbor/launch",
+            "compose.app.yaml",
+            "deployment/Dockerfile",
+            "deployment/Temporal.java",
             "pyproject.toml",
-            "compose.harbor.yaml",
         ]
     )
     return {str(p.relative_to(ROOT)): sha(p) for p in sorted(paths)}

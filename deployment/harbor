@@ -1,0 +1,35 @@
+#!/bin/sh
+# Operate the application independently of the five database services.
+set -eu
+umask 077
+export HC16_HOME="${HC16_HOME:-$HOME/.local/share/harbor-credit/v16}"
+case "$HC16_HOME" in
+  /*) ;;
+  *) echo "HC16_HOME must be an absolute path" >&2; exit 2 ;;
+esac
+cd "$(dirname "$0")/.."
+release="$HC16_HOME/app.env"
+unset BUILD_ID GRAPH_BUILD GRAPH_VERSION MANIFEST_ID APP_BUNDLE HC16_PORT HC16_VALIDATION COMPOSE_PROJECT_NAME
+case "${1:-}" in
+  deploy)
+    shift
+    exec .venv/bin/python -m scripts.deploy "$@"
+    ;;
+  compose|analyst|verify)
+    if [ ! -r "$release" ]; then
+        echo "Missing app publication in $HC16_HOME. Deploy a published bundle first." >&2
+        exit 1
+    fi
+    ;;
+  *)
+    echo "Usage: deployment/harbor {deploy|compose|analyst|verify} [args...]" >&2
+    exit 2
+    ;;
+esac
+command=$1
+shift
+case "$command" in
+  compose) exec docker compose -p harbor --env-file "$release" -f compose.app.yaml "$@" ;;
+  analyst) exec .venv/bin/python -m demo.analyst "$@" ;;
+  verify) exec .venv/bin/python -m scripts.verify_runtime ;;
+esac

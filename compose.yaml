@@ -1,4 +1,5 @@
 # Local synthetic demo only. Ports are loopback-bound; no production credentials.
+name: enterprise-semantic-intelligence
 services:
   kyc:
     healthcheck:

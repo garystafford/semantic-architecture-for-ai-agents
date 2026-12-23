@@ -152,7 +152,7 @@ async def main(release):
                 [
                     sys.executable,
                     "-m",
-                    "scripts.h16_access",
+                    "scripts.access",
                     action,
                     "relationship",
                     *args,

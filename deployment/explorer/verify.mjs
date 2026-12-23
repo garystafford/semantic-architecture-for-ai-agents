@@ -1,4 +1,4 @@
-// Local smoke test for the separately deployed viewer. Requires Node 20+.
+// Local smoke test for the application viewer. Requires Node 20+.
 import assert from "node:assert/strict";
 
 const origin = "http://127.0.0.1:10444";
@@ -10,7 +10,7 @@ const { graphs, release } = await catalog.json();
 assert.match(release, /^[a-f0-9]{64}$/);
 assert.ok(graphs.includes(ontology));
 const controls = graphs
-  .filter((g) => /^urn:hc16:h16corp[^:]*:\d+:[a-f0-9]{64}$/.test(g))
+  .filter((g) => /^urn:hc16:h16[a-z0-9]+:\d+:[a-f0-9]{64}$/.test(g))
   .sort();
 assert.ok(controls.length);
 console.log("Live graph release", release, "named graphs", graphs.length);

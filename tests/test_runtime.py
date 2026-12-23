@@ -1,15 +1,18 @@
 """Offline checks for the permanent R2 launcher and its release boundaries."""
 
+import io
 import json
 import os
 import subprocess
+import tarfile
 
 import httpx
 import pytest
 
 from esi.harbor.source import sha
 from hc16.contract import digest
-from scripts.h16_verify_runtime import check_files, verify
+from scripts import deploy
+from scripts.verify_runtime import check_files, verify
 
 
 @pytest.fixture
@@ -19,19 +22,27 @@ def home(tmp_path):
     graph = folder / "graph.nq.gz"
     graph.write_bytes(b"graph fixture")
     releases = {}
-    for name in ("h16corp2", "h16people2", "h16diag2"):
+    for name, domain in [
+        ("h16corp2", "corporate"),
+        ("h16diag2", "cases"),
+        ("h16people2", "retail"),
+    ]:
         index = folder / (name + ".sqlite")
         index.write_bytes(name.encode())
         detail = {"name": name}
         (folder / (name + ".json")).write_text(json.dumps(detail))
-        releases[name] = {"index": sha(index), "manifest": digest(detail)}
+        releases[name] = {
+            "domain": domain,
+            "index": sha(index),
+            "manifest": digest(detail),
+        }
     manifest = folder / "manifest.json"
     manifest.write_text(
         json.dumps({"bundle": "r2", "graph": sha(graph), "releases": releases})
     )
-    (tmp_path / "r2.env").write_text(
-        f"MANIFEST_ID={sha(manifest)}\nGRAPH_VERSION={sha(graph)}\n"
-        "HC16_PORT=8096\nCOMPOSE_PROJECT_NAME=harbor-v16\n"
+    (tmp_path / "app.env").write_text(
+        f"APP_BUNDLE=r2\nMANIFEST_ID={sha(manifest)}\nGRAPH_VERSION={sha(graph)}\n"
+        "HC16_PORT=8096\nCOMPOSE_PROJECT_NAME=harbor\n"
     )
     return tmp_path
 
@@ -81,10 +92,48 @@ def test_runtime_binding(home, mismatch):
 
 def test_missing_publication_does_not_start_compose(tmp_path):
     result = subprocess.run(
-        ["sh", "deployment16/harbor", "compose", "ps"],
+        ["sh", "deployment/harbor", "compose", "ps"],
         check=False,
         env={**os.environ, "HC16_HOME": str(tmp_path)},
         capture_output=True,
         text=True,
     )
-    assert result.returncode == 1 and "Missing R2 publication" in result.stderr
+    assert result.returncode == 1 and "Missing app publication" in result.stderr
+
+
+def test_staged_files_use_container_ownership(tmp_path):
+    secret = tmp_path / "input"
+    secret.write_bytes(b"fixture")
+    data = deploy.pack([(secret, "graph"), (secret, "reader")])
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        assert [(f.name, f.uid, f.gid, f.mode) for f in archive] == [
+            ("graph", 1000, 1000, 0o400),
+            ("reader", 0, 0, 0o400),
+        ]
+
+
+@pytest.mark.parametrize("failure", ["build", "sha256sum", "up"])
+def test_failed_deployment_preserves_previous_env(home, monkeypatch, failure):
+    monkeypatch.setenv("HC16_HOME", str(home))
+    secrets = home / "secrets"
+    secrets.mkdir()
+    (secrets / "graph").write_text("fixture")
+    for release in ("h16corp2", "h16diag2", "h16people2"):
+        for source in ("kyc", "core", "risk", "lending", "trading"):
+            (secrets / (release + "_" + source)).write_text("fixture")
+    previous = (home / "app.env").read_bytes()
+
+    def docker(args, **kwargs):
+        assert args[0] == "docker"
+        if failure in args:
+            raise subprocess.CalledProcessError(1, args)
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(subprocess, "run", docker)
+    old_mask = os.umask(0o077)
+    try:
+        with pytest.raises(subprocess.CalledProcessError):
+            deploy.deploy("r2")
+    finally:
+        os.umask(old_mask)
+    assert (home / "app.env").read_bytes() == previous

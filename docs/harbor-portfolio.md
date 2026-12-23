@@ -1,5 +1,7 @@
 # Harbor Credit · Four-parent portfolio
 
+This historical record describes the earlier service. See [the original deployment instructions](https://github.com/garystafford/semantic-architecture-for-ai-agents/blob/73ad1f761e18810d30234c0a1738a0ee6b3aca87/docs/harbor-portfolio.md) or [run the current application](harbor.md#run-and-recover).
+
 The December 22, 2026 instruction covers phases 5 and 6 of the adopted v1.4 design and portfolio addendum 1.0, including local validation, independent review and permanent Docker mounts. The release is isolated from the existing Meridian bank. Full-scale generation, hosted model calls and scoring remain separate.
 
 See the [live reconciliation and independent review](harbor-portfolio-verification.md). The [phase 7 release](harbor-full-portfolio.md) uses the same endpoint and a separate full-sized book. Check the returned snapshot. Only `hc_port1` represents this four-parent example.
@@ -60,18 +62,7 @@ PY
 
 ## Durable deployment
 
-The [deployment script](../scripts/portfolio_deploy.py) is specific to this synthetic bank and original release. It stages immutable inputs by streaming a fixed allowlist into named Docker volumes. The graph process receives only its own graph credential. FastAPI mounts the pinned inputs and readers read-only. Audit writes go to a dedicated volume. Both TDB2 datasets require writable volumes for database locking and expose only query endpoints. No browser or model has direct graph access.
-
-For normal restarts, keep the local images, private release directory and named volumes together. The commands below select **the four-parent release**. Running them when phase 7 is active rolls the service back. Use the [phase 7 instructions](harbor-full-portfolio.md) for normal operation of the full release.
-
-```sh
-root=output/milestone-b
-release="$root/$(cat "$root/active")"
-docker compose --env-file "$release/compose.env" -f compose.portfolio.yaml ps
-docker compose --env-file "$release/compose.env" -f compose.portfolio.yaml up -d --no-build
-```
-
-Both containers use `unless-stopped`. System cleanup of temporary folders does not remove the named volumes. Explicit volume deletion or Docker resets can destroy state. Protect the Docker daemon, local credential files and audit records. Local access is file-based and does not implement an enterprise identity provider. For a policy, permission or source correction, prepare a fresh complete release. Retain prior validated images, volumes and manifest together for rollback. Never roll back to a revoked release.
+The original project configuration and service volumes belonged to the historical four-parent release. The current stack has its own graph and job volumes.
 
 ## Validation boundaries
 
