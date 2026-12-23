@@ -198,3 +198,272 @@ def test_selected_company_projection(monkeypatch):
     }
     with pytest.raises(ValueError, match="legal name"):
         analyst.check_meaning("What is the legal name?", plan("accounts"))
+
+
+def test_graph_policy_required_and_used():
+    base = catalog.BASE
+    expected = catalog.policy_terms()
+    triples = [(base + "policy", base + k, v) for k, v in expected.items()]
+    graph = SimpleNamespace(run=lambda _: triples)
+    rules = catalog.read_policy(graph)
+    use = {"currency": "USD", "purpose": rules["reservedUse"], "amount": 20}
+    assert capacity(100, 40, "USD", [use], rules["reservedUse"]) == (20, 40, 0)
+    triples[:] = [t for t in triples if not t[1].endswith("reservedUse")]
+    with pytest.raises(ValueError, match="policy edition"):
+        catalog.read_policy(graph)
+    triples.append((base + "policy", base + "reservedUse", "independent"))
+    with pytest.raises(ValueError, match="policy edition"):
+        catalog.read_policy(graph)
+
+
+def test_shape_rejects_duplicate_versions_and_wrong_endpoint(monkeypatch):
+    from scripts.credit_shapes import validated_links
+
+    cap = {
+        "cap_id": "C",
+        "direction": "received",
+        "valid_from": DAY,
+        "valid_until": DAY,
+        "recorded": DAY,
+    }
+    triples = validated_links("caps", [cap])
+    with pytest.raises(ValueError, match="duplicate"):
+        validated_links("caps", [cap, cap])
+    monkeypatch.setattr(
+        catalog, "links", lambda *_: [(s, p, "urn:other:party") for s, p, o in triples]
+    )
+    with pytest.raises(ValueError, match="shapes"):
+        validated_links("caps", [cap])
+
+
+def test_portfolio_reprices_whole_set_and_checks_authority():
+    from hc16.credit_rules import portfolio_result
+    from scripts.credit_data import contracts
+
+    rows = extend(contracts(0, 8, 1616, "corporate"), 0, 1616)
+
+    def records(t):
+        return [dict(zip(catalog.FIELDS[t], r, strict=True)) for r in rows[t]]
+
+    rules = catalog.policy_terms()
+    for run in records("risk_runs"):
+        if run["valid_from"] != DAY:
+            continue
+        net = run["netting"]
+        terms = [t for t in records("trade_terms") if t["netting"] == net]
+        if len(terms) != 2:
+            continue
+        opinion = next(r for r in records("opinions") if r["agreement"] == net)
+        if not opinion["eligible"]:
+            continue
+        margin = next(r for r in records("margin_state") if r["netting"] == net)
+        values = [
+            r
+            for r in records("fair_values")
+            if r["valued"] == DAY and r["trade"] in {t["trade"] for t in terms}
+        ]
+        assert min(r["signed"] for r in values) < 0 < max(r["signed"] for r in values)
+
+        def resolve(marks, legal, terms=terms, margin=margin, run=run):
+            return portfolio_result(terms, margin, marks, legal, [run], DAY, rules)
+
+        assert resolve(values[::-1], opinion) == (True, run)
+        assert resolve(values[:1], opinion) == (False, None)
+        assert resolve(values, dict(opinion, eligible=0)) == (False, None)
+        values[0]["signed"] += 1
+        assert resolve(values, opinion) == (True, None)
+        return
+    pytest.fail("missing offsetting trades")
+
+
+def test_group_change_follows_control_not_signed_list():
+    from scripts.credit_data import contracts
+
+    rows = extend(contracts(0, 20, 1616, "corporate"), 0, 1616)
+    _, buyer, target, _, _, start, *_ = next(
+        e for e in rows["edges"] if e[0].startswith("Acq")
+    )
+    parties = {p[0]: p[4] for p in rows["parties"]}
+    ids = {r[3]: r[0] for r in rows["subjects"]}
+    assert "2025-11-30" < start <= DAY
+    listed = {
+        r[3]
+        for r in rows["perimeters"]
+        if r[2] == ids[parties[buyer]] and r[4] == "control"
+    }
+    assert ids[parties[buyer]] in listed and ids[parties[target]] not in listed
+
+
+def test_exposure_scenario_preserves_missing_evidence_and_permissions():
+    from hc16.service import displayed
+
+    p = plan("groups", reduction_pct=10)
+    row = {"gross_usd": 1200, "undrawn_usd": 500, "limit_usd": None, "scope": "group"}
+    answer = displayed({"_scope": row}, p)
+    assert answer["hypothetical_usd"] == 1150
+    assert (
+        answer["projected_breach"] is None and answer["projected_headroom_usd"] is None
+    )
+    row.update(undrawn_usd=None, limit_usd=1175)
+    assert displayed({"_scope": row}, p)["hypothetical_usd"] is None
+    with pytest.raises(ValueError):
+        plan("groups", reduction_pct=101)
+    service = object.__new__(Service)
+    service.rt = SimpleNamespace(
+        meta={"releases": {p.release: {}}}, domain=lambda _: "corporate"
+    )
+    for role in ["scenario", "aggregate", "relationship"]:
+        with pytest.raises(Denied):
+            service.policy(p, role)
+
+
+def test_group_scenario_binds_requested_percentage():
+    from demo.analyst import parse_action
+    from demo.credit_questions import bind, options
+
+    fields = [
+        "name",
+        "country",
+        "grade",
+        "members",
+        "gross_usd",
+        "undrawn_usd",
+        "limit_usd",
+        "headroom_usd",
+    ]
+    catalogs = {"groups": {"fields": fields}}
+    choices = options(catalogs, True, False)
+
+    def query(text):
+        return bind(text, "Group scenario", choices, catalogs, True)
+
+    assert (
+        parse_action(query("Cut unused commitments by 17%"))["arguments"]["plan"][
+            "reduction_pct"
+        ]
+        == 17
+    )
+    assert query("Increase undrawn by 10%") is None
+    assert query("Cut the limit by 10%") is None
+    assert query("Cut unused by 3.5%") is None
+
+
+def test_guarantor_default_caps_two_borrowers_once():
+    from collections import defaultdict
+
+    from hc16.credit import protection
+
+    million = 100_000_000
+    data = defaultdict(list)
+    debts = {}
+    for party, principal in [("A", 6), ("B", 4)]:
+        data["parties"].append(
+            {"registration": party, "party": party, "legal_name": party}
+        )
+        debts[party] = {
+            "principal_minor": principal * million,
+            "currency": "USD",
+            "creditor": "Harbor",
+            "facility": "F" + party,
+            "_parties": {party},
+            "_evidence": {"accounts": [party]},
+        }
+        data["coverages"].append(
+            {
+                "agreement": "G",
+                "coverage": "cover" + party,
+                "cap_id": "shared",
+                "obligation": party,
+                "percent_bp": 10000,
+                "component": "principal",
+                "priority": principal,
+            }
+        )
+    data["parties"].append(
+        {"registration": "regC", "party": "C", "legal_name": "Company C"}
+    )
+    data["roles_on_contract"] = [
+        {
+            "agreement": "G",
+            "assignment": "1",
+            "participant": "regC",
+            "role": "provider",
+        },
+        {
+            "agreement": "G",
+            "assignment": "2",
+            "participant": "Harbor",
+            "role": "beneficiary",
+        },
+    ]
+    data["caps"] = [
+        {
+            "cap_id": "shared",
+            "amount": 5 * million,
+            "currency": "USD",
+            "direction": "received",
+            "trigger": "default",
+        }
+    ]
+    data["guarantee_register2"] = [
+        {"agreement": "G", "event": "issue", "trigger": "default"}
+    ]
+    data["opinions"] = [
+        {
+            "agreement": "G",
+            "opinion": "op",
+            "expires": DAY,
+            "basis": "principal",
+            "jurisdiction": "home",
+            "eligible": 1,
+        }
+    ]
+
+    def answer():
+        (result,) = protection(data, debts, DAY, catalog.policy_terms())
+        return result
+
+    row = answer()
+    assert row["_provider"] == "C" and row["borrowers"] == "A, B"
+    assert row["covered_minor"] == 10 * million
+    assert (
+        row["contractual_minor"]
+        == row["recognized_minor"]
+        == row["residual_minor"]
+        == 5 * million
+    )
+    data["cap_events"] = [
+        {
+            "cap_id": "shared",
+            "event": "paid",
+            "action": "payment",
+            "valid_from": DAY,
+            "recorded": DAY,
+            "amount": million,
+        }
+    ]
+    assert answer()["recognized_minor"] == 4 * million
+    data["roles_on_contract"][0]["role"] = "borrower"
+    assert answer()["contractual_minor"] is None
+    with pytest.raises(ValueError):
+        plan("groups", subjects=["C"], subject_scope="provider")
+
+
+def test_company_question_never_substitutes_parent():
+    from demo.analyst import check_meaning, company_source
+
+    question = (
+        "What is the legal name and country of registration of the selected company?"
+    )
+    fields = {"name": "$name", "country": "$country"}
+    assert company_source(question) == "parties"
+    check_meaning(question, plan("parties", subjects=["C"], select=fields))
+    with pytest.raises(ValueError, match="legal party"):
+        check_meaning(question, plan("groups", subjects=["C"], select=fields))
+    with pytest.raises(ValueError, match="legal party"):
+        check_meaning(
+            question,
+            plan(
+                "parties", subjects=["C"], select=fields, subject_scope="group_members"
+            ),
+        )

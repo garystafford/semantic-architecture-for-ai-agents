@@ -245,7 +245,8 @@ class Plan(BaseModel):
     membership_at: str | None = None
     date_basis: Literal["booking", "value"] = "booking"
     subjects: list[str] = Field(default_factory=list, max_length=500)
-    subject_scope: Literal["exact", "group_members"] = "exact"
+    reduction_pct: int | None = Field(None, ge=0, le=100)
+    subject_scope: Literal["exact", "group_members", "provider"] = "exact"
     where: Any = True
     select: dict[str, Any] = Field(default_factory=dict)
     group_by: list[str] = Field(default_factory=list)
@@ -265,6 +266,20 @@ class Plan(BaseModel):
             self.source in FACTS and self.as_of in MONTHS,
             "choose a published source and close",
         )
+        if self.reduction_pct is not None:
+            require(
+                self.source in ("groups", "parties")
+                and not self.measures
+                and not self.derive
+                and not set(self.select)
+                & {
+                    "reduction_usd",
+                    "hypothetical_usd",
+                    "projected_headroom_usd",
+                    "projected_breach",
+                },
+                "choose unaggregated company or group exposure for a scenario",
+            )
         if self.source in credit_catalog.VIEWS:
             require(
                 credit_catalog.expanded(self.release)
@@ -286,10 +301,15 @@ class Plan(BaseModel):
                 ),
                 "choose credit_obligations or co_borrowers",
             )
+        if self.subject_scope == "provider":
+            require(
+                self.source == "protection" and self.subjects,
+                "select guarantors for a protection report",
+            )
         if self.subject_scope == "group_members":
             require(
-                self.source == "parties" and self.subjects,
-                "group_members needs selected parties and source parties",
+                self.source in ("parties", "allocations") and self.subjects,
+                "group_members needs selected parties and a party or allocation report",
             )
         for d in (self.known_at, self.since, self.membership_at):
             if d:

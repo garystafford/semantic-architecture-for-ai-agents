@@ -384,7 +384,9 @@ def issue(reader, folder, write):
                         "reversed dates",
                     )
                     if table in credit.PATHS:
-                        for a, b, c in credit.links(table, events):
+                        from scripts.credit_shapes import validated_links
+
+                        for a, b, c in validated_links(table, events):
                             write(a, b, c, credit.BASE + name + ":" + table)
             ns = H + name + ":" + str(i)
 

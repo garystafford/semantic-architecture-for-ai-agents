@@ -1,10 +1,47 @@
-"""Additional synthetic contract events issued only for the separate credit release."""
+"""Synthetic source records for the isolated 2.1 bank. No answer data."""
 
 from collections import defaultdict
 
-from hc16.contract import MONTHS, OPEN, START, digest, stamp
+from hc16.contract import MONTHS, OPEN, RATES, START, digest, stamp
 from hc16.credit_catalog import FIELDS, TIME
 from scripts.h16_generate import build
+
+
+def contracts(start, count, seed, domain):
+    """Issue offsetting contracts in the trading register before the observation pass."""
+    rows = build(start, count, seed, domain)
+    # Record changes of control independently of the bank's approval lists.
+    # Targets have no previous parent or other incoming relationship.
+    subject_ids = {r[1] for r in rows["limits"] if r[2] == "group"}
+    regs_with_limits = {r[3] for r in rows["subjects"] if r[0] in subject_ids}
+    incoming = {r[2] for r in rows["edges"]}
+    roots = sorted(
+        {
+            r[0]
+            for r in rows["parties"]
+            if r[4] in regs_with_limits and r[0] not in incoming and r[10] == START
+        }
+    )
+    date = "2025-12-15"
+    for buyer, target in zip(roots[::7], roots[1::7]):
+        event = "Acq" + target
+        rows["edges"].append(
+            (event, buyer, target, "control", 8000, date, OPEN, stamp(date), 0)
+        )
+        rows["declarations"].append(
+            ("New" + target, target, "complete", event, date, OPEN, stamp(date))
+        )
+    regs = {r[0]: r for r in rows["trade_register"]}
+    for i, (trade, cp, _, book, ccy, when) in enumerate(rows["trades"][:]):
+        if i % 3 == 0:
+            continue
+        offset = "H" + trade
+        rows["trade_register"].append((offset, *regs[trade][1:]))
+        rows["trades"].append((offset, cp, "forward", book, ccy, when))
+        for d in MONTHS:
+            if d >= when[:10]:
+                rows["marks"].append((offset, d, ccy, 0, stamp(d)))
+    return rows
 
 
 def extend(rows, offset, seed):
@@ -14,10 +51,13 @@ def extend(rows, offset, seed):
         assert len(values) == len(FIELDS[table]) - len(TIME), table
         out[table].append((*values, first, last, recorded or stamp(first)))
 
-    # The registry reference comes from an independent counterparty filing.
-    # Use a different storage batch for some providers. No match decisions in data.
-    previous = build(max(0, offset - 125), 1, seed, "corporate") if offset else rows
-    providers = [p[4] for p in previous["parties"]]
+    ps = [p for p in rows["parties"] if p[10] == START]
+    by_reg = {p[4]: p[0] for p in ps}
+    local = {a[0]: a[3] for a in rows["borrowers"] if a[3] in by_reg}
+    subjects = {r[3]: r[0] for r in reversed(rows["subjects"]) if r[3] in by_reg}
+    risk = {by_reg[reg]: sub for reg, sub in subjects.items()}
+    previous = build(offset - 125, 1, seed, "corporate")["parties"] if offset else ps
+    remote = [p[4] for p in previous if p[10] == START]
     accounts = defaultdict(list)
     for acc in rows["accounts"]:
         if acc[5] == "servicing":
@@ -25,23 +65,49 @@ def extend(rows, offset, seed):
     securities = defaultdict(list)
     for s in rows["security"]:
         securities[s[1]].append(s[2])
-    by_currency = defaultdict(list)
+    for pledge, _, ccy, born, value, _ in rows["pledges"]:
+        for j, day in enumerate(MONTHS):
+            if day >= born:
+                emit(
+                    "appraisals",
+                    pledge + day,
+                    "A" + pledge,
+                    pledge,
+                    ccy,
+                    day,
+                    value * (97 + j % 6) // 100,
+                    first=day,
+                    last=day,
+                )
+    ranks = defaultdict(int)
+    loans = defaultdict(list)
+    lending = list(local)
+    budgets = defaultdict(int)
     for i, line in enumerate(rows["lines"]):
-        f, borrower, bridge, _, ccy, limit, _end, _, start, until, when = line
+        f, b, bridge, _, ccy, limit, _, _, start, until, _ = line
         pool = "P" + f
+        joint = None
+        if i % 9 == 1 and b in local:
+            joint = next(
+                (
+                    k
+                    for k in lending[i % len(lending) :] + lending
+                    if local[k] != local[b]
+                ),
+                None,
+            )
+        if joint:
+            rows["co_borrowers"].append(
+                ("J" + f, f, joint, "co-borrower", start, until, stamp(start))
+            )
         obs = ["O" + f] + (["J" + f] if i % 7 == 0 else [])
         for j, o in enumerate(obs):
-            emit(
-                "obligations",
-                o,
-                f,
-                borrower,
-                "Harbor",
-                "sole",
-                pool,
-                first=start,
-                last=until,
-            )
+            basis = "joint and several" if joint else "sole"
+            emit("obligations", o, f, b, "Harbor", basis, pool, first=start, last=until)
+            for liable in [b] + ([joint] if joint else []):
+                emit(
+                    "liabilities", o + liable, o, liable, basis, first=start, last=until
+                )
             for a in accounts[bridge]:
                 emit(
                     "servicing",
@@ -52,36 +118,63 @@ def extend(rows, offset, seed):
                     first=start,
                     last=until,
                 )
-            by_currency[ccy].append((o, borrower, limit, until))
-            for k, asset in enumerate(securities[f]):
+            loans[ccy].append((o, b, limit // len(obs), start, until))
+            for pledge in securities[f]:
+                ranks[pledge] += 1
+                interest = o + pledge
                 emit(
                     "interests",
-                    o + asset,
+                    interest,
                     o,
-                    "A" + asset,
-                    asset,
-                    borrower,
-                    k + 1,
+                    "A" + pledge,
+                    pledge,
+                    b,
+                    ranks[pledge],
                     ccy,
                     limit,
                     first=start,
                     last=until,
                 )
+                emit(
+                    "opinions",
+                    "OP" + interest,
+                    interest,
+                    "security",
+                    "home",
+                    1,
+                    2000,
+                    "2026-12-31",
+                    first=start,
+                )
+        if b in local and start == START:
+            budgets[by_reg[local[b]]] += limit * RATES[ccy] // 10000
         for component in ["commitment", "funded", "standby"]:
-            share = 6000 if i % 5 == 0 else 10000
-            emit(
-                "participations",
-                f + component,
-                f,
-                "Harbor",
-                component,
-                share,
-                share,
-                0,
-                first=start,
-                last=until,
+            share = (
+                {"commitment": 6000, "funded": 6500, "standby": 5000}[component]
+                if i % 5 == 0
+                else 10000
             )
-        # Standbys are distinct from the historic surety book.
+            firsts = [(start, share)]
+            if share < 10000 and start < "2025-07-01" <= until:
+                firsts.append(("2025-07-01", share - 2000))
+            for effective, portion in firsts:
+                for lender, weight in [
+                    ("Harbor", portion),
+                    ("PartnerBank", 10000 - portion),
+                ]:
+                    if weight:
+                        emit(
+                            "participations",
+                            f + component + lender,
+                            f,
+                            lender,
+                            component,
+                            weight,
+                            weight,
+                            0,
+                            first=effective,
+                            last=until,
+                        )
         if i % 3 != 2:
             emit(
                 "uses",
@@ -94,27 +187,46 @@ def extend(rows, offset, seed):
                 first=start,
                 last=until,
             )
-    for ccy, loans in by_currency.items():
-        for i in range(0, len(loans), 2):
-            pair = loans[i : i + 2]
+
+    for ccy, book in loans.items():
+        pairs = [book[i : i + 2] for i in range(0, len(book), 2)]
+        # Reciprocal cross-guarantees are contractual roles, never inferred by the analyst.
+        for i, pair in enumerate(pairs):
             g = "R" + pair[0][0]
             cap = "C" + g
-            provider = providers[(i // 2) % len(providers)]
+            own = {local.get(b) for _, b, *_ in pair}
+            candidate = (
+                local.get(pairs[i ^ 1][0][1])
+                if (i ^ 1) < len(pairs) and i % 12 in (2, 3)
+                else None
+            )
+            pool = remote if offset and i % 5 == 0 else [p[4] for p in ps]
+            provider = (
+                candidate
+                if candidate and candidate not in own
+                else next(
+                    p
+                    for p in pool[i % len(pool) :] + pool + [p[4] for p in ps]
+                    if p not in own
+                )
+            )
             emit("roles_on_contract", g + "P", g, provider, "provider")
             emit("roles_on_contract", g + "B", g, "Harbor", "beneficiary")
-            if i == 0 and len(providers) > 1:
+            if i == 0:
+                replacement = next(p[4] for p in ps if p[4] not in own | {provider})
                 emit(
                     "roles_on_contract",
                     g + "P",
                     g,
-                    providers[1],
+                    replacement,
                     "provider",
                     first="2025-12-30",
                     recorded=stamp("2026-01-02"),
                 )
             ceiling = max(1, sum(t[2] for t in pair) // 4)
+            emit("guarantee_register2", "I" + g, g, "default")
             emit("caps", cap, ccy, ceiling, "received", "default")
-            if i % 6 == 0:
+            if i % 3 == 0:
                 emit(
                     "cap_events",
                     "E" + g,
@@ -123,70 +235,147 @@ def extend(rows, offset, seed):
                     ceiling // 10,
                     first="2025-09-01",
                 )
-            emit("opinions", "OP" + g, g, "principal", "home", 1, 0, "2026-12-31")
-            for j, (o, b, _, until) in enumerate(pair):
+            emit(
+                "opinions",
+                "OP" + g,
+                g,
+                "principal",
+                "home",
+                int(i % 17 != 6),
+                0,
+                "2026-12-31",
+            )
+            for j, (o, b, _, start, until) in enumerate(pair):
                 emit(
-                    "coverages", g + o, g, o, cap, "principal", 10000, j + 1, last=until
+                    "coverages",
+                    g + o,
+                    g,
+                    o,
+                    cap,
+                    "principal",
+                    10000,
+                    j + 1,
+                    first=start,
+                    last=until,
                 )
-    ps = rows["parties"]
-    for i in range(1, len(ps), 6):
-        emit(
-            "dependencies",
-            "D" + ps[i][0],
-            ps[i][0],
-            ps[i - 1][0],
-            "sales",
-            72,
-            100,
-            i % 2,
-        )
-    for i, subject in enumerate(rows["subjects"][::9]):
-        s = subject[0]
-        scope = "S" + s
-        mode = ("control", "list", "connected")[i % 3]
-        emit(
-            "perimeters",
-            "M" + s,
-            scope,
-            s,
-            s,
-            mode,
-            "CreditRisk",
-            "approved",
-            "2026-01-31",
-        )
+    # Set credit budgets from origination bands, before subsequent transactions
+    # and changes of control. Do not derive limits from the reporting result.
+    children = defaultdict(set)
+    for _, a, b, right, _, start, end, _, disputed in rows["edges"]:
+        if right == "control" and not disputed and start <= "2024-12-31" <= end:
+            children[a].add(b)
+
+    def approve(k, mode, members, parent=""):
+        s = risk[k]
+        scope = "S" + s + mode
+        for m in sorted(members):
+            emit(
+                "perimeters",
+                scope + risk[m],
+                scope,
+                s,
+                risk[m],
+                mode,
+                "CreditRisk",
+                "approved",
+                "2026-01-31",
+            )
+        budget = sum(budgets[m] for m in members)
+        step = 50000000
+        factor = 90 + int(digest([seed, k, mode])[:4], 16) % 66
+        cap = max(1, (budget * factor // 100 + step - 1) // step) * step
         emit(
             "credit_limits",
-            "L" + s,
+            "L" + scope,
             scope,
-            "",
+            parent,
             "commitment",
             "USD",
-            50000000,
+            cap,
             "",
             "CreditRisk",
         )
-    for i, (trade, cp, _, book, ccy, when) in enumerate(rows["trades"]):
-        net = "N" + trade
+        return "L" + scope
+
+    for s in sorted({r[1] for r in rows["limits"] if r[2] == "group"}):
+        k = next((k for k, v in risk.items() if v == s), None)
+        if not k:
+            continue
+        members = {k}
+        while True:
+            more = set().union(*(children[a] for a in members)) - members
+            if not more:
+                break
+            members.update(more)
+        parent = approve(k, "control", members & risk.keys())
+        if len(members) > 1:
+            approve(k, "list", members & risk.keys())
+            sub = next(iter(sorted((members - {k}) & risk.keys())), None)
+            if sub:
+                approve(sub, "list", [sub], parent)
+    for i in range(1, len(ps), 6):
+        a, b = ps[i][0], ps[(i + 13) % len(ps)][0]
+        emit("dependencies", "D" + a, a, b, "sales", 55 + i % 35, 100, i % 2)
+        if a in risk and b in risk and i % 4 == 1:
+            approve(a, "connected", {a, b})
+    portfolios = defaultdict(list)
+    for trade, cp, _, book, ccy, when in rows["trades"]:
+        net = "N" + trade.removeprefix("H")
         term = (trade, trade, "M" + cp, net, "V" + cp, "Harbor", "home", 10000000, ccy)
-        margin = ("E" + trade, net, "A" + trade, ccy, 500, 200, 0)
-        emit("trade_terms", *term)
-        emit("margin_state", *margin)
-        emit("opinions", "OP" + net, net, "netting", "home", 1, 0, "2026-12-31")
-        for j, day in enumerate(MONTHS):
-            # Separate synthetic observations. Neither value is derived from a positive mark.
-            signed = (int(digest([trade, day, seed])[:7], 16) % 200000) - 95000
-            value = (trade + day, trade, day, ccy, signed)
-            emit("fair_values", *value, first=day, last=day)
-            if i % 4:
-                ref = digest([term, margin, value])
+        portfolios[net].append((term, when[:10]))
+        emit("trade_terms", *term, first=when[:10])
+    positive = {(t, d): v for t, d, _, v, _ in rows["marks"]}
+    posted = set()
+    for i, (net, context) in enumerate(portfolios.items()):
+        terms = sorted(t for t, _ in context)
+        start = context[0][1]
+        ccy = terms[0][-1]
+        assigned = next(
+            (
+                "A" + p[0]
+                for p in rows["pledges"]
+                if p[2] == ccy and p[3] == START and p[0] not in posted
+            ),
+            None,
+        )
+        asset = assigned if i % 23 == 0 and assigned else "V" + net
+        if asset.startswith("A"):
+            posted.add(asset[1:])
+        margin = ("E" + net, net, asset, ccy, 500, 200, 0)
+        emit("margin_state", *margin, first=start)
+        emit(
+            "opinions",
+            "OP" + net,
+            net,
+            "netting",
+            "home",
+            int(i % 19 != 3),
+            0,
+            "2026-12-31",
+            first=start,
+        )
+        for day in MONTHS:
+            if day < start:
+                continue
+            values = []
+            for term in terms:
+                trade = term[1]
+                signed = positive[trade, day]
+                if trade.startswith("H"):
+                    pct = 30 + int(digest([trade, day, seed])[:4], 16) % 90
+                    signed = -(positive[trade[1:], day] * pct // 100)
+                value = (trade + day, trade, day, ccy, signed)
+                values.append(value)
+                emit("fair_values", *value, first=day, last=day)
+            if i % 13 != 0:
+                ref = digest([terms, margin, values])
                 emit(
                     "risk_runs",
-                    "R" + trade + day,
+                    "R" + net + day,
                     net,
                     "Harbor",
                     ref,
-                    "Synthetic-PFE-1",
+                    "Synthetic-PFE-2",
                     365,
                     9500,
                     "base",

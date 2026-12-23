@@ -201,6 +201,10 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None):
     stage = root() / "private" / name
     stage.mkdir(mode=0o700, parents=True)
     tic = time.monotonic()
+    if credit.expanded(name) and producer is build:
+        from scripts.credit_data import contracts
+
+        producer = contracts
     n = int(n)
     seed = int(seed)
     require(domain in ("corporate", "retail", "cases") and 0 < n <= 25000, "domain")

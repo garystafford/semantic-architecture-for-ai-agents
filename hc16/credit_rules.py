@@ -1,7 +1,5 @@
 """Integer native-unit calculations for the 2.0 internal credit policies."""
 
-from collections import defaultdict
-
 from . import credit_catalog as catalog
 from .contract import digest, require
 
@@ -34,7 +32,7 @@ def add(values):
     return None if any(x is None for x in vals) else sum(vals)
 
 
-def capacity(commitment, drawn, currency, uses):
+def capacity(commitment, drawn, currency, uses, reserved_use="reserved"):
     if drawn is None or any(
         u["purpose"] not in ("reserved", "independent", "converted", "released")
         or u["currency"] != currency
@@ -42,14 +40,22 @@ def capacity(commitment, drawn, currency, uses):
         for u in uses
     ):
         return None, None, None
-    reserved = sum(u["amount"] for u in uses if u["purpose"] == "reserved")
+    reserved = sum(u["amount"] for u in uses if u["purpose"] == reserved_use)
     free = commitment - drawn - reserved
     return reserved, max(free, 0), max(-free, 0)
 
 
-def bank_amounts(amount, shares):
+def bank_amounts(amount, shares, component="commitment", bank="Harbor"):
+    if amount is None:
+        return None, None
+    weights = [r for r in shares if r["component"] == component]
+    if len(weights) > 1 and (
+        sum(r["share_bp"] for r in weights) != 10000
+        or len({r["lender"] for r in weights}) != len(weights)
+    ):
+        return None, None
     s = exactly_one(
-        r for r in shares if r["component"] == "commitment" and r["lender"] == "Harbor"
+        r for r in shares if r["component"] == component and r["lender"] == bank
     )
     if not s or not 0 <= s["share_bp"] <= 10000:
         return None, None
@@ -95,54 +101,75 @@ def decide(limit, observed, day):
     ) if excess else "within limit"
 
 
-def model_result(term, margin, mark, opinion, runs, day):
+def portfolio_result(terms, margin, marks, opinion, runs, day, rules):
+    """Legal offset and imported future exposure require separate evidence."""
+    if not terms or not all(marks) or not opinion or not margin:
+        return False, None
+    terms = sorted(terms, key=lambda r: r["trade"])
+    marks = sorted(marks, key=lambda r: r["trade"])
+    first = terms[0]
     if not (
-        term
-        and margin
-        and mark
-        and opinion
-        and opinion["eligible"]
+        opinion["eligible"]
         and opinion["expires"] >= day
-        and opinion["basis"] == "netting"
-        and opinion["jurisdiction"] == term["jurisdiction"]
-        and opinion["agreement"] == term["netting"] == margin["netting"]
-        and term["trade"] == mark["trade"]
-        and mark["valued"] == day
-        and term["currency"] == margin["currency"] == mark["currency"]
+        and opinion["basis"] == rules["nettingBasis"]
+        and opinion["jurisdiction"] == first["jurisdiction"]
+        and opinion["agreement"] == first["netting"] == margin["netting"]
+        and first["currency"] == margin["currency"]
         and not margin["disputed"]
+        and len(marks) == len(terms)
+        and all(
+            t["trade"] == v["trade"]
+            and v["valued"] == day
+            and v["currency"] == first["currency"]
+            and all(
+                t[f] == first[f]
+                for f in (
+                    "master",
+                    "netting",
+                    "margin",
+                    "bank",
+                    "jurisdiction",
+                    "currency",
+                )
+            )
+            for t, v in zip(terms, marks, strict=True)
+        )
     ):
-        return None
+        return False, None
+
+    def snapshot(table, r):
+        return [r[k] for k in catalog.FIELDS[table] if k not in catalog.TIME]
+
     version = digest(
         [
-            [r[k] for k in catalog.FIELDS[t] if k not in catalog.TIME]
-            for t, r in (
-                ("trade_terms", term),
-                ("margin_state", margin),
-                ("fair_values", mark),
-            )
+            [snapshot("trade_terms", t) for t in terms],
+            snapshot("margin_state", margin),
+            [snapshot("fair_values", m) for m in marks],
         ]
     )
     replaced = {r["replaces"] for r in runs if r["decision"] in ("approved", "revoked")}
-    # Version 1 of this synthetic method covers precisely one trade per set.
-    return exactly_one(
+    run = exactly_one(
         r
         for r in runs
         if r["run"] not in replaced
         and r["input_version"] == version
         and r["decision"] == "approved"
-        and r["model"] == "Synthetic-PFE-1"
+        and r["model"] == rules["portfolioModel"]
         and r["scenario"] == "base"
-        and r["netting"] == term["netting"]
-        and r["bank"] == term["bank"]
-        and r["currency"] == term["currency"]
-        and r["confidence"] == 9500
-        and r["horizon"] == 365
+        and r["netting"] == first["netting"]
+        and r["bank"] == first["bank"] == rules["bank"]
+        and r["currency"] == first["currency"]
+        and r["confidence"] == int(rules["confidenceBP"])
+        and r["horizon"] == int(rules["horizonDays"])
         and r["amount"] >= 0
     )
+    return True, run
 
 
-def sharing(rows):
-    claims = defaultdict(set)
-    for r in rows:
-        claims[r["asset"]].add(r["obligation"])
-    return claims
+def model_result(term, margin, mark, opinion, runs, day):
+    """Single trade compatibility entry for the same portfolio validation."""
+    if not term or not mark:
+        return None
+    return portfolio_result(
+        [term], margin, [mark], opinion, runs, day, catalog.policy_terms()
+    )[1]

@@ -1,9 +1,14 @@
 """Harbor 2.0 source contract and versioned path bindings. No customer facts."""
 
-from .contract import digest
+from pathlib import Path
+
+from .contract import digest, require
 
 # Source names, natural identifiers, qualified fields. No shared customer key.
 SCHEMA = {
+    "liabilities": ("lending", "assignment obligation borrower_id basis"),
+    "appraisals": ("lending", "event asset pledge currency valued amount"),
+    "guarantee_register2": ("lending", "event agreement trigger"),
     "dependencies": (
         "kyc",
         "event dependent supplier basis numerator denominator replaceable",
@@ -84,6 +89,18 @@ NUMBERS = {
 # Each graph binding below is a versioned record, not a binary party shortcut.
 # These are the fields that may be materialized. All amounts stay native.
 PATHS = {
+    "liabilities": (
+        "LiabilityAssignment",
+        "obligation:Obligation borrower_id:BorrowerRecord basis:LiabilityBasis",
+    ),
+    "appraisals": ("AssetValuation", "asset:Asset pledge:Pledge"),
+    "guarantee_register2": (
+        "GuaranteeRegistration",
+        "agreement:Guarantee trigger:DefaultTrigger",
+    ),
+    "cap_events": ("CapEvent", "cap_id:SharedCap"),
+    "risk_runs": ("ExposureRun", "netting:NettingSet bank:BankEntity"),
+    "fair_values": ("TradeValuation", "trade:Trade"),
     "dependencies": ("EconomicDependency", "dependent:Party supplier:Party"),
     "servicing": ("ServicingAllocation", "account:Account obligation:Obligation"),
     "obligations": (
@@ -121,14 +138,18 @@ PATHS = {
     "opinions": ("LegalOpinion", "agreement:Agreement"),
 }
 VIEWS = {
-    "facility_capacity": "facility borrower party currency commitment_minor drawn_minor reserved_minor available_minor excess_minor bank_share_minor retained_minor status",
-    "credit_obligations": "obligation facility borrower party creditor liability currency principal_minor status",
-    "protection": "agreement provider beneficiary direction cap_id currency covered_minor remaining_minor contractual_minor recognized_minor residual_minor obligations borrowers status",
-    "group_decisions": "decision_id scope_id parent mode currency cap_minor observed_minor excess_minor discrepancy escalation status",
-    "counterparty_risk": "netting master counterparty trade_count currency positive_minor signed_minor future_minor horizon confidence model status",
+    "asset_claims": "asset currency valuation_minor claims obligations lending trading allocated_minor status",
+    "guarantee_network": "agreement provider provider_id country subsidiary parent borrower borrower_id obligation currency remaining_minor trigger cycle status",
+    "business_dependencies": "dependent supplier basis numerator denominator concentration_pct replaceable common_control connected status",
+    "facility_capacity": "facility borrower party company currency commitment_minor drawn_minor reserved_minor available_minor excess_minor bank_share_minor retained_minor bank_drawn_minor bank_reserved_minor syndicated status",
+    "credit_obligations": "obligation facility borrower party company co_borrowers creditor liability currency principal_minor bank_principal_minor status",
+    "protection": "agreement provider beneficiary direction cap_id currency covered_minor remaining_minor contractual_minor security_minor recognized_minor residual_minor obligations borrowers status",
+    "group_decisions": "decision_id scope_id parent company mode parent_limit members currency cap_minor observed_minor excess_minor headroom_minor prior_members_minor membership_effect_minor discrepancy escalation status",
+    "counterparty_risk": "netting master counterparty company trade_count currency positive_minor signed_minor offset_minor netted_minor variation_minor future_minor horizon confidence model status",
     "credit_links": "source record relationship target target_id valid_from valid_until recorded",
 }
-VERSION = digest([SCHEMA, PATHS, VIEWS, TIME, sorted(NUMBERS), "credit-2.0.5"])
+POLICY = Path(__file__).with_name("credit_policy.ttl").read_text()
+VERSION = digest([SCHEMA, PATHS, VIEWS, TIME, sorted(NUMBERS), POLICY, "credit-2.1"])
 BASE = "urn:harbor:credit:"
 
 
@@ -146,8 +167,6 @@ def bindings():
 
 def links(table, rows):
     from urllib.parse import quote
-
-    from .contract import require
 
     key = FIELDS[table][0]
     paths = [(kind, c, target, p) for t, kind, c, target, p in bindings() if t == table]
@@ -169,6 +188,7 @@ def definitions(g):
     from rdflib import Literal, URIRef
     from rdflib.namespace import OWL, RDF, RDFS
 
+    g.parse(data=POLICY, format="turtle")
     for table, kind, column, target, p in bindings():
         subject = URIRef(BASE + kind)
         obj = URIRef(BASE + target)
@@ -205,3 +225,31 @@ def definitions(g):
         )
     g.add((URIRef(BASE + "model"), RDF.type, OWL.Ontology))
     g.add((URIRef(BASE + "model"), OWL.versionInfo, Literal(VERSION)))
+
+
+def policy_terms():
+    from rdflib import Graph, URIRef
+
+    expected = Graph().parse(data=POLICY, format="turtle")
+    subject = BASE + "policy"
+    rules = {
+        str(p).removeprefix(BASE): str(o)
+        for p, o in expected.predicate_objects(URIRef(subject))
+        if str(p).startswith(BASE)
+    }
+    return rules
+
+
+def read_policy(graph):
+    subject = BASE + "policy"
+    rules = policy_terms()
+    rows = graph.run(f"""SELECT ?s ?r ?o WHERE {{ GRAPH <urn:hc16:ontology> {{
+      VALUES ?s {{ <{subject}> }}
+      ?s ?r ?o . FILTER(STRSTARTS(STR(?r), "{BASE}"))
+    }} }}""")
+    active = {p.removeprefix(BASE): v for s, p, v in rows if s == subject}
+    require(
+        active == rules and len(rows) == len(active),
+        "missing or conflicting policy edition",
+    )
+    return active

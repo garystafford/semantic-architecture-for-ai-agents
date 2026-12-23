@@ -15,17 +15,26 @@ small,.muted{color:#5a7185}#scope{background:#edf7f6;color:#00665a;border-radius
 details{margin-top:16px}summary{padding:4px 0}#notice{margin:16px 0;line-height:1.55}#findings{max-height:240px;overflow:auto;display:grid;gap:4px}#findings button{text-align:left;font-weight:400}#notice.error{color:#a43728}#state{font-size:13px;font-weight:600;color:#006e64}#side{max-height:440px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f8f7;border-left:4px solid #006e64;padding:16px;margin-top:14px}#side details{margin:8px 0 0}#answer{scroll-margin:16px}#reports button[aria-pressed=true]{color:white;background:#006e64}
 [hidden]{display:none!important}#guide{line-height:1.7;font-size:14px}
 </style>
-<header><strong>Harbor <em>Credit</em></strong><span>Analyst workspace &nbsp; / &nbsp; 2.0 preview &nbsp; · &nbsp; Synthetic bank</span></header>
+<header><strong>Harbor <em>Credit</em></strong><span>Analyst workspace &nbsp; / &nbsp; 2.0 demo &nbsp; · &nbsp; Synthetic bank</span></header>
 <main><h1>Customer and portfolio analysis</h1>
 <div class="row"><label>Population<select id="release"></select></label><label>Reporting date<select id="day"></select></label><label>Interface<select id="channel"><option>REST</option><option>MCP</option></select></label><div class="grow"></div><button id="reset">New analysis</button></div>
 <section>
 <div id="directory" class="row"><label>Directory<select id="kind"><option value="parties">Legal parties</option><option value="">All authorized sources</option></select></label><label class="grow">Find a customer or product<input id="search" placeholder="Name, alias, registration or local identifier"></label><button id="find">Search</button><button hidden id="more">More</button></div>
 <div id="findings"></div>
 <div class="row" style="margin:18px 0"><span id="scope">Whole authorized population</span><button id="clear" hidden>Clear selection</button></div>
+<div id="exposure" class="row" hidden style="margin:0 0 20px">
+<label>Reduce unused commitments by (%)<input id="change" type="number" value="10" min="0" max="100" required></label>
+<button class="primary" id="stress">Check group exposure and limit</button>
+<button id="branches">Branch allocation</button>
+<button id="share">Share of total exposure</button>
+</div>
 <div id="credit" hidden>
 <h2>Credit reports</h2>
 <p class="muted">Run a report for your selection or the whole bank. Amounts use the currency shown. Choose Explain for the records behind each answer.</p>
 <div class="row" id="reports"></div>
+<details><summary>Explore specific questions</summary>
+<button id="failure">If the selected guarantor fails</button>
+<div class="row" id="questions" style="margin:12px 0"></div></details>
 <p><label>Include corrections recorded through<input id="cut" type="date" style="max-width:220px"></label></p>
 </div>
 <label for="q">Ask the analyst</label>
@@ -92,17 +101,52 @@ act('compose',async()=>{await guide();let p={...scope(),source:value('source'),i
  if(!rights.includes('find')&&(await call('discover')).operators.includes('sum'))p.measures={gross:['sum','gross']}
  el('plan').value=pretty(p)})
 const reports={
- facility_capacity:['Available credit','facility currency commitment_minor drawn_minor reserved_minor available_minor excess_minor bank_share_minor retained_minor status'],
- credit_obligations:['Outstanding loans','obligation facility party creditor currency principal_minor liability status'],
- protection:['Guarantees','agreement provider borrowers currency remaining_minor covered_minor contractual_minor recognized_minor residual_minor status'],
- group_decisions:['Group limits','scope_id parent mode currency cap_minor observed_minor excess_minor discrepancy escalation status'],
- counterparty_risk:['Trading exposure','counterparty netting currency signed_minor positive_minor future_minor horizon model status'],
+ asset_claims:['Collateral','asset currency valuation_minor allocated_minor claims trading status obligations'],
+ guarantee_network:['Guarantee network','provider country subsidiary parent borrower trigger cycle agreement obligation currency remaining_minor status'],
+ business_dependencies:['Economic dependence','dependent supplier basis concentration_pct replaceable common_control connected status numerator denominator'],
+ facility_capacity:['Available credit','company currency available_minor commitment_minor drawn_minor reserved_minor bank_share_minor bank_drawn_minor bank_reserved_minor retained_minor syndicated excess_minor facility status'],
+ credit_obligations:['Outstanding loans','company co_borrowers liability currency principal_minor bank_principal_minor obligation facility creditor status'],
+ protection:['Guarantees','provider borrowers currency covered_minor contractual_minor remaining_minor security_minor recognized_minor residual_minor status agreement'],
+ group_decisions:['Group limits','company mode members currency cap_minor observed_minor headroom_minor status excess_minor discrepancy escalation parent_limit scope_id'],
+ counterparty_risk:['Trading exposure','company trade_count currency positive_minor offset_minor netted_minor signed_minor variation_minor future_minor horizon model status netting'],
  credit_links:['Relationships','source record relationship target_id valid_from valid_until recorded']
 }
+async function runReport(source,select,label,extra={}){
+ const p={...scope(),source,select:Object.fromEntries(select.split(' ').map(k=>[k,'$'+k])),interpretation:label,page_size:10,...extra}
+ if(reports[source]&&value('cut')&&value('cut')!==p.as_of)p.known_at=value('cut')
+ const serial=++runId
+ hide('answer');put('state','Checking records…')
+ const reply=await call('query',{plan:p,idempotency_key:crypto.randomUUID()})
+ if(serial===runId)return handle(reply)
+}
+act('stress',()=>{
+ if(!el('change').reportValidity())return
+ return runReport('groups','name country grade members gross_usd undrawn_usd limit_usd headroom_usd','Group gross exposure and approved limit',{reduction_pct:Number(value('change'))})
+})
+act('branches',()=>runReport('allocations','facility branch drawn_usd allocated_usd weight_bp','Group branch commitments and servicing balances',selection.length?{subject_scope:'group_members'}:{}))
+act('share',()=>{
+ if(!selection.length)return notify('Select a company to compare its group with the whole corporate book.')
+ return runReport('groups','gross_usd','Selected groups as a percentage of total exposure',{measures:{exposure_usd:['sum','gross_usd'],share_pct:['book_share','gross_usd']}})
+})
+act('failure',()=>{
+ if(!selection.length)return notify('Select the company providing the guarantee.')
+ if(el('cut').reportValidity())return runReport('protection',reports.protection[1],'Protection at risk if the selected guarantor fails',{subject_scope:'provider'})
+})
 function creditMenu(d){
+ const questions=/*credit-questions*/[]
+ for(const [i,[label,source,where]] of questions.entries()){
+  if(!d.credit_views?.[source])continue
+  const button=document.createElement('button');button.textContent=label;button.id='question-'+i;el('questions').append(button)
+  act(button.id,()=>{
+   if(!el('cut').reportValidity())return
+   let fields=reports[source][1]
+   if(source==='group_decisions')fields+=' prior_members_minor membership_effect_minor'
+   return runReport(source,fields,label,{where})
+  })
+ }
  const refresh=()=>{
   const enabled=d.credit_releases?.includes(value('release'))
-  hide('credit',!enabled)
+  hide('credit',!enabled);hide('exposure',!rights.includes('assess')||!rights.includes('find')||d.populations?.[value('release')]!=='corporate')
   for(const opt of el('source').options)if(reports[opt.value])opt.disabled=!enabled
   if(!enabled&&reports[value('source')])el('source').value='groups'
   el('cut').min=value('day');el('cut').max=d.months.at(-1);el('cut').value=value('day')
@@ -112,13 +156,7 @@ function creditMenu(d){
   let button=document.createElement('button');button.textContent=label;button.id='view-'+source;el('reports').append(button)
   act(button.id,async()=>{
    if(!el('cut').reportValidity())return
-   const select=Object.fromEntries(fields.split(' ').map(k=>[k,'$'+k]))
-   const p={...scope(),source,select,interpretation:label,page_size:10}
-   if(value('cut')&&value('cut')!==p.as_of)p.known_at=value('cut')
-   const serial=++runId
-   hide('answer');put('state','Checking records…')
-   const reply=await call('query',{plan:p,idempotency_key:crypto.randomUUID()})
-   if(serial===runId)return handle(reply)
+   return runReport(source,fields,label)
   })
  }
  for(const k of ['release','day'])el(k).addEventListener('change',refresh)
@@ -127,6 +165,8 @@ function creditMenu(d){
 function monetary(p,k){return reports[p?.source]&&p.select?.[k]?.toString().endsWith('_minor')&&!Object.hasOwn(p.measures||{},k)}
 function cellText(v,k,p){
  if(typeof v==='number'&&monetary(p,k))return (v/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+ if(k==='co_borrowers'&&v==='')return 'None'
+ if(typeof v==='boolean')return v?'Yes':'No'
  if(v!=null)return typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:8}):String(v)
  const direct=!Object.hasOwn(p?.measures||{},k)&&!Object.hasOwn(p?.derive||{},k)
  return direct&&['$grade_issue','$ownership_issue','$attribution_issue'].includes(p?.select?.[k])?'None reported':'Unknown'
@@ -142,16 +182,63 @@ async function show(cursor=''){
  const keys=Object.keys(d.rows[0]||{})
  if(reports[plan?.source]){
    const fields=reports[plan.source][1].split(' ')
+   const filter=JSON.stringify(plan.where)
+   if(plan.source==='group_decisions'&&filter.includes('$prior_members_minor'))fields.unshift('company','currency','cap_minor','prior_members_minor','observed_minor','excess_minor')
    keys.sort((a,b)=>(fields.indexOf(a)+1||99)-(fields.indexOf(b)+1||99))
    const notes={
+    asset_claims:'One row per asset. Claims follow legal priority. When Trading also relies on the asset, allocation is withheld pending reconciliation.',
+    guarantee_network:'Follow the provider to the borrower. A cap may cover several obligations and must only be counted once. Cycles show documented support relationships.',
+    business_dependencies:'The sales percentage shows the reliance of one company on another. Only Risk can approve a connected group.',
     facility_capacity:'Available credit is the amount left after draws and reservations. Excess shows how far a facility is over its commitment.',
     credit_obligations:'Each row is one obligation. A single credit line may have several obligations.',
     protection:'The provider guarantees payment up to the remaining cap. Contractual cover alone does not reduce reported exposure.',
-    group_decisions:'Each group is measured against its own approved limit. A difference between the signed list and corporate control requires review.',
-    counterparty_risk:'The signed value can be negative. Future exposure is shown only when an approved model run matches the current inputs.',
+    group_decisions:'Each limit covers Harbor’s share of the commitments in its own group. A loan may fall under several limits. Do not add these rows.',
+    counterparty_risk:'Netted value is the positive balance after eligible trade offsets, before margin. Future exposure comes from a separate verified portfolio calculation.',
     credit_links:'Each row connects two records. The recorded date shows when the bank learned about that relationship.'
    }
-   put('description',notes[plan.source])
+   put('description',notes[plan.source]+(keys.includes('membership_effect_minor')?' Membership effect holds current balances fixed and compares the previous month’s group with today’s.':''))
+ }
+ if(plan?.source==='groups'&&plan.measures?.share_pct?.[0]==='book_share'){
+   put('heading','Share of the corporate book')
+   const row=d.rows[0]
+   put('description',row?.share_pct==null?'A share cannot be confirmed with the available records.':'The selected groups account for '+row.share_pct+'% of total exposure across the corporate book.')
+ }
+ if(plan?.source==='allocations'){
+   put('heading','Branch allocation')
+   put('description','Each branch receives its actual drawn balance plus its approved share of unused credit. A weight of 7,000 basis points means 70%.')
+ }
+ if(plan?.source==='protection'&&plan.subject_scope==='provider'){
+   put('heading','Guarantees provided by the selection')
+   put('description','Each row applies a single cap across the borrowers shown. Contractual cover is the most protection at risk under that cap. The guarantor’s failure alone does not establish a loss.')
+ }
+ if(reports[plan?.source]&&d.total>0){
+   const filter=JSON.stringify(plan.where), n=d.total.toLocaleString('en-US')
+   const findings=[
+    ['$prior_members_minor','Group limits crossed after changes of control','With balances and limits held fixed, '+n+' limits went from within limit to over limit when group membership changed.'],
+    ['$cycle','Circular guarantees',n+' borrower and guarantee links form part of a circle. Choose Explain to trace the return path.'],
+    ['$trading','Collateral used by both desks',n+' assets are used by Lending and Trading. The bank withholds the allocation to avoid double counting.'],
+    ['$liability','Joint borrowing',n+' obligations have joint liability. Each appears once, even when several borrowers are selected.'],
+    ['$offset_minor','Offsetting trades',n+' portfolios have verified offsets. The table shows exposure before and after netting.'],
+    ['$syndicated','Syndicated facilities',n+' facilities have more than one lender. Bank share shows Harbor’s part of the commitment.'],
+    ['$recognized_minor','Recognized guarantees',n+' agreements provide verified protection after collateral has been applied.']
+   ]
+   const finding=findings.find(([field])=>filter.includes(field))
+   const guided=Array.from(el('questions').children).some(b=>b.textContent===plan.interpretation.split(' · ')[0])
+   if(finding&&guided){
+     put('heading',finding[1]);put('description',finding[2])
+   }
+ }
+ if(plan?.reduction_pct!=null){
+   const cols='name gross_usd limit_usd headroom_usd undrawn_usd reduction_usd hypothetical_usd projected_headroom_usd projected_breach country grade members'.split(' ')
+   keys.sort((a,b)=>(cols.indexOf(a)+1||99)-(cols.indexOf(b)+1||99))
+   put('heading','Group exposure · '+plan.reduction_pct+'% reduction in unused commitments')
+   put('description','The approved limit stays unchanged. Negative headroom means the group is over its limit. All amounts are in USD.')
+   el('pct').value=plan.reduction_pct
+   if(d.rows.length===1){
+    const r=d.rows[0], usd=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
+    const room=v=>v==null?'with no verified decision':v<0?usd(-v)+' over the limit':v===0?'at the limit':usd(v)+' below the limit'
+    if(r.gross_usd!=null&&r.hypothetical_usd!=null)put('description',r.name+' has '+usd(r.gross_usd)+' in exposure, '+room(r.headroom_usd)+'. The proposed reduction brings exposure to '+usd(r.hypothetical_usd)+', '+room(r.projected_headroom_usd)+'.')
+   }
  }
  for(const button of el('reports').children)button.setAttribute('aria-pressed',String(button.id==='view-'+plan?.source))
  options('amount',keys.filter(k=>plan?.measures&&(!Object.keys(plan.measures).length&&['$known_usd','$gross_usd','$drawn_usd','$undrawn_usd'].includes(plan.select[k]))))
@@ -161,7 +248,7 @@ async function show(cursor=''){
  const body=table.createTBody();d.rows.forEach((r,i)=>{let tr=body.insertRow();let b=document.createElement('button');b.textContent='Explain';b.onclick=()=>detail('explain',{index:i}).catch(e=>notify(e.message,true));if(rights.includes('explain'))tr.insertCell().append(b)
  keys.forEach(k=>{tr.insertCell().textContent=cellText(r[k],k,plan)})})
  el('results').replaceChildren(table)
- if(reports[plan?.source])el('answer').scrollIntoView({block:'start'})
+ el('answer').scrollIntoView({block:'start'})
  hide('policy',!rights.includes('scenario')||!['groups','parties'].includes(plan?.source)||!!Object.keys(plan?.measures||{}).length||!d.rows.length)
  if(!d.rows.length)put('results',d.summary?.status==='empty'?'No matching records.':'No confirmed matches. Check coverage.')
  if(d.summary?.status==='partial'&&reports[plan?.source])notify('Some values could not be verified. These are marked Unknown. Check each row’s status and evidence.')
@@ -211,6 +298,15 @@ function explainCredit(d){
  const money=k=>r[k]==null?'unknown':(r.currency||'')+' '+cellText(r[k],k,p)
  let note=''
  switch(p.source){
+ case 'asset_claims':
+   note=r.asset+' has '+r.claims+' claims against a single valuation of '+money('valuation_minor')+'. '+(r.trading?'Trading also uses this asset. The lending allocation is withheld.':'Allocated collateral is '+money('allocated_minor')+'.')
+   break
+ case 'business_dependencies':
+   note=r.dependent+' reports '+r.numerator+' of '+r.denominator+' in '+r.basis+' linked to '+r.supplier+'. '+(r.connected?'Risk approved a connected group.':'No approved connection was established.')
+   break
+ case 'guarantee_network':
+   note=r.provider+' backs '+r.borrower+' under agreement '+r.agreement+'. The trigger is '+r.trigger+'. '+(r.cycle?'A return path runs through '+s.cycle.join(' → ')+'.':'No return path was verified.')
+   break
  case 'facility_capacity':
    note='Of '+money('commitment_minor')+' committed, '+money('drawn_minor')+' is drawn and '+money('reserved_minor')+' is reserved. Available credit is '+money('available_minor')+'.'
    break
@@ -218,17 +314,18 @@ function explainCredit(d){
    note='The '+r.mode+' limit is '+money('cap_minor')+'. Exposure is '+money('observed_minor')+'. The decision is '+r.status+'.'+(r.discrepancy?' Credit Risk must review the group membership.':'')
    break
  case 'protection':
-   note=(r.provider||'Unverified provider')+' · '+s.obligations?.length+' covered obligations. The remaining cap is '+money('remaining_minor')+'. '+(r.recognized_minor==null?'Recognized protection could not be established.':'Recognized guarantee cover is '+money('recognized_minor')+'.')
+   note=(r.provider||'Unverified provider')+' · '+s.obligations?.length+' covered obligations. Contractual cover is '+money('contractual_minor')+'. Security covers '+money('security_minor')+'. The remaining cap is '+money('remaining_minor')+'. '+(r.recognized_minor==null?'Recognized protection could not be established.':'Recognized guarantee cover is '+money('recognized_minor')+'.')
    break
  case 'credit_obligations':
    note='This obligation belongs to facility '+r.facility+'. Outstanding principal is '+money('principal_minor')+'.'
    break
  case 'counterparty_risk':
-   note='Current signed value is '+money('signed_minor')+'. '+(r.future_minor==null?'No verified future exposure is available.':'The '+r.horizon+'-day future exposure is '+money('future_minor')+'.')
+   note=r.trade_count+' trades have a gross positive value of '+money('positive_minor')+'. After offsets, '+money('netted_minor')+' remains before margin. Current signed value is '+money('signed_minor')+'. '+(r.future_minor==null?'No verified future exposure is available.':'The '+r.horizon+'-day future exposure is '+money('future_minor')+'.')
    break
  case 'credit_links':
    note=r.source+' record '+r.record+' links to '+r.target_id+' through '+r.relationship.replaceAll('_',' ')+'.'
  }
+ if(p.source==='group_decisions'&&r.prior_members_minor!=null)note+=' With the previous group membership and current commitments, exposure would be '+money('prior_members_minor')+'.'
  const fields=reports[p.source][1].split(' ')
  if(!fields.every(k=>p.select[k]==='$'+k))note=p.interpretation
  put('side',note+'\nReported '+p.as_of+' · Information through '+(p.known_at||p.as_of))
@@ -251,6 +348,7 @@ async function init(){let d=await call('discover');rights=d.operations;hide('dir
  if(d.credit_releases?.length){
   el('day').value=d.months.at(-2)
   for(const opt of el('release').options)if(d.credit_releases.includes(opt.value))opt.textContent='Corporate credit · 2.0'
+  for(const opt of el('release').options)if(opt.value==='h16worked')opt.textContent='Five-source example · Alba'
  }
  creditMenu(d);hide('resume',!ticket);await guide()}
 init().catch(e=>notify(e.message,true))
