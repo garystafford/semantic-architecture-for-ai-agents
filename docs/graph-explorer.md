@@ -1,6 +1,8 @@
 # Explore the live Harbor Credit graph
 
-Open [Zazuko Graph Explorer](http://127.0.0.1:10444/). The **Named graph** menu reads the graph names from the running v1.6 Fuseki instance. Each view starts with a small set of connected resources. Search **Instances** by identifier, drag a result onto the canvas, then select a node and open **Connections** to follow a relationship. **Layout** rearranges the diagram. **Save diagram** stores a layout in this browser for the selected graph and release.
+Open [Zazuko Graph Explorer](http://127.0.0.1:10444/). The **Named graph** menu reads the graph names from the running Fuseki instance. Each view starts with a small set of connected resources. Search **Instances** by identifier, drag a result onto the canvas, then select a node and open **Connections** to follow a relationship. **Layout** rearranges the diagram. **Save diagram** stores a layout in this browser for the selected graph and release.
+
+**Start with the ontology for the shared business model.** Fuseki stores one Harbor ontology in a single dataset. The other named graphs hold reference data, identity links and snapshots of control relationships. The demo has a single corporate identity graph covering all 125 groups. Select **Corporate identities** below to explore those links. The [analyst](http://127.0.0.1:8896/) combines graphs for a specific reporting date.
 
 | Starting point | What to explore |
 | --- | --- |

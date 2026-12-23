@@ -55,7 +55,7 @@ Of the three application services, only FastAPI joins the database network. Expl
 
 FastAPI on `127.0.0.1:8096` serves POST `/v2/{operation}`, streamable HTTP `/mcp` and GET `/ready`. The local host supplies a bearer credential and a random interaction ID. Use `discover` with a source and reporting date to list permitted fields, references and joins. The ten operations are `discover`, `find`, `query`, `status`, `cancel`, `page`, `explain`, `total`, `scenario` and `assess`.
 
-An example editable plan follows. The values are user inputs. They are absent from the planner's instructions. For a new question, change the relevant fields, population, scope, dates and conditions.
+To try this plan without a model, select the corporate demo (`h16corpdemo`), set **Reporting date** to **2025-12-31** and leave the scope at **Whole authorized population**. Open **Inspect or compose a query**, paste the JSON below into the editor and choose **Run plan**. Change **Interface** to MCP and repeat to compare it with REST. The plan counts groups by the industry of their ultimate parent.
 
 ```json
 {
