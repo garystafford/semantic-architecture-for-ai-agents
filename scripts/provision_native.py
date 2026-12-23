@@ -57,6 +57,8 @@ def bootstrap_kyc():
             [
                 "docker",
                 "compose",
+                "-f",
+                "compose.data-sources.yaml",
                 "exec",
                 "-T",
                 "kyc",
@@ -104,6 +106,8 @@ def provision(s):
         command = [
             "docker",
             "compose",
+            "-f",
+            "compose.data-sources.yaml",
             "exec",
             "-T",
             "lending",

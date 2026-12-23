@@ -348,9 +348,12 @@ def grant(db, system, reader=READER):
         )
         cmd = [
             "docker",
+            "compose",
+            "-f",
+            "compose.data-sources.yaml",
             "exec",
-            "-i",
-            "enterprise-semantic-intelligence-lending-1",
+            "-T",
+            "lending",
             "sh",
             "-c",
             'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -u root',

@@ -59,6 +59,9 @@ class Reader(Bank):
         import pymysql
         from pymongo import MongoClient
 
+        docker = os.getenv("HARBOR_DOCKER") == "1"
+        if docker:
+            readers = json.loads(Path("/run/secrets/readers.json").read_text())
         self.sql = {}
         with ExitStack() as stack:
             for system, internal, external in [
@@ -71,12 +74,7 @@ class Reader(Bank):
                 if systems is not None and system not in systems:
                     continue
                 user = self.reader + system
-                docker = os.getenv("HARBOR_DOCKER") == "1"
-                password = (
-                    (Path("/run/secrets") / user).read_text().strip()
-                    if docker
-                    else self.local_secret(user)
-                )
+                password = readers[user] if docker else self.local_secret(user)
                 params = {
                     "host": system if docker else "127.0.0.1",
                     "port": internal if docker else external,

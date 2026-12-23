@@ -31,10 +31,12 @@
         gap: 16px;
         padding: 8px 16px;
       }
+      #connection { flex-wrap: wrap; }
+      #connection a { color: white; }
+      #connection button,
       #connection select {
         min-width: 0;
-        max-width: 52vw;
-        flex: 1;
+        max-width: 100%;
         font: inherit;
         color: #152a44;
         background: white;
@@ -42,13 +44,19 @@
         border: 0;
         padding: 5px;
       }
+      #connection button { cursor: pointer; padding-inline: 12px; }
+      #connection form:not([hidden]) {
+        display: flex;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
       #connection small {
         margin-left: auto;
         white-space: nowrap;
       }
       @media (max-width: 750px) {
-        #connection small,
-        #connection label {
+        #connection small, #connection strong {
           display: none;
         }
       }
@@ -56,11 +64,16 @@
   </head>
   <body>
     <header id="connection">
-      <strong>Harbor Credit</strong><label for="named">Named graph</label>
-      <select id="named" disabled>
-        <option>Connecting to Fuseki…</option>
-      </select>
-      <small id="state" role="status">Zazuko Graph Explorer</small>
+      <strong>Harbor Credit</strong>
+      <a href="/">Entity model</a>
+      <button id="browse" type="button" aria-expanded="false" aria-controls="picker" disabled>Browse named graphs</button>
+      <small id="state" role="status">Connecting to Fuseki…</small>
+      <form id="picker" hidden>
+        <select id="family" aria-label="Population or reference data"></select>
+        <select id="partition" aria-label="Partition"></select>
+        <select id="named" name="graph" aria-label="Named graph"></select>
+        <button type="submit">Open graph</button>
+      </form>
     </header>
     <script type="module" src="./harbor.ts"></script>
   </body>

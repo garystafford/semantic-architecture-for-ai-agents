@@ -1,5 +1,5 @@
 #!/bin/sh
-# Operate the application independently of the five database services.
+# Operate the knowledge platform or start the analyst on the host.
 set -eu
 umask 077
 export HC16_HOME="${HC16_HOME:-$HOME/.local/share/harbor-credit/v16}"
@@ -9,7 +9,7 @@ case "$HC16_HOME" in
 esac
 cd "$(dirname "$0")/.."
 release="$HC16_HOME/app.env"
-unset BUILD_ID GRAPH_BUILD GRAPH_VERSION MANIFEST_ID APP_BUNDLE HC16_PORT HC16_VALIDATION COMPOSE_PROJECT_NAME
+unset EXPLORER_UID BUILD_ID GRAPH_BUILD GRAPH_VERSION MANIFEST_ID APP_BUNDLE HC16_PORT HC16_VALIDATION COMPOSE_PROJECT_NAME
 case "${1:-}" in
   install)
     if [ "$#" -ne 1 ]; then
@@ -20,7 +20,7 @@ case "${1:-}" in
         echo "Existing installation in $HC16_HOME. Use the recovery instructions in docs/harbor.md." >&2
         exit 1
     fi
-    for project in enterprise-semantic-intelligence harbor; do
+    for project in data-sources knowledge-platform enterprise-semantic-intelligence harbor; do
         volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$project")
         if [ -n "$volumes" ]; then
             echo "Existing $project volumes. Use the recovery instructions in docs/harbor.md." >&2
@@ -28,7 +28,7 @@ case "${1:-}" in
         fi
     done
     .venv/bin/python -m pip check
-    docker compose up -d --wait
+    docker compose -f compose.data-sources.yaml up -d --wait
     .venv/bin/python -m scripts.provision_native bootstrap-kyc
     .venv/bin/python -m scripts.h16_load h16corpdemo corporate 125 1616
     .venv/bin/python -m scripts.h16_load h16peopledemo retail 60 2616
@@ -55,7 +55,14 @@ esac
 command=$1
 shift
 case "$command" in
-  compose) exec docker compose -p harbor --env-file "$release" -f compose.app.yaml "$@" ;;
+  compose)
+    # Explicit --env-file disables automatic loading of the local volume settings.
+    set -- --env-file "$release" -f compose.knowledge-platform.yaml "$@"
+    if [ -f .env ]; then
+      set -- --env-file .env "$@"
+    fi
+    exec docker compose -p knowledge-platform "$@"
+    ;;
   analyst) exec .venv/bin/python -m demo.analyst "$@" ;;
   verify) exec .venv/bin/python -m scripts.verify_runtime ;;
 esac

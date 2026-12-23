@@ -1,16 +1,14 @@
 """Offline checks for the permanent R2 launcher and its release boundaries."""
 
-import io
 import json
 import os
 import subprocess
-import tarfile
 
 import httpx
 import pytest
 
 from esi.harbor.source import sha
-from hc16.contract import digest
+from hc16.contract import canonical, digest
 from scripts import deploy
 from scripts.verify_runtime import check_files, verify
 
@@ -30,7 +28,7 @@ def home(tmp_path):
         index = folder / (name + ".sqlite")
         index.write_bytes(name.encode())
         detail = {"name": name}
-        (folder / (name + ".json")).write_text(json.dumps(detail))
+        (folder / (name + ".json")).write_text(canonical(detail))
         releases[name] = {
             "domain": domain,
             "index": sha(index),
@@ -42,7 +40,7 @@ def home(tmp_path):
     )
     (tmp_path / "app.env").write_text(
         f"APP_BUNDLE=r2\nMANIFEST_ID={sha(manifest)}\nGRAPH_VERSION={sha(graph)}\n"
-        "HC16_PORT=8096\nCOMPOSE_PROJECT_NAME=harbor\n"
+        "HC16_PORT=8096\nCOMPOSE_PROJECT_NAME=knowledge-platform\n"
     )
     return tmp_path
 
@@ -101,26 +99,80 @@ def test_missing_publication_does_not_start_compose(tmp_path):
     assert result.returncode == 1 and "Missing app publication" in result.stderr
 
 
-def test_staged_files_use_container_ownership(tmp_path):
-    secret = tmp_path / "input"
-    secret.write_bytes(b"fixture")
-    data = deploy.pack([(secret, "graph"), (secret, "reader")])
-    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
-        assert [(f.name, f.uid, f.gid, f.mode) for f in archive] == [
-            ("graph", 1000, 1000, 0o400),
-            ("reader", 0, 0, 0o400),
-        ]
-
-
-@pytest.mark.parametrize("failure", ["build", "sha256sum", "up"])
-def test_failed_deployment_preserves_previous_env(home, monkeypatch, failure):
+@pytest.fixture
+def keys(home, monkeypatch):
     monkeypatch.setenv("HC16_HOME", str(home))
-    secrets = home / "secrets"
-    secrets.mkdir()
-    (secrets / "graph").write_text("fixture")
-    for release in ("h16corp2", "h16diag2", "h16people2"):
-        for source in ("kyc", "core", "risk", "lending", "trading"):
-            (secrets / (release + "_" + source)).write_text("fixture")
+    folder = home / "secrets"
+    folder.mkdir()
+    previous = os.umask(0o077)
+    try:
+        (folder / "graph").write_text("test-graph-secret")
+        for release in ("h16corp2", "h16diag2", "h16people2", "h16other"):
+            for source in ("kyc", "core", "risk", "lending", "trading"):
+                name = release + "_" + source
+                (folder / name).write_text("test-" + name)
+        yield folder
+    finally:
+        os.umask(previous)
+
+
+def test_only_published_readers_and_no_staging_volumes(home, keys, monkeypatch):
+    commands = []
+
+    def docker(*args, env):
+        assert args[:5] == (
+            "compose", "-p", "knowledge-platform", "-f", "compose.knowledge-platform.yaml"
+        )
+        assert env["HC16_HOME"] == str(home.resolve())
+        assert env["EXPLORER_UID"] == str((keys / "graph").stat().st_uid)
+        commands.append(args)
+
+    monkeypatch.setattr(deploy, "run", docker)
+    deploy.deploy("r2")
+    config = check_files(home)
+    assert [args[5] for args in commands] == ["config", "build", "up"]
+    secret = keys / ("readers-" + config["MANIFEST_ID"] + ".json")
+    assert secret.stat().st_mode & 0o077 == 0
+    values = json.loads(secret.read_text())
+    assert len(values) == 15 and values["h16corp2_core"] == "test-h16corp2_core"
+    assert not any(user.startswith("h16other") for user in values)
+    assert "test-" not in (home / "app.env").read_text()
+    commands.clear()
+    deploy.deploy("r2", no_build=True, prepare_only=True)
+    assert [args[5] for args in commands] == ["config"]
+    (keys / "h16corp2_core").write_text("wrong-installation")
+    with pytest.raises(ValueError, match="secret mismatch"):
+        deploy.deploy("r2")
+    assert json.loads(secret.read_text()) == values
+
+
+@pytest.mark.parametrize("bad", ["extra", "linked", "reader", "permissions"])
+def test_unsafe_publication_rejected_before_docker(home, keys, monkeypatch, bad):
+    bundle = home / "bundles" / "r2"
+    if bad == "extra":
+        (bundle / "answer-key.json").write_text("private")
+    elif bad == "linked":
+        index = bundle / "h16corp2.sqlite"
+        index.rename(home / "outside")
+        index.symlink_to(home / "outside")
+    elif bad == "reader":
+        (keys / "h16people2_risk").unlink()
+    else:
+        (keys / "graph").chmod(0o644)
+    monkeypatch.setattr(deploy, "run", lambda *a, **k: pytest.fail("Docker called"))
+    with pytest.raises(ValueError):
+        deploy.deploy("r2")
+
+
+def test_graph_only_does_not_prepare_reader_credentials(home, keys, monkeypatch):
+    monkeypatch.setattr(deploy, "run", lambda *a, **k: None)
+    deploy.deploy("r2", only=True, prepare_only=True)
+    assert (home / "r2.graph.env").exists()
+    assert not list(keys.glob("*.json"))
+
+
+@pytest.mark.parametrize("failure", ["config", "build", "up"])
+def test_failed_deployment_preserves_previous_env(home, keys, monkeypatch, failure):
     previous = (home / "app.env").read_bytes()
 
     def docker(args, **kwargs):
@@ -130,12 +182,32 @@ def test_failed_deployment_preserves_previous_env(home, monkeypatch, failure):
         return subprocess.CompletedProcess(args, 0)
 
     monkeypatch.setattr(subprocess, "run", docker)
-    old_mask = os.umask(0o077)
-    try:
-        with pytest.raises(subprocess.CalledProcessError):
-            deploy.deploy("r2")
-    finally:
-        os.umask(old_mask)
+    with pytest.raises(subprocess.CalledProcessError):
+        deploy.deploy("r2")
+    assert (home / "app.env").read_bytes() == previous
+
+
+def test_validation_keeps_migrated_platform_volumes_isolated(home, keys, monkeypatch):
+    monkeypatch.setenv("PLATFORM_VOLUME_PROJECT", "existing")
+    monkeypatch.setenv("PLATFORM_VOLUMES_EXTERNAL", "true")
+    manifest = home / "bundles" / "r2" / "manifest.json"
+    data = json.loads(manifest.read_text())
+    data["releases"] = {"h16diag2": data["releases"]["h16diag2"]}
+    for name in ("h16corp2", "h16people2"):
+        for suffix in (".json", ".sqlite"):
+            (manifest.parent / (name + suffix)).unlink()
+    manifest.write_text(canonical(data))
+    previous = (home / "app.env").read_bytes()
+    commands = []
+
+    def docker(*args, env):
+        assert args[2] == env["PLATFORM_VOLUME_PROJECT"] == "harbor-validation"
+        assert env["PLATFORM_VOLUMES_EXTERNAL"] == "false"
+        commands.append(args)
+
+    monkeypatch.setattr(deploy, "run", docker)
+    deploy.deploy("r2", validation=True, no_build=True)
+    assert commands[-1][-2:] == ("ontology", "semantic")
     assert (home / "app.env").read_bytes() == previous
 
 
@@ -168,5 +240,5 @@ def test_demo_install_rejects_existing_volumes(tmp_path):
     )
     assert (
         result.returncode == 1
-        and "Existing enterprise-semantic-intelligence volumes" in result.stderr
+        and "Existing data-sources volumes" in result.stderr
     )

@@ -44,18 +44,13 @@ def main():
             "roots": sorted(set(a.roots)),
         }
     )
+    command = (
+        ["docker", "exec", "-i", "harbor-validation-semantic-1"]
+        if os.getenv("HC16_VALIDATION") == "1"
+        else ["deployment/harbor", "compose", "exec", "-T", "semantic"]
+    )
     subprocess.run(
-        [
-            "docker",
-            "exec",
-            "-i",
-            "harbor-validation-semantic-1"
-            if os.getenv("HC16_VALIDATION") == "1"
-            else "harbor-semantic-1",
-            "python",
-            "-c",
-            ADMIN,
-        ],
+        [*command, "python", "-c", ADMIN],
         input=payload.encode(),
         check=True,
     )

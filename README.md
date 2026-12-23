@@ -10,8 +10,10 @@ A fictional multinational bank needs to understand whether a corporate group exc
 
 [Harbor Credit](docs/harbor.md) supports customer selection, dated transaction and portfolio analysis, REST and MCP jobs, and [live graph exploration](docs/graph-explorer.md). See [validation results](docs/harbor-v16-validation.md) for the scope and limits of the evidence.
 
-- [compose.yaml](compose.yaml) runs the five source databases.
-- [compose.app.yaml](compose.app.yaml) runs Apache Jena Fuseki, FastAPI with REST and MCP, and Zazuko Graph Explorer.
+- **data-sources** uses [compose.data-sources.yaml](compose.data-sources.yaml) to run the five source databases.
+- **knowledge-platform** uses [compose.knowledge-platform.yaml](compose.knowledge-platform.yaml) to run Apache Jena Fuseki, FastAPI with REST and MCP, and Zazuko Graph Explorer.
+
+The eight containers use [seven persistent volumes](docs/harbor.md#storage). Five hold the databases, one holds Fuseki’s graph store and one holds FastAPI job history. The knowledge platform reads published files directly from a private host directory. [Graph Explorer](http://127.0.0.1:10444/) opens on the shared entity model. Choose **Browse named graphs** to inspect individual data partitions.
 
 **First installation** — Allow a few minutes for a clean setup. [Set up the demo](docs/harbor.md#first-installation) with Python 3.11 and Docker Compose. The demo covers 125 corporate groups, retail customers and diagnostic cases across 14 month-end dates. It generates 163,872 synthetic rows. Manual plans and graph exploration work without an OpenAI key.
 
@@ -24,7 +26,7 @@ deployment/harbor analyst --principal combined
 
 Open the [analyst](http://127.0.0.1:8896/) to run the [example plan](docs/harbor.md#query-interface) over REST or MCP. [Graph Explorer](http://127.0.0.1:10444/) shows the live Fuseki graphs.
 
-**Already installed?** [Restart the services](docs/harbor.md#run-and-recover) with the existing data and images. This skips generation and publication.
+**Existing installation** — [Upgrade from the previous volume layout](docs/harbor.md#upgrade-an-existing-installation) or [start or recover the services](docs/harbor.md#run-and-recover). The analyst workspace runs on the host, outside both stacks. Use the explicit Compose file or the launcher in the commands below.
 
 ### Earlier releases and evidence
 
@@ -55,7 +57,7 @@ Use the seeded enterprise dataset and identity index described in the [enterpris
 
 ```bash
 .venv/bin/python -m pip install -e '.[ai,databases]'
-docker compose up -d --wait
+docker compose -f compose.data-sources.yaml up -d --wait
 export ESI_MODEL=gpt-6-luna
 .venv/bin/python -m demo.server
 ```
@@ -75,7 +77,7 @@ The enterprise profile uses independent party directories, point-in-time ownersh
 With the local bank snapshot loaded, run these from the repository root.
 
 ```bash
-docker compose up -d --wait
+docker compose -f compose.data-sources.yaml up -d --wait
 .venv/bin/python -m esi.enterprise inspect
 .venv/bin/python -m esi --source enterprise --haircut 30 --validate
 .venv/bin/python -m esi.enterprise inspect --entity "Mariner Distribution Ltd"
@@ -139,7 +141,7 @@ MongoDB now requires authentication. Preserve the private local files in `~/.con
 From a configured project with seeded volumes, run the following commands. The database query builds a graph for the named company, its control hierarchy, and direct minority holdings of those companies. Only controlled companies and the root contribute to exposure. The graph excludes transaction history.
 
 ```bash
-docker compose up -d --wait
+docker compose -f compose.data-sources.yaml up -d --wait
 .venv/bin/python -m esi --source database --haircut 30 --validate --graph output/meridian.ttl
 .venv/bin/python -m esi --source database --entity 'Meridian Logistics'
 ESI_TEST_DATABASES=1 .venv/bin/python -m pytest -q
@@ -152,7 +154,7 @@ ESI_TEST_DATABASES=1 .venv/bin/python -m pytest -q
 ```bash
 source .venv/bin/activate
 python -m pip install -r requirements-test.txt
-docker compose up -d --wait
+docker compose -f compose.data-sources.yaml up -d --wait
 python -m scripts.provision_native bootstrap-kyc
 python -m esi --seed-db --groups 100 --history 10 --seed 42
 python -m esi --verify-db --groups 100 --history 10 --seed 42
@@ -160,7 +162,7 @@ python -m esi --verify-db --groups 100 --history 10 --seed 42
 
 This separate baseline creates 100 groups with 10 entries per account. The Harbor installer above already provisions the live demo. Skip this baseline when following the Harbor setup.
 
-The services bind only to localhost on ports 27018, 5433, 3307, 8124, and 5434. Credentials are for this local demo only. Use `docker compose stop` to release runtime resources and retain the data.
+The services bind only to localhost on ports 27018, 5433, 3307, 8124, and 5434. Credentials are for this local demo only. Use `docker compose -f compose.data-sources.yaml stop` to release runtime resources and retain the data.
 
 ## Replay the agent offline
 

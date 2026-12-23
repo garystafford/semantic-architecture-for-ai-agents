@@ -129,7 +129,7 @@ def implementation():
         for name in [
             "harbor/Harbor.java",
             "harbor/Portfolio.java",
-            "compose.app.yaml",
+            "compose.knowledge-platform.yaml",
             "deployment/Dockerfile",
             "deployment/Temporal.java",
             "pyproject.toml",
