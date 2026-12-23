@@ -467,3 +467,66 @@ def test_company_question_never_substitutes_parent():
                 "parties", subjects=["C"], select=fields, subject_scope="group_members"
             ),
         )
+
+
+def test_missing_posting_account_is_a_publication_error():
+    from scripts.h16_cases import observations
+    from scripts.h16_publish import verify
+
+    with pytest.raises(ValueError, match="posting references missing account"):
+        verify(observations("P2", "substitution"))
+
+
+def test_local_group_questions_use_only_authorized_columns():
+    import asyncio
+    import json
+
+    from demo.credit_questions import group_request
+
+    async def sorted_rows(messages, *, schema):
+        assert "ascending group IDs" in schema["properties"]["choice"]["enum"]
+        return '{"choice":"ascending group IDs"}'
+
+    fields = {"fields": ["party", "gross_usd", "undrawn_usd"]}
+    question = "List worldwide group identifiers, gross and undrawn USD in ascending order of group ID."
+    action = json.loads(asyncio.run(group_request(question, fields, sorted_rows)))
+    p = action["arguments"]["plan"]
+    assert p["select"] == {
+        "party": "$party",
+        "gross_usd": "$gross_usd",
+        "undrawn_usd": "$undrawn_usd",
+    }
+    assert p["order"] == ["party"]
+    unsupported = asyncio.run(
+        group_request(
+            "Show the group gross exposure and approved limit.", fields, sorted_rows
+        )
+    )
+    assert json.loads(unsupported)["operation"] == "clarify"
+
+
+def test_local_summary_uses_only_the_discovered_filter_and_measure():
+    import asyncio
+    import json
+
+    from demo.credit_questions import group_request
+    from hc16.vocabulary import aggregate_contract
+
+    async def choose(messages, *, schema):
+        assert "region 150 Europe" in schema["properties"]["choice"]["enum"]
+        return '{"choice":"region 150 Europe"}'
+
+    data = {"aggregate_contract": aggregate_contract(DAY)}
+    action = json.loads(
+        asyncio.run(
+            group_request(
+                "Show total gross exposure for European groups.", data, choose
+            )
+        )
+    )
+    assert action["arguments"]["plan"] == {
+        "source": "groups",
+        "select": {"gross": "$gross_usd"},
+        "where": ["eq", "$region", "150"],
+        "measures": {"gross": ["sum", "gross"]},
+    }

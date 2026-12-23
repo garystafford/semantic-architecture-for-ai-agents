@@ -180,6 +180,7 @@ def verify(data, gaps=(), *, issued=None):
     accounts = {r["account"]: r for r in data["accounts"]}
     entries = defaultdict(list)
     for r in data["postings"]:
+        require(r["account"] in accounts, "posting references missing account")
         a = accounts[r["account"]]
         require(
             r["currency"] == a["currency"]

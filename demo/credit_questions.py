@@ -158,3 +158,97 @@ async def choose(question, catalogs, selected, credit, generate):
         choice = "Guarantor failure"
     if choice in choices:
         return bind(question, choice, choices, catalogs, selected)
+
+
+async def group_request(question, details, model):
+    """Translate simple group extracts or a permitted summary using live discovery."""
+    aggregate = details.get("aggregate_contract")
+
+    def action(plan):
+        return canonical({"operation": "query", "arguments": {"plan": plan}})
+
+    async def choose_one(description, values):
+        schema = {
+            "type": "object",
+            "properties": {"choice": {"type": "string", "enum": [*values, "other"]}},
+            "required": ["choice"],
+            "additionalProperties": False,
+        }
+        raw = await model(
+            [
+                {
+                    "role": "system",
+                    "content": description
+                    + " Choose other if no exact match or further conditions are required.",
+                },
+                {"role": "user", "content": question},
+            ],
+            schema=schema,
+        )
+        return json.loads(raw)["choice"]
+
+    if aggregate:
+        predicates = {
+            f"{name} {key} {label}": ["eq", "$" + name, key]
+            for name, codes in aggregate["dimensions"].items()
+            for key, label in codes.items()
+        }
+        predicates["all groups"] = True
+        choice = await choose_one(
+            "Select the requested filter for a single sum of gross group exposure in USD. Use country for registration, region for continents, activity for industry codes. Choices are "
+            + canonical(list(predicates)),
+            predicates,
+        )
+        if choice in predicates:
+            return action(
+                {
+                    **{k: aggregate[k] for k in ("source", "select", "measures")},
+                    "where": predicates[choice],
+                }
+            )
+        return None
+    # Map a requested column only if it is available to this principal.
+    available = set(details["fields"])
+    patterns = {
+        "party": r"\b(?:id|ids|identifier|identifiers)\b",
+        "gross_usd": r"\bgross\b",
+        "undrawn_usd": r"\b(?:unused|undrawn)\b",
+        "limit_usd": r"\blimits?\b",
+        "headroom_usd": r"\bheadroom\b",
+        "name": r"\bnames?\b",
+    }
+    requested = [
+        f
+        for f, pattern in patterns.items()
+        if re.search(pattern, question, re.IGNORECASE)
+    ]
+    if not set(requested) <= available:
+        return canonical(
+            {
+                "operation": "clarify",
+                "arguments": {
+                    "question": "Some requested fields are unavailable for this account."
+                },
+            }
+        )
+    modes = {
+        "ascending group IDs": ["party"],
+        "descending group IDs": ["-party"],
+        "group records without sorting": [],
+    }
+    choice = await choose_one(
+        "Choose the ordering for individual worldwide group records. The projected fields are "
+        + canonical(requested)
+        + ". Use party for the group identifier. Choose other for filters, totals, scenarios, missing fields or a different subject. Options "
+        + canonical(list(modes)),
+        modes,
+    )
+    if choice in modes and (not modes[choice] or "party" in requested):
+        return action(
+            {
+                "source": "groups",
+                "select": {f: "$" + f for f in requested},
+                "order": modes[choice],
+            }
+        )
+    return None

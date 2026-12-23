@@ -725,6 +725,19 @@ async def ask(
                 previous["release"] == release and previous["as_of"] == day,
                 "start a new analysis for a different view",
             )
+    group_extract = (
+        generate_fn is generate
+        and os.getenv("HC16_PROVIDER") == "local"
+        and "groups" in sources
+        and not previous
+        and re.search(r"\bgroups?\b", question, re.IGNORECASE)
+        and re.search(r"\bgross\b", question, re.IGNORECASE)
+        and not re.search(
+            r"[%]|\b(reduce|fell|fall|changes?|breach|percent)\b",
+            question,
+            re.IGNORECASE,
+        )
+    )
     local = (
         generate_fn is generate
         and os.getenv("HC16_PROVIDER") == "local"
@@ -733,6 +746,8 @@ async def ask(
     )
     credit = release in available.get("credit_releases", [])
     target = company_source(question) if local and subjects else None
+    if group_extract:
+        target = "groups"
     if target == "facility_capacity" and not credit:
         target = None
     if local and credit:
@@ -805,20 +820,25 @@ async def ask(
     projection = None
     evidence = []
     responses = []
-    if local and not restricted:
+    if group_extract or (local and not restricted):
 
         async def model(messages, *, schema):
             raw = await generate(messages, schema=schema)
             responses.append(raw)
             return raw
 
-        projection = await credit_questions.choose(
-            question, catalogs, bool(subjects), credit, model
-        )
-        if not projection and subjects and (target or (credit and not previous)):
-            projection = await local_projection(
-                question, catalogs, context["credit_rules"], model=model
+        if group_extract:
+            projection = await credit_questions.group_request(
+                question, dict(catalogs["groups"], aggregate_contract=restricted), model
             )
+        else:
+            projection = await credit_questions.choose(
+                question, catalogs, bool(subjects), credit, model
+            )
+            if not projection and subjects and (target or (credit and not previous)):
+                projection = await local_projection(
+                    question, catalogs, context["credit_rules"], model=model
+                )
     allowed = set(subjects or [])
     if previous:
         allowed.update(previous.get("subjects", []))
