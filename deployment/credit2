@@ -3,7 +3,22 @@
 set -eu
 cd "$(dirname "$0")/.."
 export HC16_HOME="${HC16_HOME:-$HOME/.local/share/harbor-credit/v16}"
-export HC16_PROVIDER=local HC16_MODEL="${HC16_MODEL:-qwen3:4b}" HC16_PAID_ENABLED=0 HC16_PORT=8098 HC16_VALIDATION=0
+export HC16_PORT=8098 HC16_VALIDATION=0
+case "$#:${1:-}" in
+    0:)
+        export HC16_PROVIDER=openai HC16_PAID_ENABLED="${HC16_PAID_ENABLED:-1}"
+        port=8898
+        ;;
+    1:--validate-local)
+        export HC16_PROVIDER=ollama-validation HC16_PAID_ENABLED=0
+        unset OPENAI_API_KEY ESI_OPENAI_ENV_FILE
+        port=8899
+        ;;
+    *)
+        echo "Usage: deployment/credit2 [--validate-local]" >&2
+        exit 2
+        ;;
+esac
 if [ -x .venv/bin/python ]; then
     python_bin=.venv/bin/python
 elif [ -x ../../../projects/enterprise-semantic-intelligence/.venv/bin/python ]; then
@@ -11,4 +26,4 @@ elif [ -x ../../../projects/enterprise-semantic-intelligence/.venv/bin/python ];
 else
     python_bin=python3
 fi
-exec "$python_bin" -m demo.analyst --principal combined --port 8898
+exec "$python_bin" -m demo.analyst --principal combined --port "$port"

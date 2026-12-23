@@ -109,8 +109,7 @@ async def run(folder, mode, filters):
     os.umask(0o077)
     os.environ.update(
         HC16_VALIDATION="0",
-        HC16_PROVIDER="local",
-        HC16_MODEL="qwen3:4b",
+        HC16_PROVIDER="ollama-validation",
         HC16_PAID_ENABLED="0",
     )
     from demo.analyst import SERVICE, app_for

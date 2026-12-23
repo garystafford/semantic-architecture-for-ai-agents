@@ -1,4 +1,4 @@
-"""Bind local model choices to permitted reports. No customer names, amounts or answers."""
+"""Bind model choices to permitted reports. No customer names, amounts or answers."""
 
 import json
 import re

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="932" viewBox="0 0 1280 932" role="img" aria-labelledby="title description">
   <title id="title">Harbor Credit 2.0 system architecture</title>
-  <desc id="description">The browser sends questions to the local analyst agent, which calls Ollama and the semantic API. The API reads Apache Jena Fuseki and five separate bank databases. A second browser path opens Graph Explorer, which can read only ontology definitions. Arrows show the direction of requests.</desc>
+  <desc id="description">The browser sends questions to the local analyst agent, which calls OpenAI GPT-6.2 Sol via the Responses API and queries the local semantic API. The API reads Apache Jena Fuseki and five separate bank databases. A second browser path opens Graph Explorer, which can read only ontology definitions. Arrows show the direction of requests.</desc>
   <defs>
     <style>
       text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#102d45}
@@ -48,7 +48,10 @@
     <path d="M868 41h46m-10-8 10 8-10 8" stroke="#68dfc7" fill="none" stroke-width="3"/>
     <text class="legend" x="1238" y="48" text-anchor="end">Arrows show request direction</text>
 
-    <!-- The browser, analyst process and model run on the host. -->
+    <!-- The model is hosted. The browser, agent and bank run locally. -->
+    <rect x="871" y="82" width="409" height="237" fill="#e3f5f2"/>
+    <path d="M871 82V170M871 244V320" stroke="#79aaa8" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <text class="zone" x="932" y="125">OPENAI CLOUD</text>
     <rect x="40" y="105" width="40" height="26" rx="7" fill="#146a9a"/>
     <text class="tag" x="60" y="124">01</text>
     <text class="zone" x="94" y="125">LOCAL WORKSTATION</text>
@@ -72,16 +75,16 @@
     <text class="detail" x="491" y="270">Python · Builds the query</text>
 
     <path class="route" d="M813 224H928"/>
-    <text class="link" x="871" y="209">Model call</text>
+    <text class="link" x="871" y="209">HTTPS</text>
 
     <rect class="box" x="932" y="154" width="308" height="137" rx="15"/>
     <g class="icon" color="#146a9a" transform="translate(957 174)">
       <rect x="3" y="1" width="30" height="30" rx="5"/><rect x="11" y="9" width="14" height="14" rx="2"/>
       <path d="M10-3v4m8-4v4m8-4v4M10 31v4m8-4v4m8-4v4M-1 8h4m-4 8h4m-4 8h4M33 8h4m-4 8h4m-4 8h4"/>
     </g>
-    <text class="port" x="1217" y="195">:11434</text>
-    <text class="name" x="955" y="241">Ollama</text>
-    <text class="detail" x="955" y="270">Local model · Qwen3 4B</text>
+    <text class="port" x="1217" y="195">Responses API</text>
+    <text class="name" x="955" y="241">GPT-6.2 Sol</text>
+    <text class="detail" x="955" y="270">Medium reasoning</text>
 
     <!-- Two separate paths. The explorer has no database connections. -->
     <rect x="40" y="343" width="40" height="26" rx="7" fill="#6651a6"/>

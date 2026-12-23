@@ -9,11 +9,11 @@ An AI agent for credit risk analysis across five banking systems. Ask whether a 
 
 ## System architecture
 
-[![Harbor Credit 2.0 architecture. A local agent calls Ollama and the semantic API. The API reads Fuseki and five independent databases. Graph Explorer reads only ontology definitions.](docs/images/harbor-credit-architecture.svg)](docs/images/harbor-credit-architecture.svg)
+[![Harbor Credit 2.0 architecture. The analyst agent calls OpenAI GPT-6.2 Sol via the Responses API and queries the local semantic API. The API reads Fuseki and five independent databases. Graph Explorer reads only ontology definitions.](docs/images/harbor-credit-architecture.svg)](docs/images/harbor-credit-architecture.svg)
 
 [Full-size diagram](docs/images/harbor-credit-architecture.svg) · [Application containers](compose.knowledge-platform.yaml) · [Database containers](compose.data-sources.yaml)
 
-1. **The agent interprets the question.** The [Python analyst](demo/analyst.py) uses a local model to select a report or build a structured query. It submits the request over REST or Model Context Protocol (MCP).
+1. **The agent interprets the question.** The [Python analyst](demo/analyst.py) calls **[OpenAI GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)** with medium reasoning through the Responses API to select a report or build a structured query. It submits the request over REST or Model Context Protocol (MCP).
 2. **The graph connects the records.** The [semantic API](hc16/api.py) checks permissions and reporting dates. It queries Apache Jena Fuseki for relationships such as which subsidiaries a parent controls, directly or through another company.
 3. **The service calculates the answer.** It reads the relevant [source databases](hc16/native.py), applies the [credit rules](hc16/credit_rules.py) in Python and returns supporting record IDs. The model has no database credentials.
 
@@ -39,23 +39,27 @@ This report counts the full amount of each credit line, active guarantees at fac
 
 [Check the arithmetic on a small example](docs/credit2.md#small-worked-example) · [Try nine more questions](docs/credit2.md#explore-the-larger-bank) · [Portfolio methodology](docs/credit2-portfolio.md)
 
-## Run locally
+## Run Harbor Credit
 
 **Original Meridian** works from the HTML file. Choose **Trace the $77M** to see how two indirect subsidiaries turn an apparent $5 million cushion into a $72 million breach. The [optional live agent](docs/meridian.md#live-ai-questions) requires the Meridian data and an OpenAI API key.
 
 **Harbor Credit 2.0** requires the five database containers, three application containers and a published bank. The repository includes data generators. The populated databases, graph release and credentials live outside Git. The [2.0 deployment guide](docs/credit2.md#restart-on-the-installed-demo-machine) covers restarting an installed bank and publishing the portfolio on an existing database setup.
 
-With the services running, start the analyst from the repository root.
+Set `OPENAI_API_KEY` in the analyst’s environment or point `ESI_OPENAI_ENV_FILE` to a private file containing it. Start the analyst from the repository root.
 
 ```sh
 deployment/credit2
 ```
 
-Open [127.0.0.1:8898](http://127.0.0.1:8898/). The launcher uses Ollama with `qwen3:4b` by default and disables paid model calls. The nine report buttons work without a model.
+Open [127.0.0.1:8898](http://127.0.0.1:8898/). **Ask analyst** sends the question and relevant context to OpenAI and incurs API charges. Context can include selected IDs, permitted fields and rows from a previous answer. Without a key the nine reports and query editor still work. There is no fallback to a local model.
+
+### Local validation only
+
+With Ollama running and [Qwen3 4B](https://ollama.com/library/qwen3:4b) installed, run `deployment/credit2 --validate-local`. This opens a separate analyst at [127.0.0.1:8899](http://127.0.0.1:8899/) with OpenAI calls disabled. Both analysts use the same bank and credit rules.
 
 ## Verification
 
-All **231 regression scenarios** passed on both REST and MCP. Of those, 204 exercised local AI and 27 verified that invalid data or unauthorized requests stopped before AI use. All 151 corporate questions also ran against the full portfolio. Retail and exceptional cases used separate test records where needed.
+The **Qwen3 4B validation run** passed all **231 regression scenarios** on both REST and MCP. Of those, 204 exercised the model and 27 verified that invalid data or unauthorized requests stopped before AI use. All 151 corporate questions also ran against the full portfolio. Retail and exceptional cases used separate test records where needed. The GPT-6.2 Sol rerun is pending.
 
 To run the [CI unit suite](.github/workflows/unit-tests.yml) from a fresh checkout, use Python 3.11.
 
