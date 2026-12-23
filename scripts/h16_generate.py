@@ -92,7 +92,7 @@ def reference_rows():
     ]
 
 
-def build(start, count, seed, domain):
+def build(start, count, seed, domain, *, verified_directory=False):
     out = defaultdict(list)
 
     def put(t, *r):
@@ -100,11 +100,13 @@ def build(start, count, seed, domain):
         out[t].append(r)
 
     for g in range(start, start + count):
-        group(g, Random(f"{seed}/{g}"), domain, put)
+        group(
+            g, Random(f"{seed}/{g}"), domain, put, verified_directory=verified_directory
+        )
     return out
 
 
-def group(g, rng, domain, put):
+def group(g, rng, domain, put, *, verified_directory=False):
     retail = domain == "retail"
     case = domain == "cases"
 
@@ -290,6 +292,12 @@ def group(g, rng, domain, put):
                     and not retail
                     and (chance(0.027) or case and j == 2 and g % 8 in (0, 6))
                 )
+                if uncertain and verified_directory and domain == "corporate":
+                    # Preserve all other seeded events, including the ID sequence.
+                    # Emit the original customer's own registration at onboarding.
+                    key("A")
+                    chance(0.4)
+                    uncertain = False
                 if uncertain:
                     offered = [reg, people[(j - 1) % n][3]]
                     none = case and g % 8 == 6

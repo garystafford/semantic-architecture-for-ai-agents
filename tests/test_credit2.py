@@ -530,3 +530,60 @@ def test_local_summary_uses_only_the_discovered_filter_and_measure():
         "where": ["eq", "$region", "150"],
         "measures": {"gross": ["sum", "gross"]},
     }
+
+
+def test_portfolio_onboarding_keeps_source_contracts_and_history():
+    from hc16.contract import DIRS
+    from scripts.credit_bank import originate
+    from scripts.credit_data import contracts
+
+    old = contracts(0, 10, 1616, "corporate")
+    new = originate(0, 10, 1616, "corporate")
+    for t in (
+        "parties",
+        "accounts",
+        "lines",
+        "postings",
+        "statements",
+        "trades",
+        "marks",
+        "sureties",
+    ):
+        assert old[t] == new[t]
+    regs = {r[4] for r in new["parties"]}
+    for table in DIRS.values():
+        assert [r[0] for r in old[table]] == [r[0] for r in new[table]]
+        assert all(r[3] in regs for r in new[table])
+    assert any(not r[3] for t in DIRS.values() for r in old[t])
+
+
+def test_portfolio_limits_precede_acquisitions_and_market_movements():
+    from scripts.credit_bank import underwrite
+    from scripts.credit_data import contracts
+
+    r = contracts(0, 35, 1616, "corporate", bank=True)
+    assert any(e[0].startswith("Acq") for e in r["edges"])
+    historical = {
+        **r,
+        "edges": [e for e in r["edges"] if not e[0].startswith("Acq")],
+        "marks": [],
+        "postings": [],
+        "statements": [],
+    }
+    underwrite(r, 1616)
+    underwrite(historical, 1616)
+    assert historical["limits"] == r["limits"]
+    assert any(x[4] > 90_000_000 for x in r["limits"])
+    assert len({x[2] for x in r["ratings"]}) == 6
+
+
+def test_portfolio_rates_and_limits_are_reproducible():
+    from scripts.credit_bank import originate, rates
+
+    assert originate(0, 4, 89, "corporate") == originate(0, 4, 89, "corporate")
+    assert list(rates(89)) == list(rates(89))
+    for currency, _, _, _, value, *_ in rates(89):
+        if currency == "HKD":
+            assert 1274 <= value <= 1290
+        if currency == "USD":
+            assert value == 10000

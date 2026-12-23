@@ -22,13 +22,13 @@ jobs:
             requirements-test.txt
             evals/study4_v4*/requirements.txt
       - run: python -m pip install -r requirements-test.txt
-      - name: Require all 280 unit tests to pass
+      - name: Require all 283 unit tests to pass
         run: |
           python -m pytest -q @tests/unit.txt --junitxml=results.xml
           # Pytest exits successfully when tests are skipped.
           python - <<'PY'
           from xml.etree import ElementTree
           report = ElementTree.parse("results.xml")
-          if len(report.findall(".//testcase")) != 280 or report.find(".//skipped") is not None:
-              raise SystemExit("Expected 280 tests and no skips")
+          if len(report.findall(".//testcase")) != 283 or report.find(".//skipped") is not None:
+              raise SystemExit("Expected 283 tests and no skips")
           PY

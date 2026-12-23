@@ -8,7 +8,7 @@ from collections import Counter
 from demo.analyst import Client
 
 
-async def read(client, source, release="h16v5book", day="2025-12-31", **fields):
+async def read(client, source, release="h16v5port", day="2025-12-31", **fields):
     p = {
         "source": source,
         "as_of": day,
@@ -135,7 +135,7 @@ async def selected_company(c):
     async def party(name):
         result = await c.call(
             "find",
-            name="h16v5book",
+            name="h16v5port",
             kind="parties",
             q=name,
             as_of="2025-12-31",
@@ -151,9 +151,14 @@ async def selected_company(c):
     )
     assert rows == [{"name": name, "country": "US"}], rows
     rows, _, _ = await read(c, "facility_capacity", subjects=selected)
-    assert sorted((r["currency"], r["available_minor"]) for r in rows) == [
-        ("USD", 1264069778),
-        ("USD", 5358557005),
+    # The updated source register adds AshAsh as a co-borrower on the AUD line.
+    # Its 21,353,624.38 commitment less 5,500,288.46 drawn has no reserved use.
+    assert sorted(
+        (r["facility"], r["currency"], r["available_minor"]) for r in rows
+    ) == [
+        ("F205a7bc5959da184", "USD", 1264069778),
+        ("F7dbaecc4b27add9c", "AUD", 1585333592),
+        ("Fac171e23be6dcda6", "USD", 5358557005),
     ]
     name = "PrairieStone Labs 3F73EB Ltd"
     rows, _, _ = await read(
@@ -219,7 +224,7 @@ async def check(c):
     for name in joint["co_borrowers"].split(", "):
         lookup = await c.call(
             "find",
-            name="h16v5book",
+            name="h16v5port",
             kind="parties",
             q=name,
             as_of="2025-12-31",

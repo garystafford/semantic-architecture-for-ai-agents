@@ -7,9 +7,9 @@ from hc16.credit_catalog import FIELDS, TIME
 from scripts.h16_generate import build
 
 
-def contracts(start, count, seed, domain):
+def contracts(start, count, seed, domain, *, bank=False):
     """Issue offsetting contracts in the trading register before the observation pass."""
-    rows = build(start, count, seed, domain)
+    rows = build(start, count, seed, domain, verified_directory=bank)
     # Record changes of control independently of the bank's approval lists.
     # Targets have no previous parent or other incoming relationship.
     subject_ids = {r[1] for r in rows["limits"] if r[2] == "group"}
@@ -23,7 +23,12 @@ def contracts(start, count, seed, domain):
         }
     )
     date = "2025-12-15"
-    for buyer, target in zip(roots[::7], roots[1::7]):
+    deals = zip(roots[::7], roots[1::7])
+    if bank:
+        from scripts.credit_bank import acquisitions
+
+        deals = acquisitions(rows, roots, seed)
+    for buyer, target in deals:
         event = "Acq" + target
         rows["edges"].append(
             (event, buyer, target, "control", 8000, date, OPEN, stamp(date), 0)
@@ -44,7 +49,7 @@ def contracts(start, count, seed, domain):
     return rows
 
 
-def extend(rows, offset, seed):
+def extend(rows, offset, seed, *, bank=False):
     out = defaultdict(list)
 
     def emit(table, *values, first=START, last=OPEN, recorded=None):
@@ -83,6 +88,7 @@ def extend(rows, offset, seed):
     loans = defaultdict(list)
     lending = list(local)
     budgets = defaultdict(int)
+    proposals = defaultdict(dict)
     for i, line in enumerate(rows["lines"]):
         f, b, bridge, _, ccy, limit, _, _, start, until, _ = line
         pool = "P" + f
@@ -148,6 +154,13 @@ def extend(rows, offset, seed):
                 )
         if b in local and start == START:
             budgets[by_reg[local[b]]] += limit * RATES[ccy] // 10000
+        if bank and start == START:
+            # Original Harbor participation, once per facility for each liable customer.
+            share = 6000 if i % 5 == 0 else 10000
+            for borrower in [b] + ([joint] if joint else []):
+                proposals[by_reg[local[borrower]]][f] = (
+                    limit * share * RATES[ccy] // 100_000_000
+                )
         for component in ["commitment", "funded", "standby"]:
             share = (
                 {"commitment": 6000, "funded": 6500, "standby": 5000}[component]
@@ -268,6 +281,9 @@ def extend(rows, offset, seed):
     def approve(k, mode, members, parent=""):
         s = risk[k]
         scope = "S" + s + mode
+        review_due = "2026-01-31"
+        if bank and int(digest([seed, scope, "renewal"])[:8], 16) % 127 == 0:
+            review_due = "2025-11-30"
         for m in sorted(members):
             emit(
                 "perimeters",
@@ -278,11 +294,17 @@ def extend(rows, offset, seed):
                 mode,
                 "CreditRisk",
                 "approved",
-                "2026-01-31",
+                review_due,
             )
         budget = sum(budgets[m] for m in members)
         step = 50000000
         factor = 90 + int(digest([seed, k, mode])[:4], 16) % 66
+        if bank:
+            # Joint contracts count once, even inside overlapping approved scopes.
+            budget = sum(
+                {f: v for m in members for f, v in proposals[m].items()}.values()
+            )
+            factor = 105 + int(digest([seed, k, mode])[:4], 16) % 46
         cap = max(1, (budget * factor // 100 + step - 1) // step) * step
         emit(
             "credit_limits",
@@ -297,7 +319,10 @@ def extend(rows, offset, seed):
         )
         return "L" + scope
 
-    for s in sorted({r[1] for r in rows["limits"] if r[2] == "group"}):
+    group_subjects = {
+        r[1] for r in rows["limits"] if r[2] == "group" and (not bank or r[8] == START)
+    }
+    for s in sorted(group_subjects):
         k = next((k for k, v in risk.items() if v == s), None)
         if not k:
             continue

@@ -201,7 +201,12 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None):
     stage = root() / "private" / name
     stage.mkdir(mode=0o700, parents=True)
     tic = time.monotonic()
-    if credit.expanded(name) and producer is build:
+    bank = name.startswith("h16v5port")
+    if bank and producer is build:
+        from scripts.credit_bank import originate
+
+        producer = originate
+    elif credit.expanded(name) and producer is build:
         from scripts.credit_data import contracts
 
         producer = contracts
@@ -260,9 +265,14 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None):
             omit_observations(contracts, rows, m, i, gaps)
             del contracts
             if i == 0:
-                rows["fx"] = reference_rows()
+                if bank:
+                    from scripts.credit_bank import rates
+
+                    rows["fx"] = list(rates(seed))
+                else:
+                    rows["fx"] = reference_rows()
             if credit.expanded(name):
-                extend(rows, j, seed)
+                extend(rows, j, seed, bank=bank)
             issued = {t: fingerprint(rows[t]) for t in columns}
             (stage / f"{i}.control").write_text(canonical(issued))
             for t in columns:
