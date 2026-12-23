@@ -13,9 +13,18 @@ A fictional multinational bank needs to understand whether a corporate group exc
 - [compose.yaml](compose.yaml) runs the five source databases.
 - [compose.app.yaml](compose.app.yaml) runs Apache Jena Fuseki, FastAPI with REST and MCP, and Zazuko Graph Explorer.
 
-**First installation** — [Generate and verify the synthetic R2 data](docs/harbor.md#first-installation). The checkout includes the generator. Each installation creates its own credentials, publication and Docker volumes. No OpenAI key is needed for manual plans or graph exploration.
+**First installation** — Allow a few minutes for a clean setup. [Set up the demo](docs/harbor.md#first-installation) with Python 3.11 and Docker Compose. The demo covers 125 corporate groups, retail customers and diagnostic cases across 14 month-end dates. It generates 163,872 synthetic rows. Manual plans and graph exploration work without an OpenAI key.
 
-**Existing installation** — [Start or recover the services](docs/harbor.md#run-and-recover). The analyst workspace runs on the host.
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements-test.txt
+deployment/harbor install
+deployment/harbor analyst --principal combined
+```
+
+Open the [analyst](http://127.0.0.1:8896/) to run the [example plan](docs/harbor.md#query-interface) over REST or MCP. [Graph Explorer](http://127.0.0.1:10444/) shows the live Fuseki graphs.
+
+**Already installed?** [Restart the services](docs/harbor.md#run-and-recover) with the existing data and images. This skips generation and publication.
 
 ### Earlier releases and evidence
 
@@ -119,7 +128,7 @@ python -m esi --groups 1 --haircut 30 --validate --graph output/fixture.ttl
 
 The [test requirements](requirements-test.txt) install the service, database drivers, offline SDK and historical study dependencies together. A fresh checkout skips tests that need private data, native services or archived traces. For just the small fixture, install with `python -m pip install -e .` and run the final command.
 
-On a provisioned machine, run `ESI_TEST_DATABASES=1 ESI_TEST_ENTERPRISE=1 ESI_TEST_STUDY41=1 python -m pytest -q` to include the original bank and Study 4.1 checks. These require the existing snapshot, service credentials and attestation. Keep them outside Git. See [R2 operations](docs/harbor.md#run-and-recover) to start the current services without reseeding.
+On a provisioned machine, run `ESI_TEST_DATABASES=1 ESI_TEST_ENTERPRISE=1 ESI_TEST_STUDY41=1 python -m pytest -q` to include the original bank and Study 4.1 checks. These require the existing snapshot, service credentials and attestation. Keep them outside Git. See [Harbor operations](docs/harbor.md#run-and-recover) to start the current services without reseeding.
 
 ## Local database access
 
@@ -136,7 +145,7 @@ docker compose up -d --wait
 ESI_TEST_DATABASES=1 .venv/bin/python -m pytest -q
 ```
 
-## Create a fresh baseline deployment
+## Create the separate historical baseline
 
 **Seeding replaces the demo collections and tables across all five services.** Use dedicated local volumes. Skip this step if you want to keep the existing data. Seeding commits each system separately. If interrupted, repeat it and verify before querying.
 
@@ -145,11 +154,11 @@ source .venv/bin/activate
 python -m pip install -r requirements-test.txt
 docker compose up -d --wait
 python -m scripts.provision_native bootstrap-kyc
-python -m esi --seed-db --groups 25000 --history 50 --seed 42
-python -m esi --verify-db --groups 25000 --history 50 --seed 42
+python -m esi --seed-db --groups 100 --history 10 --seed 42
+python -m esi --verify-db --groups 100 --history 10 --seed 42
 ```
 
-For a smaller run use `--groups 100 --history 10` for both commands. The default history length is zero. Each group generates 26 snapshot records across four companies. At 25,000 groups, this yields 650,000 snapshot records. Fifty signed entries per account add five million transactions over 2023–2025. Keep in-memory fixture runs small because they materialize every group's graph.
+This separate baseline creates 100 groups with 10 entries per account. The Harbor installer above already provisions the live demo. Skip this baseline when following the Harbor setup.
 
 The services bind only to localhost on ports 27018, 5433, 3307, 8124, and 5434. Credentials are for this local demo only. Use `docker compose stop` to release runtime resources and retain the data.
 
