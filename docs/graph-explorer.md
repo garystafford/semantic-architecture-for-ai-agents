@@ -1,12 +1,12 @@
 # Explore the live Harbor Credit graph
 
-Open [Zazuko Graph Explorer](http://127.0.0.1:10444/). **Entity model** shows the shared ontology, including business classes, relationships and FIBO mappings.
+Open [Zazuko Graph Explorer](http://127.0.0.1:10444/). **Entity model** opens the entire published ontology graph. The diagram includes classes, object and datatype properties, type declarations, hierarchy and FIBO mappings. Cards with literal values open expanded. Zoom in to read individual labels. FIBO links point to external terms without importing the full FIBO ontology.
 
 Choose **Browse named graphs** to inspect the data behind the model. Pick a population, a partition and either **Identities** or a **Control snapshot**. Choose **Open graph**. For classifications, pick **Reference data** and an edition. **Entity model** returns to the ontology. Direct links still open the selected graph.
 
 A partition groups customer records for processing. Each snapshot holds the direct control links for one distinct combination of effective and recorded dates within a partition. Multiple dates can share a snapshot. The short hash identifies the set of links. Combining snapshots could show relationships that never held at the same time. Use the [analyst workspace](harbor.md) for an as-of question. All named graphs share one Fuseki store.
 
-Each view starts with a small set of connected resources. Search **Instances** by identifier, drag a result onto the canvas, then select a node and open **Connections** to follow a relationship. **Layout** rearranges the diagram. **Save diagram** stores a layout in this browser for the selected graph and release.
+Identity, control and reference data views start with a sample of connected resources. Search **Instances** by identifier, drag a result onto the canvas, then select a node and open **Connections** to follow a relationship. **Layout** rearranges the diagram. **Save diagram** stores a layout in this browser for the selected graph and release. A saved link restores that layout. Click **Entity model** to return to the full ontology.
 
 | Starting point | What to explore |
 | --- | --- |
@@ -30,6 +30,8 @@ deployment/harbor compose stop explorer
 ```
 
 The optional verification command needs Node 20 or later. It checks the live catalog, two graph scopes and the read-only request controls. The final command stops only the viewer. The example links above use the R2 graph names. For a different publication, choose a graph under **Browse named graphs**.
+
+To check the diagram itself, run `node deployment/explorer/verify-diagram.cjs` with Playwright and Chromium available. Set `CHROME_CHANNEL=chrome` to use installed Chrome. The check compares the default canvas with the published statements in a temporary browser session and reloads a saved diagram.
 
 The [Docker build](../deployment/explorer/Dockerfile) pins [Zazuko Graph Explorer 2.1.0](https://github.com/zazuko/graph-explorer/tree/a748252d29b40e9f4fd41f18a88c0485d236e991). The connection uses Zazuko's SPARQL provider and workspace. A local gateway supplies the graph key and checks the release on each Fuseki response. It accepts single-graph SELECT and CONSTRUCT queries. Compose mounts only the graph key as a read-only file secret. The viewer runs with the key owner’s non-root numeric user ID and all Linux capabilities dropped.
 
