@@ -13,9 +13,11 @@ A fictional multinational bank needs to understand whether a corporate group exc
 - [compose.yaml](compose.yaml) runs the five source databases.
 - [compose.app.yaml](compose.app.yaml) runs Apache Jena Fuseki, FastAPI with REST and MCP, and Zazuko Graph Explorer.
 
-**First installation** — [Generate and verify the synthetic R2 data](docs/harbor.md#first-installation). The checkout includes the generator. Each installation creates its own credentials, publication and Docker volumes. No OpenAI key is needed for manual plans or graph exploration.
+The eight containers use [seven persistent volumes](docs/harbor.md#storage). Five hold the databases, one holds Fuseki’s graph store and one holds FastAPI job history. The application reads published files directly from a private host directory. [Graph Explorer](http://127.0.0.1:10444/) opens on the shared entity model. Choose **Browse named graphs** to inspect individual data partitions.
 
-**Existing installation** — [Start or recover the services](docs/harbor.md#run-and-recover). The analyst workspace runs on the host.
+**First installation** — [Generate and verify the synthetic data (release 2, or R2)](docs/harbor.md#first-installation). The checkout includes the generator. Each installation creates its own credentials, publication and Docker volumes. No OpenAI key is needed for manual plans or graph exploration.
+
+**Existing installation** — [Upgrade from the previous volume layout](docs/harbor.md#upgrade-an-existing-installation) or [start or recover the services](docs/harbor.md#run-and-recover). The analyst workspace runs on the host.
 
 ### Earlier releases and evidence
 

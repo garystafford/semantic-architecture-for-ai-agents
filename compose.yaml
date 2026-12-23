@@ -12,6 +12,8 @@ services:
     command: ["mongod", "--auth", "--bind_ip_all"]
     ports: ["127.0.0.1:27018:27017"]
     volumes: [kyc-data:/data/db]
+    # The image declares a second volume for sharding. This server is standalone.
+    tmpfs: [/data/configdb]
   core:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U esi -d core"]

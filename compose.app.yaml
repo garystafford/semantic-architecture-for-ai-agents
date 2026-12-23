@@ -9,8 +9,12 @@ services:
     networks: [private]
     volumes:
       - graphs:/graphs
-      - graph-input:/release:ro
-      - graph-key:/run/secrets:ro
+      - type: bind
+        source: ${HC16_HOME:?}/bundles/${APP_BUNDLE:?}/graph.nq.gz
+        target: /release/graph.nq.gz
+        read_only: true
+        bind: {create_host_path: false}
+    secrets: [graph]
     read_only: true
     tmpfs: [/tmp]
 
@@ -31,9 +35,13 @@ services:
       start_period: 30s
     ports: ["127.0.0.1:${HC16_PORT:-8096}:8000"]
     volumes:
-      - release:/release:ro
-      - readers:/run/secrets:ro
       - state:/state
+      - type: bind
+        source: ${HC16_HOME:?}/bundles/${APP_BUNDLE:?}
+        target: /release
+        read_only: true
+        bind: {create_host_path: false}
+    secrets: [graph, readers.json, grants.json]
     read_only: true
     tmpfs: [/tmp]
 
@@ -51,8 +59,9 @@ services:
     networks: [private, local]
     environment:
       GRAPH_VERSION: ${GRAPH_VERSION}
-    volumes:
-      - graph-key:/run/secrets:ro
+    # Local Compose file secrets retain their host owner's numeric UID.
+    user: "${EXPLORER_UID:?}:1000"
+    secrets: [graph]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:10444/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -70,8 +79,11 @@ networks:
 volumes:
   graphs: {}
   state: {}
-  # The deployment script stages immutable inputs for this project and release.
-  graph-input: {external: true, name: "${COMPOSE_PROJECT_NAME}_${MANIFEST_ID}_nq"}
-  graph-key: {external: true, name: "${COMPOSE_PROJECT_NAME}_${MANIFEST_ID}_graphkey"}
-  readers: {external: true, name: "${COMPOSE_PROJECT_NAME}_${MANIFEST_ID}_readers"}
-  release: {external: true, name: "${COMPOSE_PROJECT_NAME}_${MANIFEST_ID}_release"}
+
+secrets:
+  graph:
+    file: ${HC16_HOME:?}/secrets/graph
+  readers.json:
+    file: ${HC16_HOME:?}/secrets/readers-${MANIFEST_ID:?}.json
+  grants.json:
+    file: ${HC16_HOME:?}/secrets/grants.json
