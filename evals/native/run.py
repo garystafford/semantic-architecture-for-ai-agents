@@ -52,7 +52,7 @@ def fingerprint():
             "esi/fibo.ttl",
             "esi/enterprise/store.py",
             "esi/enterprise/schema.py",
-            "compose.yaml",
+            "compose.data-sources.yaml",
             "docs/native-query-study-design-draft-3-2.md",
         )
     ]

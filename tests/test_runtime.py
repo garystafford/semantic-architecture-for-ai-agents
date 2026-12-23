@@ -40,7 +40,7 @@ def home(tmp_path):
     )
     (tmp_path / "app.env").write_text(
         f"APP_BUNDLE=r2\nMANIFEST_ID={sha(manifest)}\nGRAPH_VERSION={sha(graph)}\n"
-        "HC16_PORT=8096\nCOMPOSE_PROJECT_NAME=harbor\n"
+        "HC16_PORT=8096\nCOMPOSE_PROJECT_NAME=knowledge-platform\n"
     )
     return tmp_path
 
@@ -120,7 +120,9 @@ def test_only_published_readers_and_no_staging_volumes(home, keys, monkeypatch):
     commands = []
 
     def docker(*args, env):
-        assert args[0] == "compose"
+        assert args[:5] == (
+            "compose", "-p", "knowledge-platform", "-f", "compose.knowledge-platform.yaml"
+        )
         assert env["HC16_HOME"] == str(home.resolve())
         assert env["EXPLORER_UID"] == str((keys / "graph").stat().st_uid)
         commands.append(args)
@@ -182,4 +184,28 @@ def test_failed_deployment_preserves_previous_env(home, keys, monkeypatch, failu
     monkeypatch.setattr(subprocess, "run", docker)
     with pytest.raises(subprocess.CalledProcessError):
         deploy.deploy("r2")
+    assert (home / "app.env").read_bytes() == previous
+
+
+def test_validation_keeps_migrated_platform_volumes_isolated(home, keys, monkeypatch):
+    monkeypatch.setenv("PLATFORM_VOLUME_PROJECT", "existing")
+    monkeypatch.setenv("PLATFORM_VOLUMES_EXTERNAL", "true")
+    manifest = home / "bundles" / "r2" / "manifest.json"
+    data = json.loads(manifest.read_text())
+    data["releases"] = {"h16diag2": data["releases"]["h16diag2"]}
+    for name in ("h16corp2", "h16people2"):
+        for suffix in (".json", ".sqlite"):
+            (manifest.parent / (name + suffix)).unlink()
+    manifest.write_text(canonical(data))
+    previous = (home / "app.env").read_bytes()
+    commands = []
+
+    def docker(*args, env):
+        assert args[2] == env["PLATFORM_VOLUME_PROJECT"] == "harbor-validation"
+        assert env["PLATFORM_VOLUMES_EXTERNAL"] == "false"
+        commands.append(args)
+
+    monkeypatch.setattr(deploy, "run", docker)
+    deploy.deploy("r2", validation=True, no_build=True)
+    assert commands[-1][-2:] == ("ontology", "semantic")
     assert (home / "app.env").read_bytes() == previous

@@ -1,5 +1,5 @@
 # Local synthetic demo only. Ports are loopback-bound; no production credentials.
-name: enterprise-semantic-intelligence
+name: data-sources
 services:
   kyc:
     healthcheck:
@@ -58,9 +58,20 @@ services:
     environment: {POSTGRES_DB: risk, POSTGRES_USER: esi, POSTGRES_PASSWORD: esi_local_only}
     ports: ["127.0.0.1:5434:5432"]
     volumes: [risk-data:/var/lib/postgresql/data]
+# Fresh installs use project-scoped volumes. Upgrades can reuse an existing set.
 volumes:
-  kyc-data: {}
-  core-data: {}
-  lending-data: {}
-  trading-data: {}
-  risk-data: {}
+  kyc-data:
+    name: ${DATA_VOLUME_PROJECT:-${COMPOSE_PROJECT_NAME}}_kyc-data
+    external: ${DATA_VOLUMES_EXTERNAL:-false}
+  core-data:
+    name: ${DATA_VOLUME_PROJECT:-${COMPOSE_PROJECT_NAME}}_core-data
+    external: ${DATA_VOLUMES_EXTERNAL:-false}
+  lending-data:
+    name: ${DATA_VOLUME_PROJECT:-${COMPOSE_PROJECT_NAME}}_lending-data
+    external: ${DATA_VOLUMES_EXTERNAL:-false}
+  trading-data:
+    name: ${DATA_VOLUME_PROJECT:-${COMPOSE_PROJECT_NAME}}_trading-data
+    external: ${DATA_VOLUMES_EXTERNAL:-false}
+  risk-data:
+    name: ${DATA_VOLUME_PROJECT:-${COMPOSE_PROJECT_NAME}}_risk-data
+    external: ${DATA_VOLUMES_EXTERNAL:-false}

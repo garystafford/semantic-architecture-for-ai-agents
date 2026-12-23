@@ -1,8 +1,8 @@
-name: harbor
+name: knowledge-platform
 services:
   ontology:
     build: {context: ., dockerfile: deployment/Dockerfile, target: ontology}
-    image: harbor-ontology:${GRAPH_BUILD:?}
+    image: knowledge-platform-ontology:${GRAPH_BUILD:?}
     environment:
       GRAPH_VERSION: ${GRAPH_VERSION:?}
     restart: unless-stopped
@@ -20,7 +20,7 @@ services:
 
   semantic:
     build: {context: ., dockerfile: deployment/Dockerfile, target: semantic}
-    image: harbor-semantic:${BUILD_ID:?}
+    image: knowledge-platform-semantic:${BUILD_ID:?}
     environment:
       GRAPH_VERSION: ${GRAPH_VERSION}
       MANIFEST_ID: ${MANIFEST_ID:?}
@@ -74,11 +74,16 @@ networks:
   local: {}
   bank:
     external: true
-    name: ${BANK_NETWORK:-enterprise-semantic-intelligence_default}
+    name: ${BANK_NETWORK:-data-sources_default}
 
+# Fresh installs use project-scoped volumes. Upgrades can reuse an existing set.
 volumes:
-  graphs: {}
-  state: {}
+  graphs:
+    name: ${PLATFORM_VOLUME_PROJECT:-${COMPOSE_PROJECT_NAME}}_graphs
+    external: ${PLATFORM_VOLUMES_EXTERNAL:-false}
+  state:
+    name: ${PLATFORM_VOLUME_PROJECT:-${COMPOSE_PROJECT_NAME}}_state
+    external: ${PLATFORM_VOLUMES_EXTERNAL:-false}
 
 secrets:
   graph:

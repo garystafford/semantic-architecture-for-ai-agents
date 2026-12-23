@@ -54,7 +54,7 @@ def check_files(home):
     require(sha(manifest) == config["MANIFEST_ID"], "Publication manifest mismatch")
     meta = check_bundle(bundle)
     require(
-        config["COMPOSE_PROJECT_NAME"] == "harbor"
+        config["COMPOSE_PROJECT_NAME"] == "knowledge-platform"
         and config["HC16_PORT"] == "8096"
         and meta["graph"] == config["GRAPH_VERSION"],
         "Publication graph or project mismatch",

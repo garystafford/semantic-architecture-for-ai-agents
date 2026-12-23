@@ -64,6 +64,8 @@ def grant(db, source):
         cmd = [
             "docker",
             "compose",
+            "-f",
+            "compose.data-sources.yaml",
             "exec",
             "-T",
             "lending",

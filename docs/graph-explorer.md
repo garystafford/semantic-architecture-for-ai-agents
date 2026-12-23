@@ -20,7 +20,7 @@ The canvas displays one named graph at a time. A graph containing only links can
 
 ## Operate the viewer
 
-The [application launcher](harbor.md#run-and-recover) starts the viewer with Fuseki and FastAPI. From the repository root, you can operate just the viewer after deployment.
+The [launcher](harbor.md#run-and-recover) uses `compose.knowledge-platform.yaml` to start the viewer with Fuseki and FastAPI in the `knowledge-platform` stack. From the repository root, you can operate just the viewer after deployment.
 
 ```sh
 deployment/harbor compose up -d --wait explorer
