@@ -67,6 +67,8 @@ def provision(s):
         command = [
             "docker",
             "compose",
+            "-f",
+            "compose.data-sources.yaml",
             "exec",
             "-T",
             "lending",

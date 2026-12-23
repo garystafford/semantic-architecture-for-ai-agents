@@ -1,5 +1,5 @@
 #!/bin/sh
-# Operate the application independently of the five database services.
+# Operate the knowledge platform or start the analyst on the host.
 set -eu
 umask 077
 export HC16_HOME="${HC16_HOME:-$HOME/.local/share/harbor-credit/v16}"
@@ -29,7 +29,14 @@ esac
 command=$1
 shift
 case "$command" in
-  compose) exec docker compose -p harbor --env-file "$release" -f compose.app.yaml "$@" ;;
+  compose)
+    # Explicit --env-file disables automatic loading of the local volume settings.
+    set -- --env-file "$release" -f compose.knowledge-platform.yaml "$@"
+    if [ -f .env ]; then
+      set -- --env-file .env "$@"
+    fi
+    exec docker compose -p knowledge-platform "$@"
+    ;;
   analyst) exec .venv/bin/python -m demo.analyst "$@" ;;
   verify) exec .venv/bin/python -m scripts.verify_runtime ;;
 esac

@@ -1024,7 +1024,7 @@ function agentTab(){
    <p>Open the local app to use the OpenAI Responses API with the five databases.</p>
    <p style="margin:18px 0"><a class="btn primary" href="${agentUrl}">Open AI Agent ↗</a></p>
    <details><summary>How to restart the local app</summary><p>Start Docker and configure the OpenAI key on the server. From the project directory, run</p>
-   <pre class="rule">docker compose up -d --wait
+   <pre class="rule">docker compose -f compose.data-sources.yaml up -d --wait
 .venv/bin/python -m demo.server</pre></details></section>`
    return
  }

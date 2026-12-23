@@ -113,8 +113,8 @@ def collect(bank, book, movements, attestation):
     files = [
         *Path("hc16").glob("*.py"),
         Path("hc16/analytics.ttl"),
-        Path("compose.app.yaml"),
-        Path("compose.yaml"),
+        Path("compose.knowledge-platform.yaml"),
+        Path("compose.data-sources.yaml"),
         Path("scripts/deploy.py"),
         *(p for p in Path("deployment").rglob("*") if p.is_file()),
         Path("demo/analyst.py"),

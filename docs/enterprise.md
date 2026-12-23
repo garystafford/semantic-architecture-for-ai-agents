@@ -11,7 +11,7 @@ See [Phase 1.1](enterprise-phase11.md) for the calibrated portfolio, identity hi
 Run these commands from the project directory with Docker Desktop running. The first query shows source fields before normalization, the matching evidence, and competing candidates.
 
 ```bash
-docker compose up -d --wait
+docker compose -f compose.data-sources.yaml up -d --wait
 source .venv/bin/activate
 python -m esi.enterprise inspect --entity "Meridian Global Holdings"
 python -m esi --source enterprise --haircut 30 --validate --graph output/enterprise/bank/meridian.ttl
@@ -32,7 +32,7 @@ Python 3.11, Docker Compose, and the project's five services are sufficient. For
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[databases,test]'
-docker compose up -d --wait
+docker compose -f compose.data-sources.yaml up -d --wait
 python -m scripts.provision_native bootstrap-kyc
 python -m esi.enterprise seed --snapshot example --groups 100 --seed 42
 python -m esi.enterprise resolve --snapshot example

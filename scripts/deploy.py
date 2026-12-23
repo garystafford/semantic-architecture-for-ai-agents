@@ -113,9 +113,12 @@ def deploy(name, only=False, validation=False, prepare_only=False, no_build=Fals
         )
         env.update(HC16_PORT="8097", COMPOSE_PROJECT_NAME="harbor-validation")
     else:
-        env.update(HC16_PORT="8096", COMPOSE_PROJECT_NAME="harbor")
+        env.update(HC16_PORT="8096", COMPOSE_PROJECT_NAME="knowledge-platform")
     project = env["COMPOSE_PROJECT_NAME"]
-    compose = ("compose", "-p", project, "-f", "compose.app.yaml")
+    if validation:
+        # A local migration may point the primary stack at external volumes.
+        env.update(PLATFORM_VOLUME_PROJECT=project, PLATFORM_VOLUMES_EXTERNAL="false")
+    compose = ("compose", "-p", project, "-f", "compose.knowledge-platform.yaml")
     services = ["ontology"]
     if not only:
         services.append("semantic")
