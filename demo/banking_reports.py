@@ -1,4 +1,4 @@
-"""Constrained local selection of common credit and account reports.
+"""Constrained selection of common credit and account reports.
 
 The model chooses the report. Dates, native identifiers, and units come from
 the request. All calculations and permissions stay in the query service.

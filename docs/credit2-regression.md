@@ -2,7 +2,7 @@
 
 The original 231 cases cover banking questions, data quality, user permissions and how the browser behaves during a long request. The suite keeps each original ID, question, user role and reporting date. It checks both REST and MCP. A case counts once, and both interfaces must pass.
 
-## December 23 run
+## December 23 run with Qwen3 4B
 
 All 231 scenarios passed on both interfaces after fixes and retries. The full corporate book contained 258 groups and $54,938,327,539 in gross exposure. Across the 151 corporate questions asked against that book, 149 produced matching answers and two correctly requested clarification. The other checks covered the browser, the retail population and controls. These results describe a synthetic bank using the local Qwen3 4B model.
 
@@ -31,13 +31,15 @@ The 34 browser cases include two users who must be stopped before asking a quest
 
 ## Reproduce on the installed demo machine
 
+These commands reproduce the local validation run. The validation scripts explicitly select Ollama and disable OpenAI calls. A GPT-6.2 Sol evaluation requires a separate hosted run.
+
 Use the project Python environment, the installed five source systems, the local Ollama model, the project Chromium installation and the archived full3 inventory. The local analyst must have access to the existing bank. Keep the test receipts private. They contain query tickets.
 
 Run from the repository root in a shell with the project environment active. Choose a fresh output directory. Preparing the test versions creates isolated source tables and graph bundles. It leaves the demo version in place.
 
 ```sh
 export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
-export HC16_VALIDATION=0 HC16_PROVIDER=local HC16_MODEL=qwen3:4b HC16_PAID_ENABLED=0
+export HC16_VALIDATION=0 HC16_PAID_ENABLED=0
 export HC16_PORT=8098
 umask 077
 out=$(mktemp -d output/credit-check.XXXXXXXX)

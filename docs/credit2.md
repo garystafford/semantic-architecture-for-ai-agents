@@ -1,6 +1,6 @@
 # Harbor Credit 2.0 demo
 
-Open the [analyst](http://127.0.0.1:8898/) and the [ontology](http://127.0.0.1:10445/) in separate tabs. The local analyst uses Ollama with paid requests disabled. The nine report buttons also work without a model.
+Open the [analyst](http://127.0.0.1:8898/) and the [ontology](http://127.0.0.1:10445/) in separate tabs. The analyst defaults to **OpenAI GPT-6.2 Sol** with medium reasoning. **Ask analyst** uses the paid Responses API. The nine report buttons also work without a model.
 
 ## Demonstrate a group limit
 
@@ -24,9 +24,9 @@ Use **Branch allocation** to see North at $650 and South at $350. **Share of tot
 
 ## Explore the larger bank
 
-Select **Corporate credit · 2.0** and the same reporting date. Start a **New analysis** between unrelated questions. For a portfolio question leave the selection empty. The local model selects fields or a supported report and the service applies the query to the selected records. The report buttons go directly to the service. Expand **Inspect or compose a query** to check the query.
+Select **Corporate credit · 2.0** and the same reporting date. Start a **New analysis** between unrelated questions. For a portfolio question leave the selection empty. The model selects fields or a supported report and the service applies the query to the selected records. The report buttons go directly to the service. Expand **Inspect or compose a query** to check the query.
 
-| Selection | Ask the analyst | Observed in the local browser |
+| Selection | Ask the analyst | Observed with Qwen3 4B during local validation |
 |---|---|---|
 | AshAsh Energy A58E8B Ltd | What is the legal name and country of registration of the selected company? | AshAsh Energy A58E8B Ltd, US. The parent has a different name and country. |
 | AshAsh Energy A58E8B Ltd | Show the available credit and currency for each facility of the selected company. | USD 12,640,697.78, USD 53,585,570.05 and AUD 15,853,335.92 on a joint facility. |
@@ -44,13 +44,17 @@ Choose **Explain** on a credit report row to see the calculation and supporting 
 
 ## Restart on the installed demo machine
 
-Keep the existing five source services and Ollama running. Use the repository Python environment, set `HC16_HOME` to the existing local installation and run these commands from the 2.0 worktree. Skip deployment when the separate containers are already healthy.
+Keep the five source services running. Set `OPENAI_API_KEY` or set `ESI_OPENAI_ENV_FILE` to the path of a private file containing the key for the analyst process. Use the repository Python environment, set `HC16_HOME` to the existing local installation and run these commands from the 2.0 worktree. Skip deployment when the separate containers are already healthy.
 
 ```sh
 export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
 python -m scripts.deploy credit2_portfolio
 deployment/credit2
 ```
+
+The header identifies the model. When no key is configured, **Ask analyst** is disabled. Set `HC16_PAID_ENABLED=0` to disable paid requests even with a key. No OpenAI request is made at startup. The agent sends questions and relevant synthetic context to OpenAI when you ask. The service checks access and calculates the amounts.
+
+For **local validation only**, run Ollama with `qwen3:4b` installed and use `deployment/credit2 --validate-local`. Open [the validation analyst](http://127.0.0.1:8899/). It connects to the same bank and never uses OpenAI. The normal analyst on port 8898 never calls Ollama.
 
 The 2.0 services use the Docker project `harbor-credit2`, its own graph and job volumes, API port 8098 and a separate `credit2.env`. The original services remain on their existing ports. The analyst runs in the foreground. The deployment command reuses the immutable publication. Never reload an existing population name.
 

@@ -68,8 +68,7 @@ def start(folder):
     os.environ.update(
         HC16_PORT=str(PORT),
         HC16_VALIDATION="0",
-        HC16_PROVIDER="local",
-        HC16_MODEL="qwen3:4b",
+        HC16_PROVIDER="disabled",
         HC16_PAID_ENABLED="0",
     )
     folder.mkdir(parents=True)

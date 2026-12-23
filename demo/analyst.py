@@ -24,6 +24,7 @@ except ImportError:  # Python 3.10 uses the backport supplied with AnyIO.
     from exceptiongroup import BaseExceptionGroup, ExceptionGroup
 
 from demo import credit_questions
+from demo.agent import api_key
 from hc16.api import HELP
 from hc16.contract import canonical, digest, require
 from hc16.native import root
@@ -217,36 +218,59 @@ def completed_action(response):
     return response.output_text
 
 
+SOL = "gpt-6.2-sol"
+EFFORT = "medium"
+QWEN = "qwen3:4b"
+
+
+def model_config():
+    provider = os.getenv("HC16_PROVIDER", "openai")
+    paid = os.getenv("HC16_PAID_ENABLED")
+    if provider == "openai":
+        enabled = paid == "1" and bool(api_key())
+        return {"provider": provider, "id": SOL, "effort": EFFORT, "enabled": enabled}
+    if provider == "ollama-validation" and paid == "0":
+        return {"provider": provider, "id": QWEN, "enabled": True}
+    return {"provider": "disabled", "enabled": False}
+
+
 async def generate(messages, *, schema=None):
-    if os.getenv("HC16_PROVIDER") == "openai":
-        # Explicit host configuration, never a fallback when local inference fails.
+    config = model_config()
+    require(config["enabled"], "Model unavailable. Check the provider and credentials.")
+    if config["provider"] == "openai":
         from openai import AsyncOpenAI
 
-        from demo.agent import api_key
-
-        require(
-            os.getenv("HC16_PAID_ENABLED") == "1" and api_key(),
-            "hosted provider disabled",
+        output_format = (
+            {
+                "type": "json_schema",
+                "name": "harbor_credit",
+                "schema": schema,
+                "strict": True,
+            }
+            if schema is not None
+            else {"type": "json_object"}
         )
-        async with AsyncOpenAI(api_key=api_key(), max_retries=0, timeout=75) as ai:
+        async with AsyncOpenAI(
+            api_key=api_key(),
+            base_url="https://api.openai.com/v1",
+            max_retries=0,
+            timeout=75,
+        ) as ai:
             res = await ai.responses.create(
-                model="gpt-6.2-sol",
-                reasoning={"effort": "medium"},
+                model=config["id"],
+                reasoning={"effort": config["effort"]},
                 input=messages,
-                text={"format": {"type": "json_object"}},
+                text={"format": output_format},
                 store=False,
                 max_output_tokens=1200,
             )
             return completed_action(res)
-    require(
-        os.getenv("HC16_PROVIDER") == "local",
-        "No model provider enabled. Choose a provider explicitly or use the query editor.",
-    )
+    require(config["provider"] == "ollama-validation", "Invalid provider")
     async with httpx.AsyncClient(trust_env=False, timeout=180) as http:
         result = await http.post(
             "http://127.0.0.1:11434/api/chat",
             json={
-                "model": os.getenv("HC16_MODEL", "qwen3:4b"),
+                "model": config["id"],
                 "stream": False,
                 "think": False,
                 "format": schema or "json",
@@ -729,7 +753,6 @@ async def ask(
 
     if (
         not previous
-        and os.getenv("HC16_PROVIDER") == "local"
         and generate_fn is generate
         and "parties" in sources
         and supports(question)
@@ -775,7 +798,6 @@ async def ask(
         return result, replies
     group_extract = (
         generate_fn is generate
-        and os.getenv("HC16_PROVIDER") == "local"
         and "groups" in sources
         and not previous
         and re.search(r"\bgroups?\b", question, re.IGNORECASE)
@@ -786,19 +808,18 @@ async def ask(
             re.IGNORECASE,
         )
     )
-    local = (
+    corporate_reports = (
         generate_fn is generate
-        and os.getenv("HC16_PROVIDER") == "local"
         and available.get("populations", {}).get(release) == "corporate"
         and "assess" in available["operations"]
     )
     credit = release in available.get("credit_releases", [])
-    target = company_source(question) if local and subjects else None
+    target = company_source(question) if corporate_reports and subjects else None
     if group_extract:
         target = "groups"
     if target == "facility_capacity" and not credit:
         target = None
-    if local and credit:
+    if corporate_reports and credit:
         catalogs.update(
             {
                 k: {"fields": v.split(), "relations": []}
@@ -868,10 +889,10 @@ async def ask(
     projection = None
     evidence = []
     responses = []
-    if group_extract or (local and not restricted):
+    if group_extract or (corporate_reports and not restricted):
 
         async def model(messages, *, schema):
-            raw = await generate(messages, schema=schema)
+            raw = await generate_fn(messages, schema=schema)
             responses.append(raw)
             return raw
 
@@ -1035,16 +1056,27 @@ def app_for(principal, port, *, provider=generate, audit_path=None):
     @app.get("/")
     async def home():
         html = Path(__file__).with_name("analyst.html").read_text()
-        if provider is generate and not (
-            os.getenv("HC16_PROVIDER") == "local"
-            or (
-                os.getenv("HC16_PROVIDER") == "openai"
+        config = (
+            model_config()
+            if provider is generate
+            else {"provider": "custom", "enabled": True}
+        )
+        label = {
+            "openai": f"OpenAI · GPT-6.2 Sol · {EFFORT} reasoning",
+            "ollama-validation": f"Local validation only · Ollama · {QWEN}",
+            "custom": "Custom provider",
+            "disabled": "AI disabled",
+        }[config["provider"]]
+        html = html.replace("<!--model-->", label)
+        if not config["enabled"]:
+            reason = (
+                "OpenAI API key required"
+                if config["provider"] == "openai"
                 and os.getenv("HC16_PAID_ENABLED") == "1"
+                else "AI disabled"
             )
-        ):
             html = html.replace('id="ask"', 'id="ask" disabled').replace(
-                "Ask analyst</button>",
-                "AI disabled. Use the query editor below.</button>",
+                "Ask analyst</button>", f"{reason} · Use report buttons</button>"
             )
         questions = [[k, *v] for k, v in credit_questions.REPORTS.items()]
         return HTMLResponse(
@@ -1059,11 +1091,21 @@ def app_for(principal, port, *, provider=generate, audit_path=None):
         args = data["args"]
         client = Client(principal, data["session"], channel)
         raw = []
+        config = model_config() if op == "ask" and provider is generate else None
         try:
             if op == "ask":
-                out, raw = await ask(client, generate_fn=provider, **args)
+                if config and not config["enabled"]:
+                    out = {
+                        "error": "AI unavailable. Check model settings or use the report buttons."
+                    }
+                else:
+                    out, raw = await ask(client, generate_fn=provider, **args)
             else:
                 out = await client.call(op, **args)
+        except IncompleteAction:
+            out = {
+                "error": "The model reached its output limit. No query was submitted."
+            }
         except Exception as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
             out = {
                 "error": "Operation unavailable. Check the service, model and request."
@@ -1077,6 +1119,7 @@ def app_for(principal, port, *, provider=generate, audit_path=None):
                         "interaction": data["session"],
                         "channel": channel,
                         "request": args,
+                        **({"model_config": config} if config else {}),
                         "raw_model_outputs": raw,
                         "trace": client.trace,
                         "display": out,

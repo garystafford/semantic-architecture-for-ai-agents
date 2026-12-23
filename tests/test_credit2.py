@@ -762,3 +762,161 @@ def test_bank_report_preserves_posting_basis_and_month():
         bind("Signed ledger postings", "Show April 2026 postings", "2026-05-31", [])
         is None
     )
+
+
+def test_credit2_launcher_isolates_local_validation(tmp_path):
+    import os
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    launcher = tmp_path / "deployment" / "credit2"
+    launcher.parent.mkdir()
+    shutil.copy(Path(__file__).parents[1] / "deployment" / "credit2", launcher)
+    python = tmp_path / ".venv/bin/python"
+    python.parent.mkdir(parents=True)
+    python.write_text(
+        '#!/bin/sh\necho "$HC16_PROVIDER $HC16_PAID_ENABLED $HC16_PORT $HC16_VALIDATION $6 ${OPENAI_API_KEY:+has-key}"\n'
+    )
+    python.chmod(0o700)
+    env = dict(os.environ, OPENAI_API_KEY="fixture", HC16_PROVIDER="local")
+    env.pop("HC16_PAID_ENABLED", None)
+
+    def launch(*args):
+        return subprocess.check_output([launcher, *args], env=env, text=True).strip()
+
+    assert launch() == "openai 1 8098 0 8898 has-key"
+    assert launch("--validate-local") == "ollama-validation 0 8098 0 8899"
+    env["HC16_PAID_ENABLED"] = "0"
+    assert launch() == "openai 0 8098 0 8898 has-key"
+    with pytest.raises(subprocess.CalledProcessError):
+        launch("--validate-locally")
+
+
+def test_credit2_sol_plans_banking_reports(monkeypatch):
+    import asyncio
+    import json
+
+    import httpx
+    import openai
+
+    from demo import analyst
+
+    monkeypatch.delenv("HC16_PROVIDER", raising=False)
+    monkeypatch.setenv("HC16_PAID_ENABLED", "1")
+    monkeypatch.setenv("OPENAI_API_KEY", "fixture")
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://localhost:11434")
+    calls = []
+
+    def respond(request):
+        assert str(request.url) == "https://api.openai.com/v1/responses"
+        calls.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "id": "resp_test",
+                "object": "response",
+                "status": "completed",
+                "model": "gpt-6.2-sol",
+                "output": [
+                    {
+                        "type": "message",
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "type": "output_text",
+                                "text": '{"report":"effective"}',
+                                "annotations": [],
+                            }
+                        ],
+                    }
+                ],
+            },
+        )
+
+    sdk = openai.AsyncOpenAI
+    monkeypatch.setattr(
+        openai,
+        "AsyncOpenAI",
+        lambda **kw: sdk(
+            **kw, http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
+        ),
+    )
+
+    class Bank:
+        async def call(self, op, **kwargs):
+            if op == "discover":
+                return {
+                    "releases": ["h16v5port"],
+                    "months": ["2025-12-31"],
+                    "sources": ["parties"],
+                    "operations": ["query"],
+                    "credit_releases": ["h16v5port"],
+                }
+            assert op == "query" and kwargs["plan"]["source"] == "parties"
+            return {"ticket": "submitted"}
+
+    result, raw = asyncio.run(
+        analyst.ask(
+            Bank(),
+            "What is this company’s effective credit grade, investment grade band and any reason a grade is unavailable?",
+            "h16v5port",
+            "2025-12-31",
+            subjects=["P0b04f4efe3de86e2"],
+        )
+    )
+    assert result["ticket"] == "submitted" and len(raw) == 1
+    (action,) = calls
+    assert action["model"] == "gpt-6.2-sol" and action["reasoning"] == {
+        "effort": "medium"
+    }
+    assert action["store"] is False
+    fmt = action["text"]["format"]
+    assert fmt["type"] == "json_schema" and fmt["strict"]
+    assert "effective" in fmt["schema"]["properties"]["report"]["enum"]
+
+
+def test_credit2_missing_key_and_validation_guard(monkeypatch, tmp_path):
+    import asyncio
+    import json
+
+    from fastapi.testclient import TestClient
+
+    from demo import analyst
+
+    monkeypatch.setenv("HC16_PROVIDER", "openai")
+    monkeypatch.setenv("HC16_PAID_ENABLED", "1")
+    monkeypatch.setattr(analyst, "api_key", lambda: None)
+    monkeypatch.setattr(analyst, "Client", lambda *args: SimpleNamespace(trace=[]))
+    url = "http://127.0.0.1:8898"
+    with TestClient(
+        analyst.app_for("combined", 8898, audit_path=tmp_path), base_url=url
+    ) as client:
+        html = client.get("/").text
+        assert (
+            "GPT-6.2 Sol" in html
+            and 'id="ask" disabled' in html
+            and "API key required" in html
+        )
+        result = client.post(
+            "/call",
+            headers={"Origin": url},
+            json={"channel": "REST", "op": "ask", "session": "test", "args": {}},
+        )
+        assert "AI unavailable" in result.json()["error"]
+        receipt = json.loads(next(tmp_path.glob("*.json")).read_text())
+        assert (
+            receipt["model_config"]["id"] == "gpt-6.2-sol"
+            and not receipt["raw_model_outputs"]
+        )
+        monkeypatch.setenv("HC16_PROVIDER", "ollama-validation")
+        with pytest.raises(ValueError, match="Model unavailable"):
+            asyncio.run(analyst.generate([]))
+        monkeypatch.setenv("HC16_PAID_ENABLED", "0")
+        html = client.get("/").text
+        assert (
+            "Local validation only · Ollama · qwen3:4b" in html
+            and 'id="ask" disabled' not in html
+        )
+        monkeypatch.setenv("HC16_PROVIDER", "local")
+        assert not analyst.model_config()["enabled"]
