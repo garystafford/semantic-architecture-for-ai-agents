@@ -4,7 +4,7 @@ For a new installation, start with [the demo setup](#first-installation). For a 
 
 The [analyst workspace](http://127.0.0.1:8896/) is a local, read-only synthetic banking demo. See the [R5 targeted validation](harbor-v16-r5-results.md), [R4 full validation](harbor-v16-r4-results.md), [R3 rerun and follow-up](harbor-v16-r3-results.md), [first full run](harbor-v16-full-results.md), [local validation and limits](harbor-v16-validation.md) and [targeted repair results](harbor-v16-repairs.md) before using any result. Earlier deployments are documented alongside their historical results.
 
-For direct, read-only inspection of Fuseki, open [Zazuko Graph Explorer](http://127.0.0.1:10444/) or see the [named graph guide](graph-explorer.md).
+For direct, read-only inspection of Fuseki, open [Zazuko Graph Explorer](http://127.0.0.1:10444/) or see the [ontology viewer guide](graph-explorer.md).
 
 ## Try it
 
@@ -87,7 +87,7 @@ MongoDB runs standalone. Its unused `/data/configdb` directory is a temporary fi
 
 FastAPI reads the selected `$HC16_HOME/bundles/<bundle>` directory through a read-only bind mount. Fuseki mounts only its compressed graph input. Keep the bundle unchanged. The launcher checks the manifest, file hashes and exact directory contents. Keep private evidence, notes and answer keys outside the bundle.
 
-Compose mounts file-backed secrets under `/run/secrets`. All three knowledge platform services receive the graph key. Only FastAPI receives the role grants and the reader passwords for the selected publication. The launcher derives an owner-only `readers-<manifest hash>.json` from the individual reader files. Role tokens stay on the host. Protect the host files and their backups. Local Compose leaves the source files on disk.
+Compose mounts file-backed secrets under `/run/secrets`. Only FastAPI and Fuseki receive the business graph key. The viewer can query only the separate definitions dataset. Only FastAPI receives the role grants and the reader passwords for the selected publication. The launcher derives an owner-only `readers-<manifest hash>.json` from the individual reader files. Role tokens stay on the host. Protect the host files and their backups. Local Compose leaves the source files on disk.
 
 ## First installation
 

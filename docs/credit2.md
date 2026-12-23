@@ -1,0 +1,84 @@
+# Harbor Credit 2.0 demo
+
+Open the [analyst](http://127.0.0.1:8898/) and the [ontology](http://127.0.0.1:10445/) in separate tabs. The local analyst uses Ollama with paid requests disabled. The nine report buttons also work without a model.
+
+## Demonstrate a group limit
+
+Choose **Corporate credit · 2.0** for December 31, 2025. Search for **RiverDelta Motors** and select **RiverDelta Motors 4483A2 Ltd**. Ask the analyst the following question.
+
+> At the reporting close, is this corporate group over its approved limit? How would the position change if unused commitments fell by 50%?
+
+The group has $370,831,100 in gross exposure against a $325 million limit. A 50% reduction in unused commitments would still leave the group $840,392 over its limit. Enter 55 under **Reduce unused commitments by (%)** and choose **Check group exposure and limit**. This scenario leaves $3,658,678 below the limit. Both calculations are read-only.
+
+The [portfolio notes](credit2-portfolio.md) explain the 258 groups, $54.94 billion total, source checks and calibration assumptions.
+
+## Small worked example
+
+Choose **Five-source example · Alba** and December 31, 2025. Search for **Alba** and select **Alba Manufacturing SpA**. Ask the analyst this question.
+
+> At the reporting close, is this corporate group over its approved limit? How would the position change if unused commitments fell by 10%?
+
+The original five-source example uses an internal gross exposure measure. KYC connects the Italian parent to the borrower through an intermediate company. Lending supplies the $1,000 commitment and $50 guarantee. Core confirms $500 drawn and $500 unused. Trading adds $150. Risk supplies the $1,175 approved limit. The group is $25 over. Cutting the unused amount by $50 leaves $1,150 of exposure and $25 available. The approved limit stays the same.
+
+Use **Branch allocation** to see North at $650 and South at $350. **Share of total exposure** shows 60% of the $2,000 book. **Check group exposure and limit** can run a different reduction without a model. The scenario is read-only.
+
+## Explore the larger bank
+
+Select **Corporate credit · 2.0** and the same reporting date. Start a **New analysis** between unrelated questions. For a portfolio question leave the selection empty. The local model selects fields or a supported report and the service applies the query to the selected records. The report buttons go directly to the service. Expand **Inspect or compose a query** to check the query.
+
+| Selection | Ask the analyst | Observed in the local browser |
+|---|---|---|
+| AshAsh Energy A58E8B Ltd | What is the legal name and country of registration of the selected company? | AshAsh Energy A58E8B Ltd, US. The parent has a different name and country. |
+| AshAsh Energy A58E8B Ltd | Show the available credit and currency for each facility of the selected company. | USD 12,640,697.78, USD 53,585,570.05 and AUD 15,853,335.92 on a joint facility. |
+| PrairieStone Labs 3F73EB Ltd | If the selected company can no longer honor its guarantees, which borrowers are affected and how much protection is at risk? | Eight agreements. For MapleDelta Labs the contractual amount is CHF 18,829,897.48. Collateral already covers the outstanding amount, leaving CHF 0 of additional recognized protection. |
+| Whole bank | Which Canadian subsidiaries guarantee a loan? | 94 links where the provider is a Canadian subsidiary. |
+| Whole bank | Do guarantees form a circle? | 149 links participate in cycles. **Explain** shows the return path. |
+| Whole bank | Are two desks using the same collateral? | 28 assets. Allocation is withheld until the claims can be reconciled. |
+| Whole bank | Which loans have joint borrowers? | 187 obligations. Each appears once across the selected borrowers. |
+| Whole bank | Which trading portfolios have offsetting trades? | 395 portfolios with a verified positive offset. |
+| Whole bank | Did an acquisition create a breach? | One commitment limit crossed. For OakLarch Foods, changing group membership raised Harbor’s share of commitments from $26,247,069.28 to $33,933,754.10 against a $30 million cap. |
+
+The acquisition comparison isolates the effect of membership. Actual changes in balances, approvals or waivers between dates can also affect historical breaches. **Group limits** compares Harbor's commitment share with each approved scope. The Alba example uses the original gross exposure rule. Do not compare the amounts across those measures or sum overlapping limits.
+
+Choose **Explain** on a credit report row to see the calculation and supporting records. The graph viewer loads the entire published definition graph. Customer records are restricted to authorized service queries. The graph supplies dated relationship endpoints and versioned policy terms. Python checks those terms, reconciles the source records and performs the calculations. A conflicting or missing rule blocks the report.
+
+## Restart on the installed demo machine
+
+Keep the existing five source services and Ollama running. Use the repository Python environment, set `HC16_HOME` to the existing local installation and run these commands from the 2.0 worktree. Skip deployment when the separate containers are already healthy.
+
+```sh
+export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
+python -m scripts.deploy credit2_portfolio
+deployment/credit2
+```
+
+The 2.0 services use the Docker project `harbor-credit2`, its own graph and job volumes, API port 8098 and a separate `credit2.env`. The original services remain on their existing ports. The analyst runs in the foreground. The deployment command reuses the immutable publication. Never reload an existing population name.
+
+For a new installation with the baseline `r2` already provisioned and no existing credit bank, the one-time source and publication commands are below. These create synthetic data in separate namespaces on the existing five servers.
+
+```sh
+python -m scripts.h16_load h16v5port corporate 250 1616
+python -c 'from scripts.h16_load import main; from scripts.credit_example import records; main("h16worked","corporate",2,1616,producer=records)'
+python -m scripts.h16_publish credit2_portfolio h16v5port h16worked --baseline r2
+```
+
+## Verification and scope
+
+The [portfolio regression](credit2-regression.md) covers the 231 original scenarios. It includes fresh local AI requests and separate checks of all 151 corporate questions on the complete portfolio.
+
+Run the following against the installed demo from the worktree. The live checks use both REST and MCP with the local combined analyst account. They do not invoke a model.
+
+```sh
+python -m pytest -q @tests/unit.txt
+HC16_PORT=8098 python -m scripts.credit_checks worked
+HC16_PORT=8098 python -m scripts.credit_checks selected
+HC16_PORT=8098 python -m scripts.credit_checks credit
+```
+
+The worked case checks source participation, exposure, limits, branch allocation, the book and peer denominators, shared collateral and the signed entries supporting one servicing balance. The separate unit example of a $5 million guarantee on $10 million owed by two borrowers also checks that a $1 million payment reduces the remaining protection to $4 million.
+
+For comparison with the previous release, on a machine with the archived full3 bank, `python -m scripts.credit_regression output/replay.json` uses a new temporary service and the original source data. Supply an unused output file in an existing directory. The replay matched 177 cases across 24 families on both interfaces. Of the 231 original cases, 27 lacked an archived executable job and 27 required separate access or lifecycle checks. This comparison uses saved query plans and expected results. It does not test model interpretation of 231 questions.
+
+The [remaining 54 cases](credit2-controls.md) use a separate browser test with both REST and MCP, the original five-source validation bank, six user roles and the local model for permitted questions. The test checks rejected source deliveries, customer searches, permissions, privacy of totals and recovery after interruptions. It runs against isolated copies of the 2.0 service. It leaves the demonstration bank and its job history in place.
+
+The expanded synthetic bank has 250 initial groups across two batches and 14 month ends. Credit reports support later knowledge dates for corrections. Model outputs are synthetic. Missing evidence can leave an amount unknown. The examples above cover specific questions. Other wording may need clarification. These checks cover specific source failures and permission changes. Full-scale validation, bank-wide transfers and eliminations, and rollback remain outside their scope. Existing studies still describe the original releases.

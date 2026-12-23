@@ -13,6 +13,7 @@ import rdflib
 
 from esi.enterprise.resolve import Resolver
 from esi.harbor.source import sha
+from hc16 import credit_catalog as credit
 from hc16.contract import (
     DIRS,
     EDITIONS,
@@ -37,7 +38,8 @@ from scripts.h16_proof import Proof
 
 
 def counts(reader):
-    for t, s in SOURCE.items():
+    sources = SOURCE | credit.SOURCE if reader.manifest.get("credit") else SOURCE
+    for t, s in sources.items():
         name = reader.prefix + t
         q = f"SELECT count(*) FROM {name}"
         if s == "kyc":
@@ -178,6 +180,7 @@ def verify(data, gaps=(), *, issued=None):
     accounts = {r["account"]: r for r in data["accounts"]}
     entries = defaultdict(list)
     for r in data["postings"]:
+        require(r["account"] in accounts, "posting references missing account")
         a = accounts[r["account"]]
         require(
             r["currency"] == a["currency"]
@@ -366,6 +369,26 @@ def issue(reader, folder, write):
             )
             verify(rows, tables.get("declared_gaps", {}).get(str(i), []))
             proof.observe(rows)
+            if tables.get("credit"):
+                require(
+                    tables["credit"] == credit.VERSION, "unrecognized credit edition"
+                )
+                extra = reader.read_part(i, credit.FIELDS)
+                for table, events in extra.items():
+                    key = credit.FIELDS[table][0]
+                    require(
+                        len({(r[key], r["recorded"]) for r in events}) == len(events),
+                        "ambiguous credit version",
+                    )
+                    require(
+                        all(r["valid_from"] <= r["valid_until"] for r in events),
+                        "reversed dates",
+                    )
+                    if table in credit.PATHS:
+                        from scripts.credit_shapes import validated_links
+
+                        for a, b, c in validated_links(table, events):
+                            write(a, b, c, credit.BASE + name + ":" + table)
             ns = H + name + ":" + str(i)
 
             def locate(kind, key, label, terms, r, i=i):
@@ -519,7 +542,7 @@ def issue(reader, folder, write):
     }
 
 
-def publish(bundle, names):
+def publish(bundle, names, baseline=None):
     folder = root() / "bundles" / bundle
     folder.mkdir(parents=True, exist_ok=False)
     private(root() / "secrets" / "graph")
@@ -537,6 +560,33 @@ def publish(bundle, names):
         ont = rdflib.Graph()
         for f in ["esi/finance.ttl", "esi/fibo.ttl", "hc16/analytics.ttl"]:
             ont.parse(f, format="turtle")
+        if bundle.startswith("credit2_"):
+            credit.definitions(ont)
+            data["credit_catalog"] = credit.VERSION
+        if baseline:
+            import shutil
+
+            from scripts.verify_runtime import check_bundle
+
+            prior = check_bundle(baseline)
+            require(
+                prior["catalog"] == data["catalog"] and prior["editions"] == EDITIONS,
+                "incompatible baseline",
+            )
+            require(
+                not set(prior["releases"]).intersection(names), "population collision"
+            )
+            for old, info in prior["releases"].items():
+                for suffix in (".sqlite", ".json"):
+                    shutil.copyfile(baseline / (old + suffix), folder / (old + suffix))
+                data["releases"][old] = info
+            with gzip.open(baseline / "graph.nq.gz", "rt") as previous:
+                for row in previous:
+                    if (
+                        not row.rstrip().endswith(("<" + H + "ontology> .",))
+                        and "<" + H + "reference:" not in row
+                    ):
+                        stream.write(row)
         for line in ont.serialize(format="nt").splitlines():
             if line:
                 stream.write(line.rsplit(" .", 1)[0] + " <" + H + "ontology> .\n")
@@ -551,6 +601,8 @@ def publish(bundle, names):
                     )
         for name in names:
             with Reader(name).open() as reader:
+                if reader.manifest.get("credit"):
+                    data.setdefault("credit_releases", []).append(name)
                 data["releases"][name] = issue(reader, folder, write)
     data["graph"] = sha(folder / "graph.nq.gz")
     (folder / "manifest.json").write_text(canonical(data))
@@ -559,4 +611,10 @@ def publish(bundle, names):
 
 if __name__ == "__main__":
     os.umask(0o077)
-    publish(sys.argv[1], sys.argv[2:])
+    if "--baseline" in sys.argv:
+        index = sys.argv.index("--baseline")
+        base = sys.argv[index + 1]
+        require(base.isalnum() and index + 2 == len(sys.argv), "baseline")
+        publish(sys.argv[1], sys.argv[2:index], root() / "bundles" / base)
+    else:
+        publish(sys.argv[1], sys.argv[2:])

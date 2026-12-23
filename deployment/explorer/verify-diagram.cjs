@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
-const origin = "http://127.0.0.1:10444";
+const origin = "http://127.0.0.1:" + (process.env.EXPLORER_PORT || "10444");
 async function verify(page) {
   const response = await fetch(origin + "/sparql?graph=urn%3Ahc16%3Aontology", {
     method: "POST",
@@ -55,7 +55,7 @@ async function verify(page) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL });
+  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL, executablePath: process.env.CHROME_BIN });
   try {
     await verify(await browser.newPage({ viewport: { width: 1440, height: 900 } }));
   } finally {

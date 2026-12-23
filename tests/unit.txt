@@ -257,3 +257,4 @@ evals/study4_v42/test_release.py::test_permuted_roots
 evals/study4_v42/test_release.py::test_unsubstantiated_group
 evals/study4_v42/test_release.py::test_hidden_exception
 evals/three_way/test_study.py::test_grading_traps
+tests/test_credit2.py

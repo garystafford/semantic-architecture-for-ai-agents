@@ -1,0 +1,28 @@
+@prefix c: <urn:harbor:credit:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+c:policy a owl:Ontology ;
+    owl:versionInfo "Harbor internal synthetic credit policies 2.1" ;
+    c:providerRole "provider" ;
+    c:beneficiaryRole "beneficiary" ;
+    c:inbound "received" ;
+    c:component "principal" ;
+    c:bank "Harbor" ;
+    c:location "registration" ;
+    c:securityBasis "security" ;
+    c:securityOrder "senior-first" ;
+    c:reservedUse "reserved" ;
+    c:bankBasis "commitment" ;
+    c:jointBasis "joint and several" ;
+    c:controlRule "control" ;
+    c:listRule "list" ;
+    c:connectedRule "connected" ;
+    c:nettingBasis "netting" ;
+    c:portfolioModel "Synthetic-PFE-2" ;
+    c:confidenceBP "9500" ;
+    c:horizonDays "365" .
+
+c:CreditGroup rdfs:comment "Control follows dated corporate control. Named and connected groups require approved signed membership." .
+c:CapacityPool rdfs:comment "Count a draw once and deduct active reservations. An independent standby consumes no pool capacity." .
+c:NettingSet rdfs:comment "Use the whole legally eligible portfolio at one close. Apply the recorded variation margin only once." .

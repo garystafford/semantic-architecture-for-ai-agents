@@ -23,13 +23,14 @@ try:
 except ImportError:  # Python 3.10 uses the backport supplied with AnyIO.
     from exceptiongroup import BaseExceptionGroup, ExceptionGroup
 
+from demo import credit_questions
 from hc16.api import HELP
 from hc16.contract import canonical, digest, require
 from hc16.native import root
 from hc16.planner import NESTED, Plan, summary_plan
 
 SERVICE = "http://127.0.0.1:" + (
-    "8097" if os.getenv("HC16_VALIDATION") == "1" else "8096"
+    "8097" if os.getenv("HC16_VALIDATION") == "1" else os.getenv("HC16_PORT", "8096")
 )
 
 
@@ -216,7 +217,7 @@ def completed_action(response):
     return response.output_text
 
 
-async def generate(messages):
+async def generate(messages, *, schema=None):
     if os.getenv("HC16_PROVIDER") == "openai":
         # Explicit host configuration, never a fallback when local inference fails.
         from openai import AsyncOpenAI
@@ -248,7 +249,7 @@ async def generate(messages):
                 "model": os.getenv("HC16_MODEL", "qwen3:4b"),
                 "stream": False,
                 "think": False,
-                "format": "json",
+                "format": schema or "json",
                 "messages": messages,
                 "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 900},
             },
@@ -328,7 +329,8 @@ def check_calculation(question, plan):
             for k in operators(expr)
         }
         require(
-            ops.intersection({"div", "book_share", "peer_share", "sub", "mul"})
+            plan.reduction_pct is not None
+            or ops.intersection({"div", "book_share", "peer_share", "sub", "mul"})
             or any(str(v).endswith("_bp") for v in plan.select.values()),
             "the requested relative measure needs a computed output, include the complete expression in select or clarify its denominator",
         )
@@ -448,6 +450,20 @@ def required_equality(expr, field, constant):
     )
 
 
+def company_source(question):
+    """A company's registration is its own, even when a group parent exists."""
+    q = question.casefold()
+    if re.search(
+        r"\b(group|parent|subsidiar\w*|guarant\w*|counterpart\w*|control\w*)\b", q
+    ):
+        return None
+    if re.search(r"\b(available credit|credit available|remaining credit)\b", q):
+        return "facility_capacity"
+    if re.search(r"\b(legal name|country of registration|registered country)\b", q):
+        return "parties"
+    return None
+
+
 def check_meaning(question, plan):
     """Ask for a revised plan on a clear field/relationship conflict. Never supply a result."""
     fields = set()
@@ -469,6 +485,28 @@ def check_meaning(question, plan):
     for expr in [plan.where, *plan.select.values()]:
         visit(expr)
     q = question.casefold()
+    if plan.subjects and company_source(q) == "parties":
+        require(
+            plan.source == "parties" and plan.subject_scope == "exact",
+            "Use the selected legal party itself for company registration.",
+        )
+    if plan.release.startswith("h16v5"):
+        if "legal name" in q:
+            require(
+                bool(fields & {"name", "legal_name"}),
+                "Include the requested legal name using parties.name.",
+            )
+        if "country of registration" in q or "registered country" in q:
+            require(
+                "country" in fields, "Use parties.country for registration country."
+            )
+        if re.search(r"\b(available credit|credit available|remaining credit)\b", q):
+            require(
+                plan.source == "facility_capacity"
+                and "available_minor" in fields
+                and "currency" in fields,
+                "Use facility_capacity with available_minor and currency.",
+            )
     if (
         plan.subjects
         and re.search(
@@ -601,6 +639,59 @@ def check_meaning(question, plan):
         )
 
 
+async def local_projection(question, catalogs, rules, *, model=None):
+    """Constrain simple selections to the live catalog. Delegate complex plans to the full planner."""
+    sources = {k: v["fields"] for k, v in catalogs.items() if "fields" in v}
+    target = company_source(question)
+    if target in sources:
+        sources = {target: sources[target]}
+    fields = sorted({field for values in sources.values() for field in values})
+    schema = {
+        "type": "object",
+        "properties": {
+            "source": {"type": "string", "enum": [*sources, "complex"]},
+            "fields": {
+                "type": "array",
+                "items": {"type": "string", "enum": fields},
+                "maxItems": 12,
+            },
+        },
+        "required": ["source", "fields"],
+        "additionalProperties": False,
+    }
+    prompt = (
+        "Select one source and the exact fields needed to answer a question about already selected companies. "
+        "Choose complex for a filter, a different company, a calculation, an aggregation or a comparison. "
+        "Use parties for a company, name for its legal name and country for its registration country. "
+        "Return identifying fields requested, and include currency with amounts. "
+        + rules
+        + "\n"
+        + "\n".join(k + " fields " + " ".join(v) for k, v in sources.items())
+    )
+    raw = await (model or generate)(
+        [{"role": "system", "content": prompt}, {"role": "user", "content": question}],
+        schema=schema,
+    )
+    try:
+        result = json.loads(raw)
+        source = result["source"]
+        columns = result["fields"]
+        if (
+            source not in sources
+            or not columns
+            or not set(columns) <= set(sources[source])
+        ):
+            return None
+        if source == "facility_capacity" and "facility" not in columns:
+            columns.insert(0, "facility")
+        if any(k.endswith("_minor") for k in columns) and "currency" in sources[source]:
+            columns.append("currency")
+        plan = {"source": source, "select": {k: "$" + k for k in columns}}
+        return canonical({"operation": "query", "arguments": {"plan": plan}})
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 async def ask(
     client,
     question,
@@ -634,6 +725,87 @@ async def ask(
                 previous["release"] == release and previous["as_of"] == day,
                 "start a new analysis for a different view",
             )
+    from demo.banking_reports import prepare, supports
+
+    if (
+        not previous
+        and os.getenv("HC16_PROVIDER") == "local"
+        and generate_fn is generate
+        and "parties" in sources
+        and supports(question)
+        and not (
+            release in available.get("credit_releases", [])
+            and company_source(question)
+            and "alias" not in question.casefold()
+            and "identifier" not in question.casefold()
+            and "registration number" not in question.casefold()
+        )
+    ):
+        replies = []
+
+        async def select_model(messages, *, schema):
+            raw = await generate_fn(messages, schema=schema)
+            replies.append(raw)
+            return raw
+
+        proposal = await prepare(
+            question, day, subjects, available, select_model, client, release
+        )
+        if not proposal:
+            return {
+                "clarification": "I could not identify a matching banking report. Please specify the records and fields you need."
+            }, replies
+        if "clarification" in proposal:
+            return proposal, replies
+        lookup = proposal.pop("lookup", None)
+        if subjects:
+            proposal["subjects"] = subjects
+        proposal.update(release=release, as_of=day, clauses={"request": question})
+        try:
+            bound = Plan.model_validate(proposal)
+            check_calculation(question, bound)
+            check_meaning(question, bound)
+        except ValueError as exc:
+            return {"clarification": str(exc)[:360]}, replies
+        result = await client.call(
+            "query", plan=bound.model_dump(), idempotency_key=secrets.token_hex(20)
+        )
+        if "ticket" in result:
+            result.update(plan=bound.model_dump(), lookup=[lookup] if lookup else [])
+        return result, replies
+    group_extract = (
+        generate_fn is generate
+        and os.getenv("HC16_PROVIDER") == "local"
+        and "groups" in sources
+        and not previous
+        and re.search(r"\bgroups?\b", question, re.IGNORECASE)
+        and re.search(r"\bgross\b", question, re.IGNORECASE)
+        and not re.search(
+            r"[%]|\b(reduce|fell|fall|changes?|breach|percent)\b",
+            question,
+            re.IGNORECASE,
+        )
+    )
+    local = (
+        generate_fn is generate
+        and os.getenv("HC16_PROVIDER") == "local"
+        and available.get("populations", {}).get(release) == "corporate"
+        and "assess" in available["operations"]
+    )
+    credit = release in available.get("credit_releases", [])
+    target = company_source(question) if local and subjects else None
+    if group_extract:
+        target = "groups"
+    if target == "facility_capacity" and not credit:
+        target = None
+    if local and credit:
+        catalogs.update(
+            {
+                k: {"fields": v.split(), "relations": []}
+                for k, v in available.get("credit_views", {}).items()
+                if k in sources and (not target or k == target)
+            }
+        )
     for t in [
         "groups",
         "parties",
@@ -641,13 +813,21 @@ async def ask(
         "holders",
         "postings",
         "movements",
+        "allocations",
         "lines",
         "sureties",
         "borrowers",
         "trades",
         "marks",
         "ratings",
+        *(
+            available.get("credit_views", {})
+            if release in available.get("credit_releases", [])
+            else []
+        ),
     ]:
+        if t in catalogs or (target and t != target):
+            continue
         if t in sources:
             details = await client.call("discover", source=t, as_of=day)
             definitions.update(details.get("definitions", {}))
@@ -669,6 +849,11 @@ async def ask(
         "relationship_meanings": meanings,
         **({"aggregate_contract": restricted} if restricted else {}),
         "allowed_sources": sources,
+        "credit_rules": (
+            "Amounts ending _minor are minor units within currency. For incoming guarantees use protection. For remaining credit use facility_capacity. For trade exposure use counterparty_risk. For group limits use group_decisions. Use credit_obligations for individual claims."
+            if release in available.get("credit_releases", [])
+            else ""
+        ),
         "source_fields": catalogs,
         "operations": available["operations"],
         "as_of": day,
@@ -680,20 +865,43 @@ async def ask(
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": canonical(context) + "\nRequest: " + question},
     ]
+    projection = None
     evidence = []
     responses = []
+    if group_extract or (local and not restricted):
+
+        async def model(messages, *, schema):
+            raw = await generate(messages, schema=schema)
+            responses.append(raw)
+            return raw
+
+        if group_extract:
+            projection = await credit_questions.group_request(
+                question, dict(catalogs["groups"], aggregate_contract=restricted), model
+            )
+        else:
+            projection = await credit_questions.choose(
+                question, catalogs, bool(subjects), credit, model
+            )
+            if not projection and subjects and (target or (credit and not previous)):
+                projection = await local_projection(
+                    question, catalogs, context["credit_rules"], model=model
+                )
     allowed = set(subjects or [])
     if previous:
         allowed.update(previous.get("subjects", []))
     attempted = set()
     for _ in range(5):
         try:
-            raw = await generate_fn(messages)
+            if projection:
+                raw, projection = projection, None
+            else:
+                raw = await generate_fn(messages)
+                responses.append(raw)
         except IncompleteAction:
             return {
                 "error": "The model reached its output limit before completing the action. No query was submitted."
             }, responses
-        responses.append(raw)
         if raw in attempted:
             return {
                 "clarification": "The planner repeated an invalid action. Review the requested scope or use the query editor."
@@ -838,7 +1046,10 @@ def app_for(principal, port, *, provider=generate, audit_path=None):
                 "Ask analyst</button>",
                 "AI disabled. Use the query editor below.</button>",
             )
-        return HTMLResponse(html)
+        questions = [[k, *v] for k, v in credit_questions.REPORTS.items()]
+        return HTMLResponse(
+            html.replace("/*credit-questions*/[]", canonical(questions))
+        )
 
     @app.post("/call")
     async def call(request: Request):

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from esi.harbor.source import Bank
 
+from . import credit_catalog as credit
 from .contract import FIELDS, SOURCE, canonical, require
 
 
@@ -21,6 +22,10 @@ def fingerprint(rows):
     # Ordered by row digest, independent of arrival order. Includes duplicates.
     hashes = sorted(hashlib.sha256(canonical(row).encode()).digest() for row in rows)
     return [len(hashes), hashlib.sha256(b"".join(hashes)).hexdigest()]
+
+
+def verify_inventory(table, received, issued):
+    require(received == issued, "source inventory mismatch " + table)
 
 
 def root():
@@ -117,12 +122,15 @@ class Reader(Bank):
             yield self
 
     def rows(self, t, part, verify=True):
+        sources, fields_by_name = SOURCE, FIELDS
+        if self.manifest.get("credit") == credit.VERSION:
+            sources, fields_by_name = SOURCE | credit.SOURCE, FIELDS | credit.FIELDS
         require(
-            t in SOURCE and str(part) in self.manifest["parts"], "unknown partition"
+            t in sources and str(part) in self.manifest["parts"], "unknown partition"
         )
-        source = SOURCE[t]
+        source = sources[t]
         name = self.prefix + t
-        fields = FIELDS[t]
+        fields = fields_by_name[t]
         query = f"SELECT {','.join(quote(f, source) for f in fields)} FROM {name} WHERE packet={int(part)}"
         if source == "kyc":
             query = "find " + name + " packet=" + str(part)
@@ -139,15 +147,13 @@ class Reader(Bank):
         proof = fingerprint(records)
         self.audit.append([source, t, part, proof, query])
         if verify:
-            require(
-                proof == self.manifest["parts"][str(part)][t],
-                "source inventory mismatch " + t,
-            )
+            verify_inventory(t, proof, self.manifest["parts"][str(part)][t])
         return records
 
     def read_part(self, part, tables):
+        columns = FIELDS | credit.FIELDS
         return {
-            t: [dict(zip(FIELDS[t], r, strict=True)) for r in self.rows(t, part)]
+            t: [dict(zip(columns[t], r, strict=True)) for r in self.rows(t, part)]
             for t in sorted(set(tables))
         }
 

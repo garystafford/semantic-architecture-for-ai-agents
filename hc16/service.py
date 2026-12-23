@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import credit_catalog
 from .contract import (
     GRADES,
     KEYS,
@@ -70,6 +71,25 @@ def scenario(r, percent, assess):
             decision="assessed" if cap else "no verified applicable approval",
         )
     return out
+
+
+def displayed(row, plan):
+    result = public(row)
+    if plan.reduction_pct is None:
+        return result
+    scope = row.get("_scope")
+    require(scope is not None, "scenario requires a supported exposure scope")
+    complete = scope["gross_usd"] is not None and (
+        scope["undrawn_usd"] is not None or not plan.reduction_pct
+    )
+    change = scenario(scope, plan.reduction_pct, True) if complete else {}
+    result.update(
+        reduction_usd=change.get("reduction_usd"),
+        hypothetical_usd=change.get("hypothetical_usd"),
+        projected_headroom_usd=change.get("headroom_usd"),
+        projected_breach=change.get("breach"),
+    )
+    return result
 
 
 class Service:
@@ -151,10 +171,17 @@ class Service:
 
     def policy(self, plan, role):
         allow(plan.release in self.domains(role))
+        if plan.reduction_pct is not None:
+            allow(role in {"analyst", "combined"})
+        if plan.source in credit_catalog.VIEWS:
+            allow(
+                role in ("analyst", "combined")
+                and plan.release in self.rt.meta.get("credit_releases", [])
+            )
         if plan.subject_scope == "group_members":
             allow(
                 role in {"analyst", "combined"}
-                and plan.source == "parties"
+                and plan.source in ("parties", "allocations")
                 and bool(plan.subjects)
             )
         if role.startswith("aggregate"):
@@ -359,6 +386,17 @@ class Service:
             sources = ["groups"] if limited or role == "relationship" else sorted(FACTS)
             if role == "scenario":
                 sources = ["groups", "parties"]
+            credit_releases = (
+                [
+                    r
+                    for r in self.rt.meta.get("credit_releases", [])
+                    if r in self.domains(role)
+                ]
+                if role in ("analyst", "combined")
+                else []
+            )
+            if not credit_releases:
+                sources = [s for s in sources if s not in credit_catalog.VIEWS]
             requested = args.get("source")
             if requested:
                 allow(requested in sources)
@@ -369,6 +407,8 @@ class Service:
                 "populations": {n: self.rt.domain(n) for n in self.domains(role)},
                 "months": MONTHS,
                 "sources": sources,
+                "credit_releases": credit_releases,
+                "credit_views": credit_catalog.VIEWS if credit_releases else {},
                 "release_id": self.rt.version,
                 "operations": ["discover", "query", "status", "cancel", "page"]
                 + (
@@ -424,7 +464,9 @@ class Service:
                     },
                     key=KEYS.get(
                         requested,
-                        ["party"]
+                        [credit_catalog.VIEWS[requested].split()[0]]
+                        if requested in credit_catalog.VIEWS
+                        else ["party"]
                         if requested == "groups"
                         else ["party", "currency"]
                         if requested == "movements"
@@ -432,10 +474,18 @@ class Service:
                     ),
                     authority=SOURCE.get(requested, "semantic layer"),
                 )
-                if requested == "parties" and role in {"analyst", "combined"}:
+                if requested == "protection":
+                    out["subject_scopes"] = {
+                        "exact": "All relationships to the selected records.",
+                        "provider": "Only guarantees provided by the selected legal parties.",
+                    }
+                if requested in {"parties", "allocations"} and role in {
+                    "analyst",
+                    "combined",
+                }:
                     out["subject_scopes"] = {
                         "exact": "Only the selected legal parties, the default.",
-                        "group_members": "Each party in the selected worldwide groups, including the root. Use source parties and subject_scope group_members for a list of the group's legal parties.",
+                        "group_members": "Include all legal parties in selected worldwide groups, including the root.",
                     }
                 out["definitions"] = {k: v for k, v in DEFINITIONS.items() if k in cols}
                 out["relationship_meanings"] = {
@@ -569,7 +619,7 @@ class Service:
                                 "plan": plan.model_dump(),
                                 "total": len(rows),
                                 "offset": start,
-                                "rows": [public(v) for v in shown],
+                                "rows": [displayed(v, plan) for v in shown],
                                 "next": nxt,
                             }
                     elif op == "total":
@@ -606,7 +656,7 @@ class Service:
                         if op == "explain":
                             out = {
                                 "plan": plan.model_dump(),
-                                "result": public(r),
+                                "result": displayed(r, plan),
                                 "source_keys": r["_ref"][1:] if r.get("_ref") else None,
                                 "support": r.get("_evidence", {}),
                                 "coverage": result["summary"],

@@ -102,6 +102,10 @@ class Runtime:
         }
 
     def run(self, plan, progress=lambda *_: None):
+        from . import credit, credit_catalog
+
+        if plan.source in credit_catalog.VIEWS:
+            return credit.view(plan, self, progress)
         tic = time.monotonic()
         release = plan.release
         domain = self.domain(release)

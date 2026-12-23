@@ -31,7 +31,7 @@ def create_app(service=None):
     os.umask(0o077)
     svc = service or Service()
     server = FastMCP(
-        "Harbor Credit v1.6",
+        "Harbor Credit",
         stateless_http=True,
         json_response=True,
         streamable_http_path="/",

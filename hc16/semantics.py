@@ -634,7 +634,8 @@ class World:
             if previous is not None:
                 for r in distribute(f, legs, weights[i]):
                     r["facility"] = i
-                    add("allocations", r, (i, r["branch"]), owner)
+                    r["owner"] = verified
+                    add("allocations", r, (i, r["branch"]), verified)
                     self.links["lines", i]["allocations"].append(r)
             if not verified:
                 for x in known:
