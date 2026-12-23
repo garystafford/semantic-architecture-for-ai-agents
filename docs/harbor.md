@@ -1,5 +1,7 @@
 # Harbor Credit
 
+For a new installation, start with [the demo setup](#first-installation). For a previously published bank, use [the restart instructions](#run-and-recover).
+
 The [analyst workspace](http://127.0.0.1:8896/) is a local, read-only synthetic banking demo. See the [R5 targeted validation](harbor-v16-r5-results.md), [R4 full validation](harbor-v16-r4-results.md), [R3 rerun and follow-up](harbor-v16-r3-results.md), [first full run](harbor-v16-full-results.md), [local validation and limits](harbor-v16-validation.md) and [targeted repair results](harbor-v16-repairs.md) before using any result. Earlier deployments are documented alongside their historical results.
 
 For direct, read-only inspection of Fuseki, open [Zazuko Graph Explorer](http://127.0.0.1:10444/) or see the [named graph guide](graph-explorer.md).
@@ -40,7 +42,7 @@ flowchart TB
 
 Of the three services in `knowledge-platform`, only FastAPI joins the `data-sources` network. Explorer and FastAPI reach Fuseki over the private application network. Source-owned tables, collections, grants, graph volumes, identity index and service state are isolated by release or project. The host owns the model connection. FastAPI evaluates the actual authorized plan. Local reads can use a single source. Graph-backed calculations verify graph assertions and read the covering native partitions. The service never consults expected answers. The directory is a search and identity index. It does not store balances or customer exposure.
 
-- **Corporate** uses `h16corp2`. **Retail** uses `h16people2`. **Cases** uses `h16diag2`. Each has 14 month-end views from December 2024 through January 2026. Their release and period identities are distinct. Corporate totals exclude retail customers.
+- **Corporate** uses `h16corpdemo`. **Retail** uses `h16peopledemo`. **Cases** uses `h16diagdemo`. Each has 14 month-end views from December 2024 through January 2026. Their release and period identities are distinct. Corporate totals exclude retail customers.
 - **Time** uses `as_of` for the reporting close, `known_at` for later recorded evidence and `membership_at` for an explicit regrouping date. `since` is inclusive. `date_basis` defaults to booking and can use value date. Posting fields `historical_root` and `reporting_root` distinguish ownership at booking and reporting.
 - **Money** uses native minor units by currency or whole reporting dollars for USD measures. Discounts, rates and arbitrary formulas require an explicit interpretation. A missing value is unknown. `known_usd` is the supported attributed subtotal. `gross_usd` is withheld where ownership or a valuation is unresolved.
 - **Scope** uses `parties` for individual legal parties and `groups` for ultimate roots and their worldwide controlled members. `movements` uses all confirmed servicing legs of active lines for each party and currency at close. Qualifying lines filter the party and currency without shrinking the movement window. Use `postings` for account activity including subsequently closed accounts.
@@ -53,21 +55,14 @@ Of the three services in `knowledge-platform`, only FastAPI joins the `data-sour
 
 FastAPI on `127.0.0.1:8096` serves POST `/v2/{operation}`, streamable HTTP `/mcp` and GET `/ready`. The local host supplies a bearer credential and a random interaction ID. Use `discover` with a source and reporting date to list permitted fields, references and joins. The ten operations are `discover`, `find`, `query`, `status`, `cancel`, `page`, `explain`, `total`, `scenario` and `assess`.
 
-An example editable plan follows. The values are user inputs. They are absent from the planner's instructions. For a new question, change the relevant fields, population, scope, dates and conditions.
+To try this plan without a model, select the corporate demo (`h16corpdemo`), set **Reporting date** to **2025-12-31** and leave the scope at **Whole authorized population**. Open **Inspect or compose a query**, paste the JSON below into the editor and choose **Run plan**. Change **Interface** to MCP and repeat to compare it with REST. The plan counts groups by the industry of their ultimate parent.
 
 ```json
 {
-  "release": "h16corp2",
+  "release": "h16corpdemo",
   "as_of": "2025-12-31",
   "source": "groups",
-  "interpretation": "Count Japanese groups with a rated Canadian descendant by parent industry.",
-  "where": ["and",
-    ["eq", "$country", "JP"],
-    ["any", "descendants", "s", ["and",
-      ["eq", "$s.country", "CA"],
-      ["not", ["missing", "$s.grade"]]
-    ]]
-  ],
+  "interpretation": "Count corporate groups by the industry of their ultimate parent.",
   "select": {"industry": "$activity"},
   "group_by": ["industry"],
   "measures": {"groups": ["count"]},
@@ -79,7 +74,7 @@ Field expressions start with `$`. Quantifiers bind a variable for each related f
 
 ## Storage
 
-R2 means release 2 of the synthetic data. The same storage layout applies to other published bundles. The two Compose projects use seven persistent Docker volumes across eight containers.
+The default bundle is `demo`. R2 is the larger release used for earlier studies. The same storage layout applies to other published bundles. The two Compose projects use seven persistent Docker volumes across eight containers.
 
 | Service | Persistent volume | Contents |
 | --- | --- | --- |
@@ -98,29 +93,22 @@ Compose mounts file-backed secrets under `/run/secrets`. All three knowledge pla
 
 From the repository root, use Python 3.11, Docker with Compose v2 or later, and a POSIX shell. Run the commands as your regular user. The local Docker engine needs access to the private host directory. On Docker Desktop, allow file sharing for that location. The [data-sources stack](../compose.data-sources.yaml) owns the five source volumes. The [knowledge-platform stack](../compose.knowledge-platform.yaml) builds from public images and uses the `data-sources_default` network. The analyst runs on the host, outside both Compose projects. For a custom database project, export `BANK_NETWORK` with its actual network name.
 
-Run the following **once on an empty installation**. The full R2 data set contains 17,848,146 rows. Use [recovery](#run-and-recover) for an existing bank. The loader creates new namespaces and users and refuses to reuse the release directories.
+Run these commands **once on a fresh installation**. See the [README](../README.md#run-harbor-credit) for timing. If you already have a bank, use [Run and recover](#run-and-recover).
 
 ```sh
-umask 077
 python3.11 -m venv .venv
 .venv/bin/python -m pip install -r requirements-test.txt
-export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
-docker compose -f compose.data-sources.yaml up -d --wait
-.venv/bin/python -m scripts.provision_native bootstrap-kyc
-.venv/bin/python -m scripts.h16_load h16corp2 corporate 25000 1616
-.venv/bin/python -m scripts.h16_load h16people2 retail 60 2616
-.venv/bin/python -m scripts.h16_load h16diag2 cases 64 3616
-.venv/bin/python -m scripts.h16_publish r2 h16people2 h16diag2 h16corp2
-deployment/harbor deploy r2
-deployment/harbor verify
+deployment/harbor install
 deployment/harbor analyst --principal combined
 ```
 
-The loader creates reader credentials. Publication reads the five databases and builds the graph and identity indexes. Deployment validates the publication, prepares Compose secrets and creates local role tokens. Only the optional hosted model needs an API key. Run the analyst in the foreground and stop it with Ctrl-C.
+The [installer](../deployment/harbor) starts five empty databases, creates local credentials and loads 125 corporate groups, 180 retail individuals and 64 diagnostic cases. It checks the records against the source inventories, publishes the `demo` bundle, builds and starts the three knowledge platform containers, and verifies FastAPI and Fuseki. It stops if it finds existing releases or Compose volumes for these projects. Keep those volumes and their matching credentials.
+
+The analyst runs in the foreground. Open [the analyst](http://127.0.0.1:8896/) to try the [example plan](#query-interface) over REST and MCP, or open [Graph Explorer](http://127.0.0.1:10444/). Use Ctrl-C to stop the analyst. No model or API key is required. The larger studies in the validation reports used separate populations. Their portfolio totals will differ from the demo.
 
 ### Check the regenerated data
 
-The original R2 release covers 29 tables in 202 partitions. Compare the counts and digests below in another terminal. Each digest covers every partition's row counts and content fingerprints, including duplicate records. Rebuilding can change compressed graph bytes, generated keys and publication IDs. The runtime verifier checks that all services agree on the **local** publication.
+The demo contains 163,872 rows across 29 tables and three partitions. Compare the counts and digests below in another terminal. Each digest covers every partition's row counts and content fingerprints, including duplicate records. Rebuilding can change compressed graph bytes, generated keys and publication IDs. The runtime verifier checks that all services agree on the **local** publication.
 
 ```sh
 export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
@@ -128,17 +116,17 @@ export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
 import json
 from hc16.contract import digest
 from hc16.native import root
-for name in ("h16corp2", "h16people2", "h16diag2"):
-    data = json.loads((root() / "bundles" / "r2" / (name + ".json")).read_text())
+for name in ("h16corpdemo", "h16peopledemo", "h16diagdemo"):
+    data = json.loads((root() / "bundles" / "demo" / (name + ".json")).read_text())
     print(name, sum(data["counts"].values()), digest(data["parts"]))
 PY
 ```
 
 | Population | Rows | Expected partition digest |
 | --- | ---: | --- |
-| h16corp2 | 17,771,876 | `100796fa19dac9093fe5e924198df95090be7e0bc75038c2ed9971915d827def` |
-| h16people2 | 16,282 | `0095f937f0e3338c30a437c00e0d191c33c6c1eef7199deea05ba4313b1544c9` |
-| h16diag2 | 59,988 | `cf56d7f6f1e9a949c79c9cadb18a3f1020c217131c4e6c7e8b35efda88f590ed` |
+| h16corpdemo | 87,602 | `9a6a33753c03d4cb47a9beaba7cfe7c8fe64e39c8ef52d6d1f7c05698e63241b` |
+| h16peopledemo | 16,282 | `0095f937f0e3338c30a437c00e0d191c33c6c1eef7199deea05ba4313b1544c9` |
+| h16diagdemo | 59,988 | `cf56d7f6f1e9a949c79c9cadb18a3f1020c217131c4e6c7e8b35efda88f590ed` |
 
 ## Upgrade an existing installation
 
@@ -178,8 +166,8 @@ deployment/harbor analyst --principal combined
 
 Use `deployment/harbor compose stop` to stop all three knowledge platform services. Stop the databases separately with `docker compose -f compose.data-sources.yaml stop`. Both retain data.
 
-- **Missing images, application inputs or graph volume** — With the matching databases, `bundles/r2` and `secrets` intact, run `deployment/harbor deploy r2` to rebuild and start the application. Use `--no-build` only when the matching images are already local. The launcher writes `app.env`. Fuseki reloads the graph on an empty graph volume. Compose assigns project-scoped volumes. No existing Docker volume names are required.
-- **Moving to a different Compose project** — Stop the old services before reusing their ports. Back up and transfer the stopped semantic service's entire `/state` directory to the new project's empty state volume before starting it. Use `deployment/harbor deploy r2 --prepare-only` and `deployment/harbor compose create` to provision the new volumes first. Keep the originals until you verify the transfer.
+- **Missing images, application inputs or graph volume** — With the matching databases, `bundles/demo` and `secrets` intact, run `deployment/harbor deploy demo` to rebuild and start the application. For another publication, use its existing bundle name instead of `demo`. Use `--no-build` only when the matching images are already local. The launcher writes `app.env`. Fuseki reloads the graph on an empty graph volume. Compose assigns project-scoped volumes. No existing Docker volume names are required.
+- **Moving to a different Compose project** — Stop the old services before reusing their ports. Back up and transfer the stopped semantic service's entire `/state` directory to the new project's empty state volume before starting it. Use `deployment/harbor deploy demo --prepare-only` and `deployment/harbor compose create` to provision the new volumes first. Keep the originals until you verify the transfer.
 - **Database loss** — Restore a consistent backup with the matching credentials or regenerate a separate installation using the recipe above. A graph export alone cannot restore the bank.
 - **History** — Back up the state volume, local publication directory and original experiment artifacts separately. Regeneration cannot recover old jobs, steward actions, disclosure history or the exact model traces. Git contains selected reports and redacted evidence. Avoid `down -v` and volume pruning when retaining data.
 
@@ -190,7 +178,7 @@ The semantic service verifies the mounted graph, manifest and identity files. On
 Use fresh namespaces and a fresh bundle. The loader requires the same local source-owner setup as the existing bank, including protected Docker access. It creates new synthetic tables and dedicated readers. Preserve the previous releases. Keep seed and expected results out of the agent and service.
 
 ```sh
-.venv/bin/python -m scripts.h16_load "$NEW_CORP" corporate 25000 "$SEED"
+.venv/bin/python -m scripts.h16_load "$NEW_CORP" corporate "$GROUPS_TO_CREATE" "$SEED"
 .venv/bin/python -m scripts.h16_load "$NEW_RETAIL" retail 60 "$PERSON_SEED"
 .venv/bin/python -m scripts.h16_load "$NEW_DIAG" cases 64 "$CASE_SEED"
 .venv/bin/python -m scripts.h16_publish "$NEW_BUNDLE" "$NEW_RETAIL" "$NEW_DIAG" "$NEW_CORP"

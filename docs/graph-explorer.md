@@ -8,12 +8,14 @@ A partition groups customer records for processing. Each snapshot holds the dire
 
 Identity, control and reference data views start with a sample of connected resources. Search **Instances** by identifier, drag a result onto the canvas, then select a node and open **Connections** to follow a relationship. **Layout** rearranges the diagram. **Save diagram** stores a layout in this browser for the selected graph and release. A saved link restores that layout. Click **Entity model** to return to the full ontology.
 
+The demo has a single corporate identity graph covering all 125 groups. Select **Corporate identities** below to explore those links.
+
 | Starting point | What to explore |
 | --- | --- |
 | [Ontology](http://127.0.0.1:10444/) | Search for `CreditFacility`. Harbor's class points to the Financial Industry Business Ontology (FIBO) class through [a subclass assertion](../esi/fibo.ttl). The graph contains the alignment and references to FIBO. |
-| [Corporate control](http://127.0.0.1:10444/?graph=urn:hc16:h16corp2:0:11c1905eaa64d6916a53bcae25f3cc9694c240db1d6a14bd88ea66ef7ca47733) | Follow `controlsDirectly` links. Each hash identifies a set of direct relationships in one partition. Several dates can share a set. For an exact date and knowledge cutoff, use the graph IRI from the relevant [scope query](../hc16/graph.py). |
-| [Corporate identities](http://127.0.0.1:10444/?graph=urn:hc16:h16corp2:0) | Inspect `resolvedTo`, assertions and validity. Search with the party ID from a control graph. The RDF uses IDs for customers and companies. |
-| [Personal identities](http://127.0.0.1:10444/?graph=urn:hc16:h16people2:0) | Open the Person class or search by ID. |
+| [Corporate control](http://127.0.0.1:10444/?graph=urn:hc16:h16corpdemo:0:11c1905eaa64d6916a53bcae25f3cc9694c240db1d6a14bd88ea66ef7ca47733) | Follow `controlsDirectly` links. Each hash identifies a set of direct relationships in one partition. Several dates can share a set. For an exact date and knowledge cutoff, use the graph IRI from the relevant [scope query](../hc16/graph.py). |
+| [Corporate identities](http://127.0.0.1:10444/?graph=urn:hc16:h16corpdemo:0) | Inspect `resolvedTo`, assertions and validity. Search with the party ID from a control graph. The RDF uses IDs for customers and companies. |
+| [Personal identities](http://127.0.0.1:10444/?graph=urn:hc16:h16peopledemo:0) | Open the Person class or search by ID. |
 | [Reference data](http://127.0.0.1:10444/?graph=urn:hc16:reference:isic-m49-hc6-2025) | Follow mappings for ratings, industry or geography. |
 
 The canvas displays one named graph at a time. A graph containing only links can have an empty **Classes** panel. Zazuko displays untyped nodes as **Thing**. The analyst service computes indirect control with a SPARQL property path. Those inferred paths are absent from the asserted control graphs.
@@ -29,7 +31,7 @@ node deployment/explorer/verify.mjs
 deployment/harbor compose stop explorer
 ```
 
-The optional verification command needs Node 20 or later. It checks the live catalog, two graph scopes and the read-only request controls. The final command stops only the viewer. The example links above use the R2 graph names. For a different publication, choose a graph under **Browse named graphs**.
+The optional verification command needs Node 20 or later. It checks the live catalog, two graph scopes and the read-only request controls. The final command stops only the viewer. The example links above use the demo graph names. For a different publication, choose a graph under **Browse named graphs**.
 
 To check the diagram itself, run `node deployment/explorer/verify-diagram.cjs` with Playwright and Chromium available. Set `CHROME_CHANNEL=chrome` to use installed Chrome. The check compares the default canvas with the published statements in a temporary browser session and reloads a saved diagram.
 

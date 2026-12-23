@@ -209,3 +209,36 @@ def test_validation_keeps_migrated_platform_volumes_isolated(home, keys, monkeyp
     deploy.deploy("r2", validation=True, no_build=True)
     assert commands[-1][-2:] == ("ontology", "semantic")
     assert (home / "app.env").read_bytes() == previous
+
+
+@pytest.mark.parametrize("entry", ["app.env", "releases", "bundles"])
+def test_demo_install_protects_existing_bank(tmp_path, entry):
+    (tmp_path / entry).touch()
+    result = subprocess.run(
+        ["sh", "deployment/harbor", "install"],
+        check=False,
+        env={"HC16_HOME": str(tmp_path), "PATH": "/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 1 and "Existing installation" in result.stderr
+    assert list(tmp_path.iterdir()) == [tmp_path / entry]
+
+
+def test_demo_install_rejects_existing_volumes(tmp_path):
+    docker = tmp_path / "docker"
+    docker.write_text(
+        '#!/bin/sh\ntest "$1 $2" = "volume ls" || exit 77\necho "existing-data"\n'
+    )
+    docker.chmod(0o700)
+    result = subprocess.run(
+        ["sh", "deployment/harbor", "install"],
+        check=False,
+        env={"HC16_HOME": str(tmp_path), "PATH": f"{tmp_path}:/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+    )
+    assert (
+        result.returncode == 1
+        and "Existing data-sources volumes" in result.stderr
+    )
