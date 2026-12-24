@@ -1,169 +1,105 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1320 918" width="1320" height="918" role="img" aria-labelledby="title desc">
-  <title id="title">Harbor Credit 2.0 · System architecture</title>
-  <desc id="desc">Arrows follow requests. The browser uses the local Python agent for credit analysis and Graph Explorer for ontology browsing. The agent calls OpenAI GPT-6.2 Sol and the semantic API. The API reads the relationship graph in Fuseki and the relevant records from five separate database containers. Graph Explorer can only read the definitions in Fuseki.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="934" viewBox="0 0 1200 934" role="img" aria-labelledby="title desc">
+  <title id="title">Harbor Credit 2.0 request paths</title>
+  <desc id="desc">The browser opens the local Python agent or Graph Explorer. The agent calls OpenAI for natural language questions and the semantic API for reports. Graph Explorer reads ontology definitions from Fuseki. The semantic API queries Fuseki and reads five independent banking databases. Each Docker service has its own container.</desc>
   <defs>
     <style>
-      text {font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#152e48}
-      .cap {font-size:18px;font-weight:700;letter-spacing:1.65px}
-      .label {font-size:26px;font-weight:700;letter-spacing:-.5px}
-      .body {font-size:21px;fill:#415975}
-      .engine {font-size:20px;font-weight:600;fill:#086960}
-      .link {font-size:19px;font-weight:600;fill:#385776}
-      .code {font:600 18px "SFMono-Regular",Consolas,monospace;fill:#4c6381;text-anchor:end}
-      .white {fill:#fff}
-      .mist {fill:#d5e2f6}
-      .blue {fill:#174f9c}
-      .teal {fill:#07675d}
-      .indigo {fill:#554193}
-      .box {fill:#fff;stroke-width:1.6;stroke:#c3d5ea}
-      .app {stroke:#cdc9e7}
-      .db {stroke:#a9d9d0}
-      .icon {stroke:currentColor;stroke-width:2.7;stroke-linejoin:round;stroke-linecap:round;fill:none}
-      .arrow {stroke:#3a608d;stroke-width:3.2;stroke-linejoin:round;fill:none;marker-end:url(#end)}
-      .bank {stroke:#137e73;marker-end:url(#tip)}
+      text {font-family: Arial, Helvetica, sans-serif; fill: #122d46; text-anchor: middle}
+      .label {font-size: 27px; font-weight: 700}
+      .note {font-size: 21px; fill: #35526b}
+      .port {font-family: Menlo, monospace; font-size: 18px; fill: #475774}
+      .zone {font-size: 18px; font-weight: 700; letter-spacing: 1.4px; text-anchor: start}
+      .path {font-size: 19px; font-weight: 600; fill: #284860}
+      .cloud {fill: #a3e7ef}
+      .local {fill: #1a569b}
+      .app {fill: #5142a0}
+      .bank {fill: #00695c}
+      .light {fill: #fff}
+      .call {stroke: #385c79; stroke-width: 3; stroke-linejoin: round; fill: none; marker-end: url(#arrow)}
+      .read {stroke: #07766c; marker-end: url(#tip)}
+      .glyph {fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round}
     </style>
-    <marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto">
-      <path d="M0 0 10 5 0 10Z" fill="#3a608d"/>
-    </marker>
-    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto">
-      <path d="M0 0 10 5 0 10Z" fill="#137e73"/>
-    </marker>
-    <g id="cylinder" class="icon" color="#087669">
-      <ellipse cx="21" cy="8" rx="17" ry="6.5"/>
-      <path d="M4 8v27c0 9 34 9 34 0V8M4 21.5c0 9 34 9 34 0"/>
-    </g>
-    <g id="container" class="icon">
-      <path d="M2 8 15 1l13 7v15l-13 7-13-7ZM2 8l13 7 13-7M15 15v15M9 4l13 7"/>
-    </g>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path fill="#385c79" d="M0 0L10 5 0 10Z"/></marker>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path fill="#07766c" d="M0 0L10 5 0 10Z"/></marker>
   </defs>
-
-  <!-- Each white database card and each service in the middle column is one container. -->
-  <rect width="1320" height="918" rx="24" fill="#f8fafc"/>
-  <rect x="12" y="12" width="394" height="672" rx="19" fill="#e6f0fd"/>
-  <rect x="12" y="704" width="394" height="202" rx="19" fill="#122f4c"/>
-  <rect x="469" y="12" width="410" height="894" rx="19" fill="#efedfa"/>
-  <rect x="942" y="12" width="366" height="894" rx="19" fill="#e1f4ef"/>
-  <g class="icon" color="#174f9c" transform="translate(38 37)">
-    <rect x="1" y="1" width="29" height="20" rx="3"/><path d="M15 21v6M9 27h13"/>
-  </g>
-  <text class="cap blue" x="83" y="58">LOCAL WORKSTATION</text>
-  <use xlink:href="#container" x="495" y="35" color="#554193"/>
-  <text class="cap indigo" x="540" y="58">3 APP CONTAINERS</text>
-  <use xlink:href="#container" x="967" y="35" color="#07675d"/>
-  <text class="cap teal" x="1008" y="58" style="letter-spacing:1.25px">5 DATABASE CONTAINERS</text>
-
-  <!-- Browser and local Python process -->
-  <rect class="box" x="36" y="91" width="346" height="162" rx="14"/>
-  <g class="icon" color="#2363b6" transform="translate(61 113)">
-    <rect width="43" height="33" rx="4"/><path d="M0 10h43M7 5h1M13 5h1M11 21h18M11 26h10"/>
-  </g>
-  <text class="label" x="61" y="190">Browser</text>
-  <text class="body" x="61" y="224">Questions and reports</text>
-  <path class="arrow" d="M209 254V416"/>
-  <text class="link" x="229" y="343">HTTP</text>
-
-  <rect x="36" y="420" width="346" height="240" rx="14" fill="#16529b"/>
-  <g class="icon" color="#fff" transform="translate(61 447)">
-    <path d="M0 6a6 6 0 0 1 6-6h34a6 6 0 0 1 6 6v21a6 6 0 0 1-6 6H21L9 43V33H6a6 6 0 0 1-6-6Z"/>
-    <path d="m11 11 6 6-6 6m12 0h10"/>
-  </g>
-  <text class="code mist" x="357" y="471">:8898</text>
-  <text class="label white" x="61" y="534">Analyst agent</text>
-  <text class="body white" x="61" y="571">Python · Selects reports</text>
-  <text class="body white" x="61" y="600">and builds queries</text>
-  <text class="body mist" x="61" y="638">REST or MCP</text>
-  <path class="arrow" d="M382 626H489"/>
-
-  <!-- Only the agent calls the external model. -->
-  <path class="arrow" d="M209 660V702"/>
-  <text class="cap" x="38" y="757" style="fill:#87e3d3">OPENAI CLOUD</text>
-  <text class="label white" x="38" y="805">GPT-6.2 Sol</text>
-  <text class="body mist" x="38" y="843">Responses API · HTTPS</text>
-  <text class="body mist" x="38" y="873">Medium reasoning</text>
-
-  <!-- The Explorer reads a separate definitions endpoint. -->
-  <path class="arrow" d="M382 172H489"/>
-  <text class="link" x="437" y="155" text-anchor="middle">HTTP</text>
-  <rect class="box app" x="493" y="91" width="362" height="162" rx="14"/>
-  <g class="icon" color="#6851ab" transform="translate(518 112)">
-    <circle cx="16" cy="16" r="16"/><path d="m28 28 12 12M6 21l8-9 11 7"/><circle cx="14" cy="12" r="2.5"/>
-  </g>
-  <text class="code" x="830" y="138">:10445</text>
-  <text class="label" x="518" y="190">Graph Explorer</text>
-  <text class="body" x="518" y="224">Zazuko · Ontology viewer</text>
-  <path class="arrow" d="M674 254V333"/>
-  <text class="link" x="654" y="300" text-anchor="end">Definitions only</text>
-
-  <rect class="box app" x="493" y="337" width="362" height="176" rx="14"/>
-  <g class="icon" color="#6851ab" transform="translate(517 357)">
-    <path d="m9 13 7 17m6 2 14-13M12 9l22 5"/>
-    <circle cx="7" cy="8" r="6"/><circle cx="19" cy="35" r="6"/><circle cx="39" cy="15" r="6"/>
-  </g>
-  <text class="code" x="830" y="382">private</text>
-  <text class="label" x="518" y="433">Apache Jena Fuseki</text>
-  <text class="body" x="518" y="465">Ontology, credit policy</text>
-  <text class="body" x="518" y="492">and dated relationships</text>
-  <path class="arrow" d="M674 594V517"/>
-  <text class="link" x="695" y="560">SPARQL</text>
-
-  <rect x="493" y="594" width="362" height="288" rx="14" fill="#42367f"/>
-  <g class="icon" color="#fff" transform="translate(517 621)">
-    <path d="m1 11 22-10 22 10-22 10ZM1 22l22 10 22-10M1 33l22 10 22-10"/>
-  </g>
-  <text class="code mist" x="830" y="647">:8098</text>
-  <text class="label white" x="518" y="707">Semantic API</text>
-  <text class="body white" x="518" y="744">Checks access and dates</text>
-  <text class="body white" x="518" y="776">Calculates exposure</text>
-  <text class="body white" x="518" y="808">Returns supporting records</text>
-  <path d="M518 828H830" stroke="#8076b9"/>
-  <text class="body mist" x="518" y="861">Read-only database queries</text>
-
-  <!-- Private read paths from the semantic API to the bank. -->
-  <path d="M855 742H911M911 161V813" stroke="#137e73" stroke-width="3.2" fill="none"/>
-  <circle cx="911" cy="742" r="5" fill="#137e73"/>
-
-  <path class="arrow bank" d="M911 161H962"/>
-  <g transform="translate(966 91)">
-    <rect class="box db" width="318" height="139" rx="14"/>
-    <use xlink:href="#cylinder" x="19" y="24"/>
-    <text class="label" x="78" y="47">KYC</text>
-    <text class="engine" x="78" y="77">MongoDB</text>
-    <text class="body" x="21" y="112">Entities and ownership</text>
-  </g>
-
-  <path class="arrow bank" d="M911 324H962"/>
-  <g transform="translate(966 254)">
-    <rect class="box db" width="318" height="139" rx="14"/>
-    <use xlink:href="#cylinder" x="19" y="24"/>
-    <text class="label" x="78" y="47">Core banking</text>
-    <text class="engine" x="78" y="77">PostgreSQL</text>
-    <text class="body" x="21" y="112">Accounts and payments</text>
-  </g>
-
-  <path class="arrow bank" d="M911 487H962"/>
-  <g transform="translate(966 417)">
-    <rect class="box db" width="318" height="139" rx="14"/>
-    <use xlink:href="#cylinder" x="19" y="24"/>
-    <text class="label" x="78" y="47">Lending</text>
-    <text class="engine" x="78" y="77">MySQL</text>
-    <text class="body" x="21" y="112">Facilities and guarantees</text>
-  </g>
-
-  <path class="arrow bank" d="M911 650H962"/>
-  <g transform="translate(966 580)">
-    <rect class="box db" width="318" height="139" rx="14"/>
-    <use xlink:href="#cylinder" x="19" y="24"/>
-    <text class="label" x="78" y="47">Trading</text>
-    <text class="engine" x="78" y="77">ClickHouse</text>
-    <text class="body" x="21" y="112">Trades and valuations</text>
-  </g>
-
-  <path class="arrow bank" d="M911 813H962"/>
-  <g transform="translate(966 743)">
-    <rect class="box db" width="318" height="139" rx="14"/>
-    <use xlink:href="#cylinder" x="19" y="24"/>
-    <text class="label" x="78" y="47">Risk</text>
-    <text class="engine" x="78" y="77">PostgreSQL</text>
-    <text class="body" x="21" y="112">Ratings and limits</text>
-  </g>
+  <rect x="0" y="0" width="1200" height="934" rx="0" fill="#ffffff" stroke="none" stroke-width="2"/>
+  <!-- Desktop and cloud. Arrows point from caller to service. -->
+  <rect x="395" y="12" width="410" height="328" rx="14" fill="#e8f2ff" stroke="none" stroke-width="2"/>
+  <text class="zone local" x="484" y="48">LOCAL WORKSTATION</text>
+  <rect x="419" y="65" width="362" height="71" rx="14" fill="#ffffff" stroke="#b2cfe9" stroke-width="2"/>
+  <text class="label" x="600" y="110">Web browser</text>
+  <path class="call" d="M600 136V190"/>
+  <text class="path" x="661" y="170">HTTP</text>
+  <rect x="419" y="193" width="362" height="125" rx="14" fill="#17549a" stroke="none" stroke-width="2"/>
+  <text class="label light" x="600" y="232">Analyst agent</text>
+  <text class="note light" x="600" y="265">Python · port 8898</text>
+  <text class="note light" x="600" y="295">Plans queries and runs reports</text>
+  <rect x="18" y="193" width="268" height="125" rx="14" fill="#102f4c" stroke="none" stroke-width="2"/>
+  <text class="zone cloud" x="67" y="226">OPENAI CLOUD</text>
+  <text class="label light" x="152" y="263">GPT-6.2 Sol</text>
+  <text class="note light" x="152" y="294">Responses API</text>
+  <path class="call" d="M419 255H290"/>
+  <text class="path" x="352" y="241">HTTPS</text>
+  <!-- Three application containers. Explorer only accesses the definitions endpoint. -->
+  <path fill="#f0eefb" d="M824 180Q824 162 842 162H1170Q1188 162 1188 180V576Q1188 594 1170 594H30Q12 594 12 576V381Q12 363 30 363H806Q824 363 824 345Z"/>
+  <text class="zone app" x="38" y="399">DOCKER  /  3 APPLICATION CONTAINERS</text>
+  <path class="call" d="M781 100H1006V186"/>
+  <text class="path" x="890" y="86">HTTP</text>
+  <rect x="844" y="189" width="324" height="139" rx="14" fill="#fff" stroke="#c9c3e6" stroke-width="2"/>
+  <path class="glyph" transform="translate(863 206)" stroke="#5142a0" d="M1 7L14 0 27 7V22L14 29 1 22ZM1 7L14 14 27 7M14 14V29M8 3.5L21 10.5"/>
+  <text class="port" x="1017" y="228">explorer · 10445</text>
+  <text class="label" x="1006" y="271">Graph Explorer</text>
+  <text class="note" x="1006" y="303">Zazuko ontology viewer</text>
+  <path class="call" d="M1006 329V430"/>
+  <rect x="906" y="363" width="200" height="35" rx="0" fill="#f0eefb" stroke="none" stroke-width="2"/>
+  <text class="path app" x="1006" y="388">Definitions only</text>
+  <path class="call" d="M600 318V430"/>
+  <rect x="512" y="356" width="176" height="36" rx="16" fill="#fff" stroke="#cecde1" stroke-width="2"/>
+  <text class="path" x="600" y="381">REST or MCP</text>
+  <rect x="36" y="433" width="662" height="137" rx="14" fill="#ffffff" stroke="#c9c3e6" stroke-width="2"/>
+  <path class="glyph" transform="translate(58 451)" stroke="#5142a0" d="M1 7L14 0 27 7V22L14 29 1 22ZM1 7L14 14 27 7M14 14V29M8 3.5L21 10.5"/>
+  <text class="port" x="195" y="473">semantic · 8098</text>
+  <text class="label" x="367" y="513">Semantic API</text>
+  <text class="note" x="367" y="546">Checks access, calculates exposure and returns evidence</text>
+  <rect x="844" y="433" width="324" height="137" rx="14" fill="#fff" stroke="#c9c3e6" stroke-width="2"/>
+  <path class="glyph" transform="translate(863 451)" stroke="#5142a0" d="M1 7L14 0 27 7V22L14 29 1 22ZM1 7L14 14 27 7M14 14V29M8 3.5L21 10.5"/>
+  <text class="port" x="1017" y="473">ontology · private</text>
+  <text class="label" x="1006" y="513">Apache Jena Fuseki</text>
+  <text class="note" x="1006" y="546">Ontology, policy and links</text>
+  <path class="call" d="M699 511H841"/>
+  <text class="path" x="770" y="495">SPARQL</text>
+  <!-- Five independent source containers. Only the semantic API has a read path to the bank. -->
+  <rect x="12" y="652" width="1176" height="270" rx="14" fill="#e1f5f1" stroke="none" stroke-width="2"/>
+  <text class="zone bank" x="36" y="688">DOCKER  /  5 DATABASE CONTAINERS</text>
+  <path d="M600 570V707M136 707H1064" stroke="#07766c" stroke-width="3" fill="none" stroke-linejoin="round"/>
+  <text class="path bank" x="715" y="629">Read-only queries</text>
+  <path class="call read" d="M136 706V732"/>
+  <rect x="28" y="735" width="216" height="171" rx="14" fill="#fff" stroke="#a6d7cd" stroke-width="2"/>
+  <g class="glyph" transform="translate(120 752)" stroke="#087769"><ellipse cx="16" cy="6" rx="15" ry="5.5"/><path d="M1 6V29C1 37 31 37 31 29V6M1 17C1 25 31 25 31 17"/></g>
+  <text class="label" x="136" y="823">KYC</text>
+  <text class="path bank" x="136" y="857">MongoDB</text>
+  <text class="note" x="136" y="887">Ownership</text>
+  <path class="call read" d="M368 706V732"/>
+  <rect x="260" y="735" width="216" height="171" rx="14" fill="#fff" stroke="#a6d7cd" stroke-width="2"/>
+  <g class="glyph" transform="translate(352 752)" stroke="#087769"><ellipse cx="16" cy="6" rx="15" ry="5.5"/><path d="M1 6V29C1 37 31 37 31 29V6M1 17C1 25 31 25 31 17"/></g>
+  <text class="label" x="368" y="823">Core banking</text>
+  <text class="path bank" x="368" y="857">PostgreSQL</text>
+  <text class="note" x="368" y="887">Accounts</text>
+  <path class="call read" d="M600 706V732"/>
+  <rect x="492" y="735" width="216" height="171" rx="14" fill="#fff" stroke="#a6d7cd" stroke-width="2"/>
+  <g class="glyph" transform="translate(584 752)" stroke="#087769"><ellipse cx="16" cy="6" rx="15" ry="5.5"/><path d="M1 6V29C1 37 31 37 31 29V6M1 17C1 25 31 25 31 17"/></g>
+  <text class="label" x="600" y="823">Lending</text>
+  <text class="path bank" x="600" y="857">MySQL</text>
+  <text class="note" x="600" y="887">Credit lines</text>
+  <path class="call read" d="M832 706V732"/>
+  <rect x="724" y="735" width="216" height="171" rx="14" fill="#fff" stroke="#a6d7cd" stroke-width="2"/>
+  <g class="glyph" transform="translate(816 752)" stroke="#087769"><ellipse cx="16" cy="6" rx="15" ry="5.5"/><path d="M1 6V29C1 37 31 37 31 29V6M1 17C1 25 31 25 31 17"/></g>
+  <text class="label" x="832" y="823">Trading</text>
+  <text class="path bank" x="832" y="857">ClickHouse</text>
+  <text class="note" x="832" y="887">Valuations</text>
+  <path class="call read" d="M1064 706V732"/>
+  <rect x="956" y="735" width="216" height="171" rx="14" fill="#fff" stroke="#a6d7cd" stroke-width="2"/>
+  <g class="glyph" transform="translate(1048 752)" stroke="#087769"><ellipse cx="16" cy="6" rx="15" ry="5.5"/><path d="M1 6V29C1 37 31 37 31 29V6M1 17C1 25 31 25 31 17"/></g>
+  <text class="label" x="1064" y="823">Risk</text>
+  <text class="path bank" x="1064" y="857">PostgreSQL</text>
+  <text class="note" x="1064" y="887">Limits</text>
 </svg>
