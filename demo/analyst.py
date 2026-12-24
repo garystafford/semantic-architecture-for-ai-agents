@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 
@@ -218,6 +219,7 @@ def completed_action(response):
     return response.output_text
 
 
+_meter = ContextVar("analyst_meter", default=None)
 SOL = "gpt-6.2-sol"
 EFFORT = "medium"
 QWEN = "qwen3:4b"
@@ -256,14 +258,20 @@ async def generate(messages, *, schema=None):
             max_retries=0,
             timeout=75,
         ) as ai:
-            res = await ai.responses.create(
-                model=config["id"],
-                reasoning={"effort": config["effort"]},
-                input=messages,
-                text={"format": output_format},
-                store=False,
-                max_output_tokens=1200,
-            )
+            params = {
+                "model": config["id"],
+                "reasoning": {"effort": config["effort"]},
+                "input": messages,
+                "text": {"format": output_format},
+                "store": False,
+                "max_output_tokens": 1200,
+            }
+            binding = _meter.get()
+            if binding is not None:
+                meter, session, channel = binding
+                res = await meter.create(ai, params, session, channel)
+            else:
+                res = await ai.responses.create(**params)
             return completed_action(res)
     require(config["provider"] == "ollama-validation", "Invalid provider")
     async with httpx.AsyncClient(trust_env=False, timeout=180) as http:
@@ -1026,7 +1034,7 @@ async def ask(
     }, responses
 
 
-def app_for(principal, port, *, provider=generate, audit_path=None):
+def app_for(principal, port, *, provider=generate, audit_path=None, meter=None):
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     origin = f"http://127.0.0.1:{port}"
     audit = audit_path or (root() / "host")
@@ -1099,7 +1107,17 @@ def app_for(principal, port, *, provider=generate, audit_path=None):
                         "error": "AI unavailable. Check model settings or use the report buttons."
                     }
                 else:
-                    out, raw = await ask(client, generate_fn=provider, **args)
+                    if meter is not None:
+                        require(
+                            config and config["provider"] == "openai",
+                            "hosted model required",
+                        )
+                        token = _meter.set((meter, data["session"], channel))
+                    try:
+                        out, raw = await ask(client, generate_fn=provider, **args)
+                    finally:
+                        if meter is not None:
+                            _meter.reset(token)
             else:
                 out = await client.call(op, **args)
         except IncompleteAction:

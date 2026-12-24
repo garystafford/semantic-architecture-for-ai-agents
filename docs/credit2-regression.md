@@ -2,6 +2,32 @@
 
 The original 231 cases cover banking questions, data quality, user permissions and how the browser behaves during a long request. The suite keeps each original ID, question, user role and reporting date. It checks both REST and MCP. A case counts once, and both interfaces must pass.
 
+## December 23 run with GPT-6.2 Sol
+
+**204 of 204 AI scenarios passed on both REST and MCP after repairs.** Of these, 194 passed on the first attempt. The 27 controls that must block AI also passed on both interfaces. The installed bank reported $54,938,327,539 in gross exposure across 258 corporate groups.
+
+| Coverage | Distinct questions or tests | Outcome on each interface |
+|---|---:|---|
+| Corporate and retail cases with specific test conditions | 172 | 166 answers matched, four clarification requests and two results withheld as required |
+| Browser workflows using AI | 32 | All passed, including paging, permissions, privacy and recovery |
+| Additional checks on the full portfolio | 151 | 149 answers matched and two ambiguous or missing names triggered clarification |
+| Controls without AI | 27 | All stopped before a model request |
+
+The full-portfolio checks repeat the corporate questions using actual identifiers in the synthetic bank. All 151 passed the first time on both interfaces.
+
+### What needed fixing
+
+- **One payment question.** On REST, Sol marked the request as unsupported and asked for clarification. The correct result was the entry with its recorded purpose left blank. The agent now distinguishes the entry identifiers from the requested detail. All four related questions passed on both interfaces and both populations after the change.
+- **Nine paging scenarios.** The agent chose a general query with different column names. Each first page had the correct values, but the browser checks stopped before verifying the remaining pages. The report selector now explains the member count and default page size. All 18 browser retests passed with the original assertions, including the order of all 258 groups, totals and access checks.
+
+The input questions, expected answers, credit calculations and pass criteria stayed the same. The final results combine unaffected first attempts with the latest attempts for each repaired path. The privacy and version-change group also ran again to save six missing job records before the temporary services shut down.
+
+### Evidence and cost
+
+The analyst used the OpenAI Responses API with medium reasoning and standard service. The [verification code](../scripts/portfolio_sol.py) matched the recorded outputs to unique provider responses. There were 408 primary submissions, 302 additional portfolio submissions and ten follow-up submissions for privacy and version changes. These used 722 model calls. For 700 completed jobs, the audit checked native reads against the source inventories. Clarifications, expected failures and cancellations accounted for the remaining submissions.
+
+Including preflight and superseded attempts, 810 calls used 179,882 input tokens (37,580 cached) and 16,231 output tokens. At [standard rates](https://developers.openai.com/api/docs/models/gpt-6.2-sol), the estimated total was **$0.45** against a $7 limit. Even pricing every input token at the highest short-context cache-write rate kept the total below $1.07. Private receipts and service tickets stay outside the repository.
+
 ## December 23 run with Qwen3 4B
 
 All 231 scenarios passed on both interfaces after fixes and retries. The full corporate book contained 258 groups and $54,938,327,539 in gross exposure. Across the 151 corporate questions asked against that book, 149 produced matching answers and two correctly requested clarification. The other checks covered the browser, the retail population and controls. These results describe a synthetic bank using the local Qwen3 4B model.
@@ -18,7 +44,7 @@ The first attempts exposed errors in choosing the requested exposure, resolving 
 | 21 | Damaged source deliveries | The test changes a copy of records read from the bank, checks it against the original inventory, checks publication rules and confirms that users cannot access the rejected version. |
 | 4 | Additional permission tests | Restricted users attempt directory and query operations against the separate test records. |
 
-The 34 browser cases include two users who must be stopped before asking a question. Together with the 21 damaged deliveries and four additional permission tests, that makes 27 cases where invoking AI would be inappropriate. The other 204 require a recorded local model response. For 34 cases the driver operates Chromium. For the other AI requests it submits the question to the same analyst application through its HTTP handler in memory. The application contacts Ollama and the running bank service. The service reads the applicable native stores and published relationships. Individual questions can use fewer than five sources.
+The 34 browser cases include two users who must be stopped before asking a question. Together with the 21 damaged deliveries and four additional permission tests, that makes 27 cases where invoking AI would be inappropriate. The other 204 require a recorded model response. The 34 browser cases use Chromium. For the remaining cases the driver calls the same analyst application through its HTTP handler in memory. The analyst calls the configured model and the running bank service. The service reads the applicable native stores and published relationships. Individual questions can use fewer than five sources.
 
 ## What a pass means
 
@@ -27,24 +53,42 @@ The 34 browser cases include two users who must be stopped before asking a quest
 * The separate cases use original scenario inputs with rescaled contracts and the portfolio currency schedule. Their structural expectations come from the archived regression answers. The verifier adjusts identifiers, recalculates changes in values and applies rounding. The analyst receives the question and its inputs. It never sees the archived plan or expected rows.
 * An ambiguous or missing customer must trigger clarification without a query. Invalid allocation weights and conflicting loan servicing ownership must withhold the answer for the specified reason. Unexpected clarifications, wrong amounts and failed requests fail the check.
 * Browser checks include all 258 groups in order across 26 pages, the last eight records, totals, user-specific access, privacy under concurrent requests, cancelled jobs and obsolete tickets.
-* The local model chooses from reports compatible with the user's request or extracts the account, sequence and requested payment detail. The service performs the financial calculations. This tests the supported questions and their outcomes. It does not measure accuracy on unrestricted banking questions or a hosted AI model.
+* The model chooses from reports compatible with the user's request or extracts the account, sequence and requested payment detail. The service performs the financial calculations. This tests the supported questions and their outcomes. The results apply to these supported questions. They do not measure accuracy on unrestricted banking questions.
 
 ## Reproduce on the installed demo machine
 
-These commands reproduce the local validation run. The validation scripts explicitly select Ollama and disable OpenAI calls. A GPT-6.2 Sol evaluation requires a separate hosted run.
+Use a separate directory for each provider. The default test configuration runs Ollama locally with paid requests disabled. For a hosted run, follow the GPT-6.2 Sol instructions below after creating the directory and before starting any tests.
 
-Use the project Python environment, the installed five source systems, the local Ollama model, the project Chromium installation and the archived full3 inventory. The local analyst must have access to the existing bank. Keep the test receipts private. They contain query tickets.
+Use the project Python environment, the installed five source systems, the selected model, the project Chromium installation and the archived full3 inventory. The local analyst must have access to the existing bank. Keep the test receipts private. They contain query tickets.
 
 Run from the repository root in a shell with the project environment active. Choose a fresh output directory. Preparing the test versions creates isolated source tables and graph bundles. It leaves the demo version in place.
 
 ```sh
 export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
+unset HC16_SOL_LEDGER
 export HC16_VALIDATION=0 HC16_PAID_ENABLED=0
 export HC16_PORT=8098
 umask 077
 out=$(mktemp -d output/credit-check.XXXXXXXX)
-python -m scripts.portfolio_cohorts prepare
-python -m scripts.portfolio_variants load
+```
+
+### Hosted runs only
+
+The following commands enable paid OpenAI calls. Configure `ESI_OPENAI_ENV_FILE` with the path of a private file containing `OPENAI_API_KEY`. Use a single ledger for preflight, browser tests, both interfaces and all retries. Initializing a new directory starts a separate budget.
+
+```sh
+python -m scripts.portfolio_sol init "$out"
+export HC16_SOL_LEDGER="$out/usage.sqlite"
+export HC16_PAID_ENABLED=1
+```
+
+The [meter](../scripts/portfolio_sol.py) reserves funds before each request, enforces a total strictly below $7 and retains the reservation on uncertain usage. It uses integer nanodollars and conservative input pricing for the limit. The cost estimate uses standard input, cached input and output rates. Check [Sol pricing](https://developers.openai.com/api/docs/models/gpt-6.2-sol) before a new run. Use `python -m scripts.portfolio_sol status "$out"` to inspect usage. Private receipts include provider IDs, tokens and output hashes.
+
+### Run the checks
+
+If the isolated test populations are missing, prepare them once with `python -m scripts.portfolio_cohorts prepare` and `python -m scripts.portfolio_variants load`. Reuse existing verified bundles on the installed machine. The following commands run with either provider.
+
+```sh
 python -m scripts.portfolio_rejections "$out/invalid"
 python -m scripts.portfolio_controls "$out/browser" blocked roles jobs
 python -m scripts.portfolio_controls "$out/privacy" privacy rollover
@@ -52,7 +96,7 @@ python -m scripts.portfolio_controls "$out/pages" pages
 python -m scripts.portfolio_ai "$out/book" live
 ```
 
-Start the isolated service in a second shell with the same environment and output directory. Wait for the ready message and the permission checks.
+Start the isolated service in a second shell with the same project environment, `HC16_HOME` and value of `out`. The service itself needs no model credential. Wait for the ready message and the permission checks.
 
 ```sh
 CREDIT_TEST_PORT=18264 python -m scripts.portfolio_boundary "$out/permissions"

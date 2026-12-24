@@ -371,12 +371,12 @@ def read_env(path):
     return dict(line.split("=", 1) for line in path.read_text().splitlines())
 
 
-def host(role, port, folder):
+def host(role, port, folder, *, meter=None):
     from demo.analyst import app_for
 
     server = uvicorn.Server(
         uvicorn.Config(
-            app_for(role, port, audit_path=folder),
+            app_for(role, port, audit_path=folder, meter=meter),
             host="127.0.0.1",
             port=port,
             log_level="warning",

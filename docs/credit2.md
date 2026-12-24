@@ -68,7 +68,7 @@ python -m scripts.h16_publish credit2_portfolio h16v5port h16worked --baseline r
 
 ## Verification and scope
 
-The [portfolio regression](credit2-regression.md) covers the 231 original scenarios. It includes fresh local AI requests and separate checks of all 151 corporate questions on the complete portfolio.
+The [portfolio regression](credit2-regression.md) covers the 231 original scenarios. It includes hosted GPT-6.2 Sol and local Qwen3 4B results and separate checks of all 151 corporate questions on the complete portfolio.
 
 Run the following against the installed demo from the worktree. The live checks use both REST and MCP with the local combined analyst account. They do not invoke a model.
 

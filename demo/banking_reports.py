@@ -449,7 +449,14 @@ async def prepare(question, close, subjects, available, model, client, release):
             [
                 {
                     "role": "system",
-                    "content": "Read a request about a single bank ledger entry. Extract the exact account ID and entry number. Copy the requested attribute verbatim. If the question does not ask for one attribute, choose unsupported.",
+                    "content": (
+                        "Identify one ledger entry. Copy the exact account ID and numeric entry (sequence) number. "
+                        "Account and sequence are identifiers included in every result, even when explicitly requested. "
+                        "The attribute is the payment detail requested in addition to those identifiers. "
+                        "Choose purpose for the recorded purpose, or counterparty for the recorded counterparty. "
+                        "A booking period filters the entry. Preserving missing information does not request an extra field. "
+                        "Choose unsupported if the user asks for both details, neither detail, or another payment field."
+                    ),
                 },
                 {"role": "user", "content": question},
             ],

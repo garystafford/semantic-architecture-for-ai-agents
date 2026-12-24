@@ -237,7 +237,14 @@ async def group_request(question, details, model):
         "descending group IDs": ["-party"],
         "group records without sorting": [],
     }
+    sort_help = ""
     if {"members", "party"} <= set(requested):
+        sort_help = (
+            " The members column is the count of companies in each group, not a request for a total. "
+            "A final sort direction applies to all listed keys unless another direction is specified. "
+            "The report already uses ten rows per page. This default page size is a display preference, "
+            "not an additional filter or limit on which groups to return."
+        )
         modes.update(
             {
                 "ascending member count then ascending group IDs": ["members", "party"],
@@ -250,7 +257,9 @@ async def group_request(question, details, model):
     choice = await choose_one(
         "Choose the ordering for individual worldwide group records. The projected fields are "
         + canonical(requested)
-        + ". Use party for the group identifier. Choose other for filters, totals, scenarios, missing fields or a different subject. Options "
+        + ". Use party for the group identifier."
+        + sort_help
+        + " Choose other for filters, totals, scenarios, missing fields or a different subject. Options "
         + canonical(list(modes)),
         modes,
     )
