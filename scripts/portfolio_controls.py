@@ -8,16 +8,13 @@ import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 
-from scripts.credit_bank import originate
+from hc16.native import root
+from scripts.credit_bank import BANK, BUNDLE, originate
 from scripts.credit_controls import PORT, ROLES, Replica, host, read, save
 from scripts.portfolio_sol import validation
 
 DAY = "2025-12-31"
 SEED = 1616
-from hc16.native import root
-
-BANK = "h16v5port"
-BUNDLE = "credit2_portfolio"
 
 
 def book():

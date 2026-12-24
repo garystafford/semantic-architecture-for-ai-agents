@@ -6,7 +6,7 @@ from datetime import date
 from functools import lru_cache
 
 from hc16.contract import reference
-from scripts.credit_bank import rates
+from scripts.credit_bank import BANK, rates
 from scripts.portfolio_cohorts import join
 from scripts.portfolio_controls import DAY, SEED, book
 from scripts.portfolio_verify import check_projection, rounded
@@ -20,7 +20,7 @@ def records():
     from hc16.native import fingerprint, root
     from scripts.credit_data import extend
 
-    inventory = json.loads((root() / "releases/h16v5port/inventory.json").read_text())[
+    inventory = json.loads((root() / "releases" / BANK / "inventory.json").read_text())[
         "parts"
     ]
     for i, packet in enumerate(data):

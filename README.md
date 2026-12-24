@@ -4,7 +4,7 @@ Harbor Credit answers credit risk questions across five banking systems. An anal
 
 The [synthetic portfolio](docs/credit2-portfolio.md) covers **258 corporate groups** with **$54.94 billion in gross exposure** as of December 31, 2025.
 
-- **With the bank installed**, [try the RiverDelta credit decision](#try-the-riverdelta-decision).
+- **With the bank installed**, [check Bennett Motor Group’s credit limit](#check-bennett-motor-groups-credit-limit).
 - **From a fresh checkout**, open [`demo/index.html`](demo/index.html) in a browser. The [original Meridian walkthrough](docs/meridian.md) runs offline from a saved snapshot.
 
 ## How it works
@@ -21,11 +21,11 @@ The [synthetic portfolio](docs/credit2-portfolio.md) covers **258 corporate grou
 
 Browse the [ontology in Graph Explorer](docs/graph-explorer.md) or choose **Relationships** in the analyst workspace to inspect the links between records.
 
-## Try the RiverDelta decision
+## Check Bennett Motor Group’s credit limit
 
-> Would cutting RiverDelta Motors’ unused credit commitments in half bring the group back within its $325 million limit?
+> Would cutting Bennett Motor Group’s unused credit commitments in half bring the group back within its $325 million limit?
 
-**No.** The group’s 11 companies have $370.83 million in gross exposure, including $89.98 million in unused credit. Halving that portion still leaves RiverDelta **$840,392 over its limit**.
+**No.** The group’s 11 companies have $370.83 million in gross exposure, including $89.98 million in unused credit. Halving that portion still leaves Bennett **$840,392 over its limit**.
 
 | Reduction in unused commitments | Gross exposure | Position against the $325M limit |
 |---|---:|---:|
@@ -40,7 +40,7 @@ Gross exposure includes full credit commitments, active guarantees at face value
 Start the analyst with `deployment/credit2` from the repository root. This requires the [installed 2.0 services and published bank](docs/credit2.md#restart-on-the-installed-demo-machine). The populated databases, graph release and credentials live outside Git.
 
 1. Open the [analyst workspace](http://127.0.0.1:8898/). Choose **Corporate credit · 2.0** and **December 31, 2025**.
-2. Search for **RiverDelta Motors** and select **RiverDelta Motors 4483A2 Ltd**.
+2. Search for **Bennett Motor Group** and select **Bennett Motor Group Ltd**.
 3. Enter **50** under **Reduce unused commitments by (%)** and choose **Check group exposure and limit**. Repeat with **55**.
 4. Choose **Explain** to see the records behind the result. Both scenarios leave the source data unchanged.
 

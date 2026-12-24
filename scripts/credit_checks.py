@@ -6,9 +6,10 @@ import sys
 from collections import Counter
 
 from demo.analyst import Client
+from scripts.credit_bank import BANK
 
 
-async def read(client, source, release="h16v5port", day="2025-12-31", **fields):
+async def read(client, source, release=BANK, day="2025-12-31", **fields):
     p = {
         "source": source,
         "as_of": day,
@@ -135,7 +136,7 @@ async def selected_company(c):
     async def party(name):
         result = await c.call(
             "find",
-            name="h16v5port",
+            name=BANK,
             kind="parties",
             q=name,
             as_of="2025-12-31",
@@ -144,6 +145,7 @@ async def selected_company(c):
         (match,) = [r["id"] for r in result["rows"] if r["name"] == name]
         return match
 
+    assert await party("Bennett Motor Group Ltd") == "Pd1467948e616a26f"
     name = "AshAsh Energy A58E8B Ltd"
     selected = [await party(name)]
     rows, _, _ = await read(
@@ -224,7 +226,7 @@ async def check(c):
     for name in joint["co_borrowers"].split(", "):
         lookup = await c.call(
             "find",
-            name="h16v5port",
+            name=BANK,
             kind="parties",
             q=name,
             as_of="2025-12-31",

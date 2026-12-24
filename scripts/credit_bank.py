@@ -5,15 +5,28 @@ from collections import defaultdict
 from hc16.contract import OPEN, RATES, START, amount, dateplus, digest, stamp
 from scripts.h16_generate import CLOSES
 
+BANK = "h16v5port2"
+BUNDLE = "credit2_portfolio2"
+
+# Legal names in the synthetic source directory, keyed by stable party ID.
+COMPANY_NAMES = {"Pd1467948e616a26f": "Bennett Motor Group Ltd"}
+
 
 def score(seed, key, purpose):
     return int(digest([seed, key, purpose])[:12], 16)
 
 
-def originate(start, count, seed, domain):
+def originate(start, count, seed, domain, *, release=BANK):
     from scripts.credit_data import contracts
 
-    rows = contracts(start, count, seed, domain, bank=True)
+    rows = contracts(
+        start,
+        count,
+        seed,
+        domain,
+        bank=True,
+        company_names=COMPANY_NAMES if release == BANK else None,
+    )
     underwrite(rows, seed)
     return rows
 
