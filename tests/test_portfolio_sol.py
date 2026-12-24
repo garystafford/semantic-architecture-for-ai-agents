@@ -102,6 +102,10 @@ def test_meter_blocks_mismatched_model_and_tier(tmp_path):
     api = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock()))
     with pytest.raises(ValueError, match="model settings"):
         asyncio.run(meter.create(api, dict(request(), model="wrong"), "test", "REST"))
+    no_effort = request()
+    del no_effort["reasoning"]
+    with pytest.raises(ValueError, match="model settings"):
+        asyncio.run(meter.create(api, no_effort, "test", "REST"))
     api.responses.create.assert_not_awaited()
     r = response()
     r.service_tier = "priority"

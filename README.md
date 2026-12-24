@@ -15,7 +15,7 @@ The [synthetic portfolio](docs/credit2-portfolio.md) covers **258 corporate grou
 
 The browser opens two views. The **analyst workspace** runs credit reports. **[Graph Explorer](docs/graph-explorer.md)** shows the bank’s ontology and can read only its definitions. To inspect actual company relationships, choose **Relationships** in the analyst workspace.
 
-1. **Plan the request.** The [Python agent](demo/analyst.py) runs on the local workstation. For a question in plain English, it asks OpenAI GPT-6.2 Sol to select a report or build a structured query. Report buttons skip the model. Both paths call the [semantic API](hc16/api.py) over REST or Model Context Protocol (MCP).
+1. **Plan the request.** The [Python agent](demo/analyst.py) runs on the local workstation. For a question in plain English, it asks the configured OpenAI model to select a report or build a structured query. Report buttons skip the model. Both paths call the [semantic API](hc16/api.py) over REST or Model Context Protocol (MCP).
 2. **Identify the group.** The API checks access and [queries Fuseki](hc16/graph.py) for the companies the parent controlled on the reporting date. The [ontology](esi/finance.ttl) defines corporate control. A separate [publisher](scripts/h16_publish.py) verifies and links records across systems before the graph is deployed.
 3. **Calculate exposure.** The API [reads the relevant records](hc16/native.py) from the five banking systems, applies the [credit rules](hc16/credit_rules.py) and returns the figures with supporting evidence. Balances, payments and valuations stay in their source databases. The model has no database credentials.
 
@@ -44,6 +44,8 @@ Start the analyst with `deployment/credit2` from the repository root. This requi
 
 The report above works without a key. To [ask questions in your own words](docs/credit2.md#explore-the-larger-bank), set `OPENAI_API_KEY` or point `ESI_OPENAI_ENV_FILE` to a private file containing it before starting the analyst. **Ask analyst** sends the question and relevant context to OpenAI and incurs API charges.
 
+Choose a different OpenAI model at launch with `HC16_OPENAI_MODEL`. The [model settings](docs/credit2.md#choose-a-model) explain the defaults and how to set reasoning effort.
+
 ## Verification
 
 **GPT-6.2 Sol passed all 204 AI scenarios** on REST and MCP after two fixes. The [regression report](docs/credit2-regression.md) covers the initial failures, the retests and all 151 corporate questions repeated on the full portfolio. Another 27 scenarios verified that the application blocked invalid data or unauthorized requests before calling a model.
@@ -60,6 +62,6 @@ python -m pip install -r requirements-test.txt
 python -m pytest -q @tests/unit.txt
 ```
 
-For local validation against the installed bank, start Ollama with `qwen3:4b` available and run `deployment/credit2 --validate-local`. The [validation workspace](http://127.0.0.1:8899/) disables OpenAI calls. The default analyst never falls back to Ollama.
+For local validation against the installed bank, start Ollama with the [configured local model](docs/credit2.md#choose-a-model) available and run `deployment/credit2 --validate-local`. The [validation workspace](http://127.0.0.1:8899/) disables OpenAI calls. The default analyst never falls back to Ollama.
 
 </details>

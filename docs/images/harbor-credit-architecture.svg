@@ -35,8 +35,8 @@
   <text class="note light" x="600" y="295">Plans queries and runs reports</text>
   <rect x="18" y="193" width="268" height="125" rx="14" fill="#102f4c" stroke="none" stroke-width="2"/>
   <text class="zone cloud" x="67" y="226">OPENAI CLOUD</text>
-  <text class="label light" x="152" y="263">GPT-6.2 Sol</text>
-  <text class="note light" x="152" y="294">Responses API</text>
+  <text class="label light" x="152" y="263">Responses API</text>
+  <text class="note light" x="152" y="294">Configured model</text>
   <path class="call" d="M419 255H290"/>
   <text class="path" x="352" y="241">HTTPS</text>
   <!-- Three application containers. Explorer only accesses the definitions endpoint. -->

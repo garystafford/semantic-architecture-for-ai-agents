@@ -1,0 +1,4 @@
+{
+  "openai": {"id": "gpt-6.2-sol", "effort": "medium"},
+  "ollama-validation": {"id": "qwen3:4b"}
+}
