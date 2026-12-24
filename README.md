@@ -7,19 +7,17 @@ The [synthetic portfolio](docs/credit2-portfolio.md) covers **258 corporate grou
 - **With the bank installed**, [check Bennett Motor Group’s credit limit](#check-bennett-motor-groups-credit-limit).
 - **From a fresh checkout**, open [`demo/index.html`](demo/index.html) in a browser. The [original Meridian walkthrough](docs/meridian.md) runs offline from a saved snapshot.
 
-## How it works
+## Architecture
 
-[![Harbor Credit architecture. The browser connects to the Python agent and Graph Explorer. The agent calls OpenAI and the semantic API. The API queries Fuseki and five read-only data sources.](docs/images/harbor-credit-architecture.svg)](docs/images/harbor-credit-architecture.svg)
+[![Harbor Credit 2.0 architecture. The browser opens the local analyst agent or Graph Explorer. The agent calls OpenAI and the semantic API. The API queries Fuseki and five banking databases.](docs/images/harbor-credit-architecture.png)](docs/images/harbor-credit-architecture.svg)
 
 [Full-size diagram](docs/images/harbor-credit-architecture.svg) · [Application containers](compose.knowledge-platform.yaml) · [Database containers](compose.data-sources.yaml)
 
-**Planning.** The [Python agent](demo/analyst.py) uses OpenAI GPT-6.2 Sol by default to select a report or build a structured query. It calls the [semantic API](hc16/api.py) over REST or Model Context Protocol (MCP). The model has no database credentials.
+The browser opens two views. The **analyst workspace** runs credit reports. **[Graph Explorer](docs/graph-explorer.md)** shows the bank’s ontology and can read only its definitions. To inspect actual company relationships, choose **Relationships** in the analyst workspace.
 
-**Group membership.** The [ontology](esi/finance.ttl) defines corporate control. The [publisher](scripts/h16_publish.py) verifies and links records across systems. After checking access, the API [queries Fuseki](hc16/graph.py) to find the companies the parent controlled directly or indirectly on the reporting date.
-
-**Calculation.** The semantic service reads the relevant [source records](hc16/native.py), applies the [credit rules](hc16/credit_rules.py) and returns supporting evidence. Balances, transactions and valuations stay in the source databases.
-
-Browse the [ontology in Graph Explorer](docs/graph-explorer.md) or choose **Relationships** in the analyst workspace to inspect the links between records.
+1. **Plan the request.** The [Python agent](demo/analyst.py) runs on the local workstation. For a question in plain English, it asks OpenAI GPT-6.2 Sol to select a report or build a structured query. Report buttons skip the model. Both paths call the [semantic API](hc16/api.py) over REST or Model Context Protocol (MCP).
+2. **Identify the group.** The API checks access and [queries Fuseki](hc16/graph.py) for the companies the parent controlled on the reporting date. The [ontology](esi/finance.ttl) defines corporate control. A separate [publisher](scripts/h16_publish.py) verifies and links records across systems before the graph is deployed.
+3. **Calculate exposure.** The API [reads the relevant records](hc16/native.py) from the five banking systems, applies the [credit rules](hc16/credit_rules.py) and returns the figures with supporting evidence. Balances, payments and valuations stay in their source databases. The model has no database credentials.
 
 ## Check Bennett Motor Group’s credit limit
 
