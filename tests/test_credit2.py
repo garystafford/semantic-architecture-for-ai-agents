@@ -556,6 +556,29 @@ def test_portfolio_onboarding_keeps_source_contracts_and_history():
         assert all(r[3] in regs for r in new[table])
     assert any(not r[3] for t in DIRS.values() for r in old[t])
 
+    # A curated legal name must reach every directory without shifting the
+    # seeded identifiers, ownership, transactions or limits of any company.
+    previous = originate(137, 1, 1616, "corporate", release="h16v5port")
+    current = originate(137, 1, 1616, "corporate")
+    party = next(r for r in current["parties"] if r[0] == "Pd1467948e616a26f")
+    assert party[1:3] == ("Bennett Motor Group Ltd", "Bennett Motor Group|Bennett")
+    prior_party = next(r for r in previous["parties"] if r[0] == party[0])
+    assert prior_party[1] != party[1] and prior_party[2] != party[2]
+    assert current.keys() == previous.keys()
+    for table, rows in previous.items():
+        if table == "parties":
+            expected = [
+                (r[0], *party[1:3], *r[3:]) if r[0] == party[0] else r for r in rows
+            ]
+        elif table in DIRS.values():
+            assert any(r[3] == party[4] for r in rows)
+            expected = [
+                (r[0], party[1], *r[2:]) if r[3] == party[4] else r for r in rows
+            ]
+        else:
+            expected = rows
+        assert current[table] == expected, table
+
 
 def test_portfolio_limits_precede_acquisitions_and_market_movements():
     from scripts.credit_bank import underwrite

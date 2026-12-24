@@ -92,7 +92,7 @@ def reference_rows():
     ]
 
 
-def build(start, count, seed, domain, *, verified_directory=False):
+def build(start, count, seed, domain, *, verified_directory=False, company_names=None):
     out = defaultdict(list)
 
     def put(t, *r):
@@ -101,12 +101,17 @@ def build(start, count, seed, domain, *, verified_directory=False):
 
     for g in range(start, start + count):
         group(
-            g, Random(f"{seed}/{g}"), domain, put, verified_directory=verified_directory
+            g,
+            Random(f"{seed}/{g}"),
+            domain,
+            put,
+            verified_directory=verified_directory,
+            company_names=company_names,
         )
     return out
 
 
-def group(g, rng, domain, put, *, verified_directory=False):
+def group(g, rng, domain, put, *, verified_directory=False, company_names=None):
     retail = domain == "retail"
     case = domain == "cases"
 
@@ -221,6 +226,11 @@ def group(g, rng, domain, put, *, verified_directory=False):
             if retail
             else stem + " " + key("")[:6].upper() + " Ltd"
         )
+        # Always consume the original random draws so identifiers and balances
+        # stay reproducible. All five source directories use this same name.
+        if domain == "corporate" and company_names and k in company_names:
+            name = company_names[k]
+            stem = name.removesuffix(" Ltd")
         reg = key("R")
         tax = key("T")
         city = pick(WORDS) + "ton"

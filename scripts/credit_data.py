@@ -7,9 +7,11 @@ from hc16.credit_catalog import FIELDS, TIME
 from scripts.h16_generate import build
 
 
-def contracts(start, count, seed, domain, *, bank=False):
+def contracts(start, count, seed, domain, *, bank=False, company_names=None):
     """Issue offsetting contracts in the trading register before the observation pass."""
-    rows = build(start, count, seed, domain, verified_directory=bank)
+    rows = build(
+        start, count, seed, domain, verified_directory=bank, company_names=company_names
+    )
     # Record changes of control independently of the bank's approval lists.
     # Targets have no previous parent or other incoming relationship.
     subject_ids = {r[1] for r in rows["limits"] if r[2] == "group"}

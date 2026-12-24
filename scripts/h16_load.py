@@ -202,10 +202,12 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None, *, treasury=
     stage.mkdir(mode=0o700, parents=True)
     tic = time.monotonic()
     bank = name.startswith("h16v5port")
+    producer_options = {}
     if bank and producer is build:
         from scripts.credit_bank import originate
 
         producer = originate
+        producer_options["release"] = name
     elif credit.expanded(name) and producer is build:
         from scripts.credit_data import contracts
 
@@ -253,7 +255,9 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None, *, treasury=
         for j in range(0, n, 125):
             i = j // 125
             # Issue register files first, in a separate deterministic source-owner pass.
-            contracts = producer(j, min(125, n - j), int(seed), domain)
+            contracts = producer(
+                j, min(125, n - j), int(seed), domain, **producer_options
+            )
             issued_contracts = {t: fingerprint(contracts[t]) for t in REGISTERS}
             (stage / f"{i}.issued").write_text(canonical(issued_contracts))
             for t in REGISTERS:
@@ -261,7 +265,7 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None, *, treasury=
             for conn in db.sql.values():
                 conn.commit()
             gaps = (declared_gaps or {}).get(str(i), [])
-            rows = producer(j, min(125, n - j), int(seed), domain)
+            rows = producer(j, min(125, n - j), int(seed), domain, **producer_options)
             omit_observations(contracts, rows, m, i, gaps)
             del contracts
             if i == 0:

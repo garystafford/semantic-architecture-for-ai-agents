@@ -32,7 +32,7 @@ Including preflight and superseded attempts, 810 calls used 179,882 input tokens
 
 All 231 scenarios passed on both interfaces after fixes and retries. The full corporate book contained 258 groups and $54,938,327,539 in gross exposure. Across the 151 corporate questions asked against that book, 149 produced matching answers and two correctly requested clarification. The other checks covered the browser, the retail population and controls. These results describe a synthetic bank using the local Qwen3 4B model.
 
-The first attempts exposed errors in choosing the requested exposure, resolving the ownership date, distinguishing payment fields, selecting the valuation day and ordering the group list. The verifier also initially missed a co-borrower. Some simultaneous local requests timed out. The retained run includes the failed attempts and fresh responses for the affected questions. A fresh browser session verified the RiverDelta walkthrough and the other documented examples on the running analyst.
+The first attempts exposed errors in choosing the requested exposure, resolving the ownership date, distinguishing payment fields, selecting the valuation day and ordering the group list. The verifier also initially missed a co-borrower. Some simultaneous local requests timed out. The retained run includes the failed attempts and fresh responses for the affected questions. A fresh browser session verified the group limit walkthrough and the other documented examples on the running analyst. This run predates the change to the name Bennett Motor Group Ltd. The company ID and financial figures are unchanged.
 
 ## Which records does each test use?
 

@@ -4,7 +4,7 @@ Open the [analyst](http://127.0.0.1:8898/) and the [ontology](http://127.0.0.1:1
 
 ## Demonstrate a group limit
 
-Choose **Corporate credit · 2.0** for December 31, 2025. Search for **RiverDelta Motors** and select **RiverDelta Motors 4483A2 Ltd**. Ask the analyst the following question.
+Choose **Corporate credit · 2.0** for December 31, 2025. Search for **Bennett Motor Group** and select **Bennett Motor Group Ltd**. Ask the analyst the following question.
 
 > At the reporting close, is this corporate group over its approved limit? How would the position change if unused commitments fell by 50%?
 
@@ -48,7 +48,7 @@ Keep the five source services running. Set `OPENAI_API_KEY` or set `ESI_OPENAI_E
 
 ```sh
 export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
-python -m scripts.deploy credit2_portfolio
+python -m scripts.deploy credit2_portfolio2
 deployment/credit2
 ```
 
@@ -58,12 +58,14 @@ For **local validation only**, run Ollama with `qwen3:4b` installed and use `dep
 
 The 2.0 services use the Docker project `harbor-credit2`, its own graph and job volumes, API port 8098 and a separate `credit2.env`. The original services remain on their existing ports. The analyst runs in the foreground. The deployment command reuses the immutable publication. Never reload an existing population name.
 
+To upgrade the earlier $54.94 billion portfolio, follow the [three commands in the portfolio guide](credit2-portfolio.md#verification-and-recovery). They reuse the existing Alba example and preserve the previous release for rollback.
+
 For a new installation with the baseline `r2` already provisioned and no existing credit bank, the one-time source and publication commands are below. These create synthetic data in separate namespaces on the existing five servers.
 
 ```sh
-python -m scripts.h16_load h16v5port corporate 250 1616
+python -m scripts.h16_load h16v5port2 corporate 250 1616
 python -c 'from scripts.h16_load import main; from scripts.credit_example import records; main("h16worked","corporate",2,1616,producer=records)'
-python -m scripts.h16_publish credit2_portfolio h16v5port h16worked --baseline r2
+python -m scripts.h16_publish credit2_portfolio2 h16v5port2 h16worked --baseline r2
 ```
 
 ## Verification and scope
