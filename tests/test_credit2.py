@@ -816,7 +816,7 @@ def test_credit2_launcher_isolates_local_validation(tmp_path):
         launch("--validate-locally")
 
 
-def test_credit2_sol_plans_banking_reports(monkeypatch):
+def test_credit2_configured_model_plans_banking_reports(monkeypatch):
     import asyncio
     import json
 
@@ -826,6 +826,8 @@ def test_credit2_sol_plans_banking_reports(monkeypatch):
     from demo import analyst
 
     monkeypatch.delenv("HC16_PROVIDER", raising=False)
+    monkeypatch.delenv("HC16_OPENAI_MODEL", raising=False)
+    monkeypatch.delenv("HC16_REASONING_EFFORT", raising=False)
     monkeypatch.setenv("HC16_PAID_ENABLED", "1")
     monkeypatch.setenv("OPENAI_API_KEY", "fixture")
     monkeypatch.setenv("OPENAI_BASE_URL", "http://localhost:11434")
@@ -840,7 +842,7 @@ def test_credit2_sol_plans_banking_reports(monkeypatch):
                 "id": "resp_test",
                 "object": "response",
                 "status": "completed",
-                "model": "gpt-6.2-sol",
+                "model": calls[-1]["model"],
                 "output": [
                     {
                         "type": "message",
@@ -898,6 +900,20 @@ def test_credit2_sol_plans_banking_reports(monkeypatch):
     assert fmt["type"] == "json_schema" and fmt["strict"]
     assert "effective" in fmt["schema"]["properties"]["report"]["enum"]
 
+    monkeypatch.setenv("HC16_OPENAI_MODEL", "test-structured-model")
+    monkeypatch.setenv("HC16_OLLAMA_MODEL", "local-only")
+    asyncio.run(analyst.generate(action["input"], schema=fmt["schema"]))
+    assert calls[-1]["model"] == "test-structured-model"
+    assert "reasoning" not in calls[-1]
+    assert calls[-1]["text"] == action["text"]
+    monkeypatch.setenv("HC16_REASONING_EFFORT", "low")
+    asyncio.run(analyst.generate(action["input"]))
+    assert calls[-1]["reasoning"] == {"effort": "low"}
+    monkeypatch.setenv("HC16_OPENAI_MODEL", "  ")
+    with pytest.raises(ValueError, match="Model unavailable"):
+        asyncio.run(analyst.generate([]))
+    assert len(calls) == 3
+
 
 def test_credit2_missing_key_and_validation_guard(monkeypatch, tmp_path):
     import asyncio
@@ -908,6 +924,9 @@ def test_credit2_missing_key_and_validation_guard(monkeypatch, tmp_path):
     from demo import analyst
 
     monkeypatch.setenv("HC16_PROVIDER", "openai")
+    monkeypatch.setenv("HC16_OPENAI_MODEL", "audit-model")
+    monkeypatch.setenv("HC16_REASONING_EFFORT", "")
+    monkeypatch.delenv("HC16_OLLAMA_MODEL", raising=False)
     monkeypatch.setenv("HC16_PAID_ENABLED", "1")
     monkeypatch.setattr(analyst, "api_key", lambda: None)
     monkeypatch.setattr(analyst, "Client", lambda *args: SimpleNamespace(trace=[]))
@@ -917,7 +936,9 @@ def test_credit2_missing_key_and_validation_guard(monkeypatch, tmp_path):
     ) as client:
         html = client.get("/").text
         assert (
-            "GPT-6.2 Sol" in html
+            "OpenAI" in html
+            and "GPT-6.2 Sol" not in html
+            and "audit-model" not in html
             and 'id="ask" disabled' in html
             and "API key required" in html
         )
@@ -929,7 +950,8 @@ def test_credit2_missing_key_and_validation_guard(monkeypatch, tmp_path):
         assert "AI unavailable" in result.json()["error"]
         receipt = json.loads(next(tmp_path.glob("*.json")).read_text())
         assert (
-            receipt["model_config"]["id"] == "gpt-6.2-sol"
+            receipt["model_config"]["id"] == "audit-model"
+            and receipt["model_config"]["effort"] is None
             and not receipt["raw_model_outputs"]
         )
         monkeypatch.setenv("HC16_PROVIDER", "ollama-validation")
@@ -938,8 +960,10 @@ def test_credit2_missing_key_and_validation_guard(monkeypatch, tmp_path):
         monkeypatch.setenv("HC16_PAID_ENABLED", "0")
         html = client.get("/").text
         assert (
-            "Local validation only · Ollama · qwen3:4b" in html
-            and 'id="ask" disabled' not in html
+            "Local validation only · Ollama" in html and 'id="ask" disabled' not in html
         )
+        assert analyst.model_config()["id"] == "qwen3:4b"
+        monkeypatch.setenv("HC16_OLLAMA_MODEL", "local-test:small")
+        assert analyst.model_config()["id"] == "local-test:small"
         monkeypatch.setenv("HC16_PROVIDER", "local")
         assert not analyst.model_config()["enabled"]

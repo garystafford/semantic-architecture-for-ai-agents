@@ -128,7 +128,7 @@ class Meter:
         require(
             params["model"] == MODEL
             and params["max_output_tokens"] == MAX_OUTPUT
-            and params["reasoning"] == {"effort": "medium"}
+            and params.get("reasoning") == {"effort": "medium"}
             and params["store"] is False,
             "model settings changed",
         )

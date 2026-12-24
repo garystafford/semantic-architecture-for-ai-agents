@@ -1,6 +1,6 @@
 # Harbor Credit 2.0 demo
 
-Open the [analyst](http://127.0.0.1:8898/) and the [ontology](http://127.0.0.1:10445/) in separate tabs. The analyst defaults to **OpenAI GPT-6.2 Sol** with medium reasoning. **Ask analyst** uses the paid Responses API. The nine report buttons also work without a model.
+Open the [analyst](http://127.0.0.1:8898/) and the [ontology](http://127.0.0.1:10445/) in separate tabs. The analyst uses a [configurable OpenAI model](#choose-a-model). **Ask analyst** uses the paid Responses API. The nine report buttons also work without a model.
 
 ## Demonstrate a group limit
 
@@ -52,9 +52,9 @@ python -m scripts.deploy credit2_portfolio2
 deployment/credit2
 ```
 
-The header identifies the model. When no key is configured, **Ask analyst** is disabled. Set `HC16_PAID_ENABLED=0` to disable paid requests even with a key. No OpenAI request is made at startup. The agent sends questions and relevant synthetic context to OpenAI when you ask. The service checks access and calculates the amounts.
+The header identifies the provider. When no key is configured, **Ask analyst** is disabled. Set `HC16_PAID_ENABLED=0` to disable paid requests even with a key. No OpenAI request is made at startup. The agent sends questions and relevant synthetic context to OpenAI when you ask. The service checks access and calculates the amounts.
 
-For **local validation only**, run Ollama with `qwen3:4b` installed and use `deployment/credit2 --validate-local`. Open [the validation analyst](http://127.0.0.1:8899/). It connects to the same bank and never uses OpenAI. The normal analyst on port 8898 never calls Ollama.
+For **local validation only**, run Ollama with the [configured model](#choose-a-model) installed and use `deployment/credit2 --validate-local`. Open [the validation analyst](http://127.0.0.1:8899/). It connects to the same bank and never uses OpenAI. The normal analyst on port 8898 never calls Ollama.
 
 The 2.0 services use the Docker project `harbor-credit2`, its own graph and job volumes, API port 8098 and a separate `credit2.env`. The original services remain on their existing ports. The analyst runs in the foreground. The deployment command reuses the immutable publication. Never reload an existing population name.
 
@@ -67,6 +67,18 @@ python -m scripts.h16_load h16v5port2 corporate 250 1616
 python -c 'from scripts.h16_load import main; from scripts.credit_example import records; main("h16worked","corporate",2,1616,producer=records)'
 python -m scripts.h16_publish credit2_portfolio2 h16v5port2 h16worked --baseline r2
 ```
+
+## Choose a model
+
+The [analyst defaults](../deployment/credit2-models.json) are GPT-6.2 Sol with medium reasoning for OpenAI and Qwen3 4B for local validation. Override them when starting the analyst. No database or container changes are required.
+
+```sh
+HC16_OPENAI_MODEL="your-model-id" deployment/credit2
+```
+
+Use a model available to your account that supports the Responses API and strict JSON schemas. For a different model, the analyst omits the reasoning setting unless you set `HC16_REASONING_EFFORT` to a supported value. Set it to an empty string to omit it even for the default model. Pricing and results can change when you switch models.
+
+For local validation, set `HC16_OLLAMA_MODEL` to an installed model tag and launch with `deployment/credit2 --validate-local`. The two modes never fall back to one another. The hosted regression meter rejects changes to the tested model or reasoning effort before sending a request.
 
 ## Verification and scope
 

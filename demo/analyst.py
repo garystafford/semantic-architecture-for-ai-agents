@@ -220,19 +220,35 @@ def completed_action(response):
 
 
 _meter = ContextVar("analyst_meter", default=None)
-SOL = "gpt-6.2-sol"
-EFFORT = "medium"
-QWEN = "qwen3:4b"
+MODEL_DEFAULTS = json.loads(
+    (Path(__file__).resolve().parents[1] / "deployment" / "credit2-models.json").read_text()
+)
 
 
 def model_config():
     provider = os.getenv("HC16_PROVIDER", "openai")
     paid = os.getenv("HC16_PAID_ENABLED")
     if provider == "openai":
+        default = MODEL_DEFAULTS[provider]
+        model = os.getenv("HC16_OPENAI_MODEL", default["id"]).strip()
+        # A different model may not accept a reasoning parameter.
+        effort = os.getenv(
+            "HC16_REASONING_EFFORT",
+            default.get("effort", "") if model == default["id"] else "",
+        ).strip()
+        if not model:
+            return {"provider": "disabled", "enabled": False}
         enabled = paid == "1" and bool(api_key())
-        return {"provider": provider, "id": SOL, "effort": EFFORT, "enabled": enabled}
+        return {
+            "provider": provider,
+            "id": model,
+            "effort": effort or None,
+            "enabled": enabled,
+        }
     if provider == "ollama-validation" and paid == "0":
-        return {"provider": provider, "id": QWEN, "enabled": True}
+        model = os.getenv("HC16_OLLAMA_MODEL", MODEL_DEFAULTS[provider]["id"]).strip()
+        if model:
+            return {"provider": provider, "id": model, "enabled": True}
     return {"provider": "disabled", "enabled": False}
 
 
@@ -260,12 +276,13 @@ async def generate(messages, *, schema=None):
         ) as ai:
             params = {
                 "model": config["id"],
-                "reasoning": {"effort": config["effort"]},
                 "input": messages,
                 "text": {"format": output_format},
                 "store": False,
                 "max_output_tokens": 1200,
             }
+            if config["effort"]:
+                params["reasoning"] = {"effort": config["effort"]}
             binding = _meter.get()
             if binding is not None:
                 meter, session, channel = binding
@@ -1070,8 +1087,8 @@ def app_for(principal, port, *, provider=generate, audit_path=None, meter=None):
             else {"provider": "custom", "enabled": True}
         )
         label = {
-            "openai": f"OpenAI · GPT-6.2 Sol · {EFFORT} reasoning",
-            "ollama-validation": f"Local validation only · Ollama · {QWEN}",
+            "openai": "OpenAI",
+            "ollama-validation": "Local validation only · Ollama",
             "custom": "Custom provider",
             "disabled": "AI disabled",
         }[config["provider"]]
