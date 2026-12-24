@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="934" viewBox="0 0 1200 934" role="img" aria-labelledby="title desc">
   <title id="title">Harbor Credit 2.0 request paths</title>
-  <desc id="desc">The browser opens the local Python agent or Graph Explorer. The agent calls OpenAI for natural language questions and the semantic API for reports. Graph Explorer reads ontology definitions from Fuseki. The semantic API queries Fuseki and reads five independent banking databases. Each Docker service has its own container.</desc>
+  <desc id="desc">The browser opens the local Python agent or Graph Explorer. The agent calls OpenAI for natural language questions and the semantic API for reports. Graph Explorer reads ontology definitions from Fuseki. The semantic API queries Fuseki and reads five independent banking databases. Docker runs three knowledge-platform containers and five data-sources containers.</desc>
   <defs>
     <style>
       text {font-family: Arial, Helvetica, sans-serif; fill: #122d46; text-anchor: middle}
@@ -39,9 +39,9 @@
   <text class="note light" x="152" y="294">Configured model</text>
   <path class="call" d="M419 255H290"/>
   <text class="path" x="352" y="241">HTTPS</text>
-  <!-- Three application containers. Explorer only accesses the definitions endpoint. -->
+  <!-- Knowledge platform. Explorer only accesses the definitions endpoint. -->
   <path fill="#f0eefb" d="M824 180Q824 162 842 162H1170Q1188 162 1188 180V576Q1188 594 1170 594H30Q12 594 12 576V381Q12 363 30 363H806Q824 363 824 345Z"/>
-  <text class="zone app" x="38" y="399">DOCKER  /  3 APPLICATION CONTAINERS</text>
+  <text class="zone app" x="38" y="399">KNOWLEDGE PLATFORM  /  3 CONTAINERS</text>
   <path class="call" d="M781 100H1006V186"/>
   <text class="path" x="890" y="86">HTTP</text>
   <rect x="844" y="189" width="324" height="139" rx="14" fill="#fff" stroke="#c9c3e6" stroke-width="2"/>
@@ -67,9 +67,9 @@
   <text class="note" x="1006" y="546">Ontology, policy and links</text>
   <path class="call" d="M699 511H841"/>
   <text class="path" x="770" y="495">SPARQL</text>
-  <!-- Five independent source containers. Only the semantic API has a read path to the bank. -->
+  <!-- Data sources. Only the semantic API has a read path to the bank. -->
   <rect x="12" y="652" width="1176" height="270" rx="14" fill="#e1f5f1" stroke="none" stroke-width="2"/>
-  <text class="zone bank" x="36" y="688">DOCKER  /  5 DATABASE CONTAINERS</text>
+  <text class="zone bank" x="36" y="688">DATA SOURCES  /  5 CONTAINERS</text>
   <path d="M600 570V707M136 707H1064" stroke="#07766c" stroke-width="3" fill="none" stroke-linejoin="round"/>
   <text class="path bank" x="715" y="629">Read-only queries</text>
   <path class="call read" d="M136 706V732"/>

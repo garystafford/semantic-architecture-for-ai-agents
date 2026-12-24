@@ -11,7 +11,9 @@ The [synthetic portfolio](docs/credit2-portfolio.md) covers **258 corporate grou
 
 [![Harbor Credit 2.0 architecture. The browser opens the local analyst agent or Graph Explorer. The agent calls OpenAI and the semantic API. The API queries Fuseki and five banking databases.](docs/images/harbor-credit-architecture.png)](docs/images/harbor-credit-architecture.svg)
 
-[Full-size diagram](docs/images/harbor-credit-architecture.svg) · [Application containers](compose.knowledge-platform.yaml) · [Database containers](compose.data-sources.yaml)
+[Full-size diagram](docs/images/harbor-credit-architecture.svg) · [`knowledge-platform`](compose.knowledge-platform.yaml) · [`data-sources`](compose.data-sources.yaml)
+
+Harbor Credit 2.0 runs the three `knowledge-platform` services under the Docker Compose project name `harbor-credit2`. The five banking databases run in `data-sources`.
 
 The browser opens two views. The **analyst workspace** runs credit reports. **[Graph Explorer](docs/graph-explorer.md)** shows the bank’s ontology and can read only its definitions. To inspect actual company relationships, choose **Relationships** in the analyst workspace.
 
