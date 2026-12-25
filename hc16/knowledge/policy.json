@@ -1,0 +1,483 @@
+{
+  "id": "harbor-credit-3.0",
+  "approval": "approved",
+  "owner": "Harbor Credit Risk",
+  "effective": "2024-12-31",
+  "until": "2026-01-31",
+  "recorded": "2024-12-31",
+  "supersedes": "credit-2.1",
+  "measures": {
+    "balances": {
+      "term": "CreditFacility",
+      "scope": "party or controlled group",
+      "unit": "whole USD, percent",
+      "formula": "Count each qualifying facility once. Sum drawn and committed at close, then divide drawn by committed. Undrawn is committed less drawn.",
+      "example": "Two servicing accounts can fund one facility.",
+      "exclude": "Exclude joint-only facilities from primary balances. A zero denominator has no percentage.",
+      "sources": [
+        "Lending",
+        "Core",
+        "KYC",
+        "Trading"
+      ]
+    },
+    "gross": {
+      "term": "CreditFacility",
+      "scope": "primary owner or controlled group",
+      "unit": "whole USD",
+      "formula": "Add the selected active components once at close after converting each instrument.",
+      "example": "An issued guarantee contributes face value.",
+      "exclude": "No collateral deduction. Missing marks block certification.",
+      "sources": [
+        "KYC",
+        "Lending",
+        "Core",
+        "Trading"
+      ]
+    },
+    "ratings": {
+      "term": "RatingReview",
+      "scope": "party",
+      "unit": "grade",
+      "formula": "Latest unreplaced effective review known at cutoff within the maximum age inclusive.",
+      "example": "A later withdrawal cancels the current rating.",
+      "exclude": "Ties, unknown scales and unresolved reviews are unavailable.",
+      "sources": [
+        "Risk",
+        "KYC"
+      ]
+    },
+    "membership": {
+      "term": "CreditGroup",
+      "scope": "party at each close",
+      "unit": "distinct party",
+      "formula": "Use direct and transitive control with complete declarations. Compare current members with the prior close using current amounts.",
+      "example": "A controlled subsidiary brings its controlled children.",
+      "exclude": "Minority ownership and economic dependence alone do not imply control.",
+      "sources": [
+        "KYC",
+        "Lending",
+        "Core",
+        "Trading"
+      ]
+    },
+    "credit_obligations": {
+      "term": "Obligation",
+      "scope": "obligation",
+      "unit": "minor currency units",
+      "formula": "Allocate account balances by documented weights, largest remainder then obligation key.",
+      "example": "Two obligors on one claim count once.",
+      "exclude": "Withhold incomplete or undocumented allocations.",
+      "sources": [
+        "core",
+        "kyc",
+        "lending"
+      ]
+    },
+    "facility_capacity": {
+      "term": "CapacityPool",
+      "scope": "facility",
+      "unit": "minor currency units",
+      "formula": "Subtract draws and chargeable uses from commitment. Floor availability at zero and report excess separately.",
+      "example": "A reservation reduces available credit.",
+      "exclude": "Do not count converted draws twice.",
+      "sources": [
+        "core",
+        "kyc",
+        "lending"
+      ]
+    },
+    "group_decisions": {
+      "term": "LimitDecision",
+      "scope": "each approved cap and sublimit",
+      "unit": "USD cents",
+      "formula": "Apply approved membership and lender amount to unique facilities. Compare with the cap and retain any excess.",
+      "example": "At equality there is no breach.",
+      "exclude": "Missing authority or ambiguous exposure requires review. Expiry alone cannot authorize a waiver.",
+      "sources": [
+        "core",
+        "kyc",
+        "lending",
+        "risk",
+        "trading"
+      ]
+    },
+    "asset_claims": {
+      "term": "SecurityInterest",
+      "scope": "asset across portfolios",
+      "unit": "minor currency units",
+      "formula": "Apply a common legal haircut then allocate by priority up to claim ceilings and residual debt.",
+      "example": "Senior claims consume available value first.",
+      "exclude": "Competing margin or ambiguous priorities prevent recognition.",
+      "sources": [
+        "core",
+        "kyc",
+        "lending",
+        "risk",
+        "trading"
+      ]
+    },
+    "protection": {
+      "term": "Coverage",
+      "scope": "agreement and shared cap",
+      "unit": "minor currency units",
+      "formula": "Apply eligible security first. Limit residual protection by contractual coverage and remaining cap.",
+      "example": "Payments consume shared capacity.",
+      "exclude": "Ineligible protection contributes zero. Missing evidence is unknown.",
+      "sources": [
+        "core",
+        "kyc",
+        "lending",
+        "risk",
+        "trading"
+      ]
+    },
+    "guarantee_network": {
+      "term": "Guarantee",
+      "scope": "agreement and covered obligation",
+      "unit": "minor currency units",
+      "formula": "Trace inbound support from provider to obligor and identify cycles.",
+      "example": "A provider can be a subsidiary.",
+      "exclude": "Do not infer control from guarantees.",
+      "sources": [
+        "kyc",
+        "lending"
+      ]
+    },
+    "business_dependencies": {
+      "term": "EconomicDependency",
+      "scope": "dependent and supplier",
+      "unit": "percent",
+      "formula": "Divide documented numerator by denominator and check approved connected membership.",
+      "example": "A single supplier may create dependence.",
+      "exclude": "Observation alone cannot approve a group.",
+      "sources": [
+        "kyc",
+        "risk"
+      ]
+    },
+    "counterparty_risk": {
+      "term": "NettingSet",
+      "scope": "active netting set",
+      "unit": "minor currency units, percent",
+      "formula": "Count sets passing offset and unique matching run gates divided by all active sets. Apply exceptions in order.",
+      "example": "A valid offset can lack a current run.",
+      "exclude": "An approved run alone is insufficient. Missing amounts are unknown.",
+      "sources": [
+        "kyc",
+        "risk",
+        "trading"
+      ]
+    },
+    "credit_links": {
+      "term": "LiabilityAssignment",
+      "scope": "dated relationship",
+      "unit": "link",
+      "formula": "Return each verified source assertion once at the selected cutoff.",
+      "example": "A corrected assertion can supersede an earlier version.",
+      "exclude": "An unmapped required role blocks publication.",
+      "sources": [
+        "core",
+        "kyc",
+        "lending",
+        "risk",
+        "trading"
+      ]
+    },
+    "scenario": {
+      "term": "CreditFacility",
+      "scope": "unchanged gross limit",
+      "unit": "whole USD",
+      "formula": "Reduce gross by the specified percentage of primary undrawn balances, rounded once after summing.",
+      "example": "Zero reduction leaves gross unchanged.",
+      "exclude": "No changes to bookings or limits.",
+      "sources": [
+        "KYC",
+        "Lending",
+        "Core",
+        "Trading",
+        "Risk"
+      ]
+    }
+  },
+  "attribution": "primary",
+  "populations": {
+    "primary": [
+      "primary"
+    ],
+    "liable": [
+      "primary",
+      "joint"
+    ]
+  },
+  "gross": [
+    "commitment",
+    "guaranteeFace",
+    "closingMark"
+  ],
+  "rating": {
+    "days": 365,
+    "state": "active",
+    "scales": {
+      "company": "HC-6-v1",
+      "person": "personal-1"
+    },
+    "personal": [
+      "R1",
+      "R2",
+      "R3"
+    ]
+  },
+  "location": {
+    "registration": "country",
+    "headquarters": "headquarters",
+    "activity": "activity",
+    "risk_country": "risk_country"
+  },
+  "currency": {
+    "quote": "USD",
+    "rate": "close",
+    "scale": 1000000,
+    "rounding": "half-up",
+    "decimals": 2
+  },
+  "allocation": "largest-remainder-by-obligation",
+  "declarations": [
+    "complete",
+    "none"
+  ],
+  "control": {
+    "right": "control",
+    "disputed": false
+  },
+  "limit": {
+    "gross": "gross",
+    "basis": {
+      "commitment": "bank_share_minor",
+      "retained": "retained_minor"
+    },
+    "replaces": [
+      "approved",
+      "revoked"
+    ],
+    "decision": "approved",
+    "escalate": "Credit Risk review",
+    "membership": {
+      "control": "descendants",
+      "list": "signed",
+      "connected": "signed"
+    },
+    "states": {
+      "exceeded": "breach",
+      "within": "within limit",
+      "uncertain": "review"
+    }
+  },
+  "participation": {
+    "funded": "funded",
+    "standby": "standby",
+    "recourse": false
+  },
+  "uses": [
+    "reserved",
+    "converted",
+    "independent",
+    "released"
+  ],
+  "sole": "sole",
+  "capEvents": {
+    "payment": 1,
+    "reinstatement": -1,
+    "call": 0,
+    "recovery": 0
+  },
+  "jurisdiction": "home",
+  "scenario": {
+    "base": "primary_undrawn_usd",
+    "rounding": "after summing whole USD"
+  },
+  "derivatives": {
+    "scenario": "base",
+    "decision": "approved",
+    "replaces": [
+      "approved",
+      "revoked"
+    ],
+    "attributes": [
+      "master",
+      "netting",
+      "margin",
+      "bank",
+      "jurisdiction",
+      "currency"
+    ],
+    "exceptions": [
+      [
+        "offset",
+        false,
+        "offset not verified"
+      ],
+      [
+        "run",
+        false,
+        "future exposure unavailable"
+      ],
+      [
+        "run",
+        true,
+        "synthetic approved result"
+      ]
+    ],
+    "threshold": 0
+  },
+  "conditions": {
+    "offset": [
+      [
+        "eligible",
+        "eq",
+        true
+      ],
+      [
+        "expires",
+        "ge",
+        "$day"
+      ],
+      [
+        "basis",
+        "eq",
+        "$nettingBasis"
+      ],
+      [
+        "jurisdiction",
+        "eq",
+        "$jurisdiction"
+      ],
+      [
+        "agreement",
+        "eq",
+        "$netting"
+      ],
+      [
+        "marginNet",
+        "eq",
+        "$netting"
+      ],
+      [
+        "marginCurrency",
+        "eq",
+        "$currency"
+      ],
+      [
+        "disputed",
+        "eq",
+        false
+      ]
+    ],
+    "run": [
+      [
+        "input_version",
+        "eq",
+        "$version"
+      ],
+      [
+        "decision",
+        "eq",
+        "$decision"
+      ],
+      [
+        "model",
+        "eq",
+        "$portfolioModel"
+      ],
+      [
+        "scenario",
+        "eq",
+        "$scenario"
+      ],
+      [
+        "netting",
+        "eq",
+        "$netting"
+      ],
+      [
+        "bank",
+        "eq",
+        "$bank"
+      ],
+      [
+        "bank",
+        "eq",
+        "$legalBank"
+      ],
+      [
+        "currency",
+        "eq",
+        "$currency"
+      ],
+      [
+        "confidence",
+        "eq",
+        "$confidenceBP"
+      ],
+      [
+        "horizon",
+        "eq",
+        "$horizonDays"
+      ],
+      [
+        "amount",
+        "ge",
+        "$threshold"
+      ]
+    ],
+    "legal": [
+      [
+        "expires",
+        "ge",
+        "$day"
+      ],
+      [
+        "basis",
+        "eq",
+        "$component"
+      ],
+      [
+        "jurisdiction",
+        "eq",
+        "$jurisdiction"
+      ]
+    ],
+    "membership": [
+      [
+        "decision",
+        "eq",
+        "$decision"
+      ],
+      [
+        "review_due",
+        "ge",
+        "$day"
+      ]
+    ],
+    "limit": [
+      [
+        "excess",
+        "gt",
+        0
+      ]
+    ]
+  },
+  "protection": {
+    "priority": "ascending",
+    "order": [
+      "security",
+      "guarantee"
+    ],
+    "haircut": "floor",
+    "allowedCrossCurrency": false
+  },
+  "liability": {
+    "proportional": "proportional",
+    "missingShare": "withhold"
+  }
+}

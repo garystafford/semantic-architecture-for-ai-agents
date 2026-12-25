@@ -371,7 +371,7 @@ def issue(reader, folder, write):
             proof.observe(rows)
             if tables.get("credit"):
                 require(
-                    tables["credit"] == credit.VERSION, "unrecognized credit edition"
+                    tables["credit"] == credit.INVENTORY, "unrecognized credit edition"
                 )
                 extra = reader.read_part(i, credit.FIELDS)
                 for table, events in extra.items():
@@ -561,8 +561,12 @@ def publish(bundle, names, baseline=None):
         for f in ["esi/finance.ttl", "esi/fibo.ttl", "hc16/analytics.ttl"]:
             ont.parse(f, format="turtle")
         if bundle.startswith("credit2_"):
+            from scripts.credit_shapes import validate_definitions
+
             credit.definitions(ont)
+            validate_definitions(ont)
             data["credit_catalog"] = credit.VERSION
+            data["knowledge"] = credit.KNOWLEDGE
         if baseline:
             import shutil
 

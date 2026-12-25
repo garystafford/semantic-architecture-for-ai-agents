@@ -221,7 +221,9 @@ def completed_action(response):
 
 _meter = ContextVar("analyst_meter", default=None)
 MODEL_DEFAULTS = json.loads(
-    (Path(__file__).resolve().parents[1] / "deployment" / "credit2-models.json").read_text()
+    (
+        Path(__file__).resolve().parents[1] / "deployment" / "credit2-models.json"
+    ).read_text()
 )
 
 
@@ -380,7 +382,7 @@ def check_calculation(question, plan):
         require(
             plan.reduction_pct is not None
             or ops.intersection({"div", "book_share", "peer_share", "sub", "mul"})
-            or any(str(v).endswith("_bp") for v in plan.select.values()),
+            or any(str(v).endswith(("_bp", "_pct")) for v in plan.select.values()),
             "the requested relative measure needs a computed output, include the complete expression in select or clarify its denominator",
         )
 
@@ -896,7 +898,7 @@ async def ask(
         **({"aggregate_contract": restricted} if restricted else {}),
         "allowed_sources": sources,
         "credit_rules": (
-            "Amounts ending _minor are minor units within currency. For incoming guarantees use protection. For remaining credit use facility_capacity. For trade exposure use counterparty_risk. For group limits use group_decisions. Use credit_obligations for individual claims."
+            canonical(available.get("business_policy", {}))
             if release in available.get("credit_releases", [])
             else ""
         ),

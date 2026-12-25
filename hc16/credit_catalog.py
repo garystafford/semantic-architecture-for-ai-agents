@@ -1,155 +1,19 @@
 """Harbor 2.0 source contract and versioned path bindings. No customer facts."""
 
-from pathlib import Path
+from .contract import canonical, digest, require
+from .edition import BINDINGS, KNOWLEDGE, REFERENCE, validate_policy
+from .edition import POLICY as RULES
 
-from .contract import digest, require
-
-# Source names, natural identifiers, qualified fields. No shared customer key.
-SCHEMA = {
-    "liabilities": ("lending", "assignment obligation borrower_id basis"),
-    "appraisals": ("lending", "event asset pledge currency valued amount"),
-    "guarantee_register2": ("lending", "event agreement trigger"),
-    "dependencies": (
-        "kyc",
-        "event dependent supplier basis numerator denominator replaceable",
-    ),
-    "servicing": ("core", "allocation account obligation weight_bp"),
-    "obligations": (
-        "lending",
-        "obligation facility borrower_id creditor liability pool",
-    ),
-    "participations": (
-        "lending",
-        "event facility lender component share_bp retained_bp recourse",
-    ),
-    "uses": ("lending", "event pool instrument purpose currency amount"),
-    "roles_on_contract": ("lending", "assignment agreement participant role"),
-    "coverages": (
-        "lending",
-        "coverage agreement obligation cap_id component percent_bp priority",
-    ),
-    "caps": ("lending", "cap_id currency amount direction trigger"),
-    "cap_events": ("lending", "event cap_id action amount"),
-    "interests": (
-        "lending",
-        "interest obligation asset pledge pledgor priority currency ceiling",
-    ),
-    "trade_terms": (
-        "trading",
-        "event trade master netting margin bank jurisdiction notional currency",
-    ),
-    "margin_state": (
-        "trading",
-        "event netting asset currency variation initial disputed",
-    ),
-    "fair_values": ("trading", "event trade valued currency signed"),
-    "perimeters": (
-        "risk",
-        "membership scope_id subject_id member_id mode authority decision review_due",
-    ),
-    "credit_limits": (
-        "risk",
-        "decision_id scope_id parent_limit basis currency cap waiver_until authority",
-    ),
-    "opinions": (
-        "risk",
-        "opinion agreement basis jurisdiction eligible haircut_bp expires",
-    ),
-    "risk_runs": (
-        "risk",
-        "run netting bank input_version model horizon confidence scenario currency amount decision replaces",
-    ),
-}
-TIME = ["valid_from", "valid_until", "recorded"]
+SCHEMA = BINDINGS["schema"]
+TIME = BINDINGS["time"]
 FIELDS = {t: fields.split() + TIME for t, (_, fields) in SCHEMA.items()}
 SOURCE = {t: s for t, (s, _) in SCHEMA.items()}
-NUMBERS = {
-    "numerator",
-    "denominator",
-    "replaceable",
-    "weight_bp",
-    "share_bp",
-    "retained_bp",
-    "recourse",
-    "amount",
-    "percent_bp",
-    "priority",
-    "ceiling",
-    "notional",
-    "variation",
-    "initial",
-    "disputed",
-    "signed",
-    "cap",
-    "eligible",
-    "haircut_bp",
-    "horizon",
-    "confidence",
-}
-# Each graph binding below is a versioned record, not a binary party shortcut.
-# These are the fields that may be materialized. All amounts stay native.
-PATHS = {
-    "liabilities": (
-        "LiabilityAssignment",
-        "obligation:Obligation borrower_id:BorrowerRecord basis:LiabilityBasis",
-    ),
-    "appraisals": ("AssetValuation", "asset:Asset pledge:Pledge"),
-    "guarantee_register2": (
-        "GuaranteeRegistration",
-        "agreement:Guarantee trigger:DefaultTrigger",
-    ),
-    "cap_events": ("CapEvent", "cap_id:SharedCap"),
-    "risk_runs": ("ExposureRun", "netting:NettingSet bank:BankEntity"),
-    "fair_values": ("TradeValuation", "trade:Trade"),
-    "dependencies": ("EconomicDependency", "dependent:Party supplier:Party"),
-    "servicing": ("ServicingAllocation", "account:Account obligation:Obligation"),
-    "obligations": (
-        "Obligation",
-        "facility:CreditFacility borrower_id:BorrowerRecord creditor:BankEntity pool:CapacityPool",
-    ),
-    "participations": ("Participation", "facility:CreditFacility lender:BankEntity"),
-    "uses": ("CapacityUse", "pool:CapacityPool instrument:Undertaking"),
-    "roles_on_contract": (
-        "RoleAssignment",
-        "agreement:Guarantee participant:Participant role:ContractRole",
-    ),
-    "coverages": (
-        "Coverage",
-        "agreement:Guarantee obligation:Obligation cap_id:SharedCap",
-    ),
-    "caps": ("SharedCap", "direction:Direction"),
-    "interests": (
-        "SecurityInterest",
-        "asset:Asset obligation:Obligation pledge:Pledge pledgor:BorrowerRecord",
-    ),
-    "trade_terms": (
-        "TradeAgreement",
-        "trade:Trade master:MasterAgreement netting:NettingSet margin:MarginAgreement bank:BankEntity",
-    ),
-    "margin_state": ("MarginState", "netting:NettingSet asset:Asset"),
-    "perimeters": (
-        "Membership",
-        "scope_id:CreditGroup subject_id:RiskSubject member_id:RiskSubject mode:MembershipRule",
-    ),
-    "credit_limits": (
-        "LimitDecision",
-        "scope_id:CreditGroup parent_limit:LimitDecision",
-    ),
-    "opinions": ("LegalOpinion", "agreement:Agreement"),
-}
-VIEWS = {
-    "asset_claims": "asset currency valuation_minor claims obligations lending trading allocated_minor status",
-    "guarantee_network": "agreement provider provider_id country subsidiary parent borrower borrower_id obligation currency remaining_minor trigger cycle status",
-    "business_dependencies": "dependent supplier basis numerator denominator concentration_pct replaceable common_control connected status",
-    "facility_capacity": "facility borrower party company currency commitment_minor drawn_minor reserved_minor available_minor excess_minor bank_share_minor retained_minor bank_drawn_minor bank_reserved_minor syndicated status",
-    "credit_obligations": "obligation facility borrower party company co_borrowers creditor liability currency principal_minor bank_principal_minor status",
-    "protection": "agreement provider beneficiary direction cap_id currency covered_minor remaining_minor contractual_minor security_minor recognized_minor residual_minor obligations borrowers status",
-    "group_decisions": "decision_id scope_id parent company mode parent_limit members currency cap_minor observed_minor excess_minor headroom_minor prior_members_minor membership_effect_minor discrepancy escalation status",
-    "counterparty_risk": "netting master counterparty company trade_count currency positive_minor signed_minor offset_minor netted_minor variation_minor future_minor horizon confidence model status",
-    "credit_links": "source record relationship target target_id valid_from valid_until recorded",
-}
-POLICY = Path(__file__).with_name("credit_policy.ttl").read_text()
-VERSION = digest([SCHEMA, PATHS, VIEWS, TIME, sorted(NUMBERS), POLICY, "credit-2.1"])
+NUMBERS = set(BINDINGS["numbers"])
+PATHS = BINDINGS["paths"]
+VIEWS = BINDINGS["views"]
+POLICY = KNOWLEDGE["terms.ttl"]
+INVENTORY = BINDINGS["inventory"]
+VERSION = digest(KNOWLEDGE)
 BASE = "urn:harbor:credit:"
 
 
@@ -172,7 +36,10 @@ def links(table, rows):
     paths = [(kind, c, target, p) for t, kind, c, target, p in bindings() if t == table]
     for row in rows:
         for kind, col, target, predicate in paths:
-            require(row[col] or col == "parent_limit", "missing relationship endpoint")
+            require(
+                row[col] or f"{table}.{col}" in BINDINGS["optional"],
+                "missing relationship endpoint",
+            )
             if not row[col]:
                 continue
             # Time belongs to the assignment. Revisions remain independently readable.
@@ -188,43 +55,57 @@ def definitions(g):
     from rdflib import Literal, URIRef
     from rdflib.namespace import OWL, RDF, RDFS
 
+    validate_policy(RULES, BINDINGS, REFERENCE)
+    for ns in ("urn:hc16:", "https://example.org/esi/finance#"):
+        g.remove((URIRef(ns + "securedBy"), None, None))
+    g.parse(data=KNOWLEDGE["bank.ttl"], format="turtle")
     g.parse(data=POLICY, format="turtle")
-    for table, kind, column, target, p in bindings():
-        subject = URIRef(BASE + kind)
-        obj = URIRef(BASE + target)
-        prop = URIRef(p)
-        for node in (subject, obj):
-            g.add((node, RDF.type, OWL.Class))
-        g.add((prop, RDF.type, OWL.ObjectProperty))
-        g.add((prop, RDFS.domain, subject))
-        g.add((prop, RDFS.range, obj))
-        g.add((prop, RDFS.label, Literal(column.replace("_", " "))))
-    for name, description in {
-        "Guarantee": "An undertaking with its own provider, beneficiary and obligations.",
-        "Obligation": "A single credit claim under a facility. Count once across borrowers.",
-        "CapacityUse": "A reservation against a pool or a separately issued instrument.",
-        "SharedCap": "One ceiling for the covered claims under an agreement.",
-        "EconomicDependency": "Reliance on a supplier or funding source, subject to assessment.",
-        "CreditGroup": "A dated control, named or approved connected population.",
-        "SecurityInterest": "One claim against an identified asset for a specific obligation.",
-        "TradeAgreement": "The contractual context of a trade at a reporting date.",
-        "Participation": "A lender's contractual and retained shares for a component.",
-        "NettingSet": "A set of trades subject to a separate legal decision on offsets.",
-    }.items():
-        g.add((URIRef(BASE + name), RDFS.comment, Literal(description)))
-    for name, base in [
-        ("CreditFacility", "CreditFacility"),
-        ("Guarantee", "Guarantee"),
-    ]:
-        g.add(
-            (
-                URIRef(BASE + name),
-                RDFS.subClassOf,
-                URIRef("https://example.org/esi/finance#" + base),
-            )
+
+    def iri(k):
+        return URIRef(BASE + k)
+
+    roles = {
+        "primary": ("CreditFacility", "PrimaryBorrower"),
+        "joint": ("Obligation", "CoBorrower"),
+    }
+    for key, name in BINDINGS["rolesRdf"].items():
+        domain, target = roles[key]
+        require(
+            set(g.objects(iri(name), RDFS.domain)) == {iri(domain)}
+            and set(g.objects(iri(name), RDFS.range)) == {iri(target)},
+            "wrong role endpoints",
         )
-    g.add((URIRef(BASE + "model"), RDF.type, OWL.Ontology))
-    g.add((URIRef(BASE + "model"), OWL.versionInfo, Literal(VERSION)))
+        require((iri(name), RDF.type, OWL.ObjectProperty) in g, "missing borrower role")
+    for table, kind, column, target, path in bindings():
+        prop = URIRef(path)
+        require(
+            column in FIELDS[table]
+            and set(g.objects(prop, RDFS.domain)) == {iri(kind)}
+            and set(g.objects(prop, RDFS.range)) == {iri(target)},
+            "missing or conflicting relationship",
+        )
+    for key, m in RULES["measures"].items():
+        node = iri("measure." + key)
+        require((iri(m["term"]), RDF.type, OWL.Class) in g, "undefined business term")
+        g.add((node, RDF.type, iri("BusinessMeasure")))
+        g.add((node, iri("measures"), iri(m["term"])))
+        g.add((node, RDFS.label, Literal(key)))
+        for field, value in m.items():
+            g.add((node, iri(field), Literal(value)))
+    for key, value in RULES.items():
+        if key != "measures":
+            g.add(
+                (
+                    iri("edition"),
+                    iri(key),
+                    Literal(
+                        canonical(value) if isinstance(value, (list, dict)) else value
+                    ),
+                )
+            )
+    g.add((iri("model"), OWL.versionInfo, Literal(VERSION)))
+    g.add((iri("policy"), iri("binding"), Literal(VERSION)))
+    policy_terms()
 
 
 def policy_terms():
@@ -237,6 +118,49 @@ def policy_terms():
         for p, o in expected.predicate_objects(URIRef(subject))
         if str(p).startswith(BASE)
     }
+    require(
+        len(rules)
+        == sum(
+            1
+            for p, _ in expected.predicate_objects(URIRef(subject))
+            if str(p).startswith(BASE)
+        )
+        and rules["reservedUse"] in RULES["uses"]
+        and rules["bankBasis"] in RULES["limit"]["basis"]
+        and int(rules["horizonDays"]) > 0
+        and 0 < int(rules["confidenceBP"]) <= 10000,
+        "unsupported policy terms",
+    )
+    require(
+        set(rules)
+        == {
+            "providerRole",
+            "beneficiaryRole",
+            "inbound",
+            "component",
+            "bank",
+            "location",
+            "securityBasis",
+            "securityOrder",
+            "reservedUse",
+            "bankBasis",
+            "jointBasis",
+            "controlRule",
+            "listRule",
+            "connectedRule",
+            "nettingBasis",
+            "portfolioModel",
+            "confidenceBP",
+            "horizonDays",
+        }
+        and all(rules.values())
+        and rules["securityOrder"] == "senior-first"
+        and rules["location"] in RULES["location"]
+        and set(RULES["limit"]["membership"])
+        == {rules[k] for k in ["controlRule", "listRule", "connectedRule"]},
+        "missing or unsupported policy term",
+    )
+    rules["binding"] = VERSION
     return rules
 
 

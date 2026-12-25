@@ -23,6 +23,8 @@ from .contract import (
     digest,
     require,
 )
+from .edition import current as P
+from .edition import reporting_policy, rounded
 from .native import root
 from .planner import DECISIONS, FACTS, OPS, RELS, Plan, fields, summary_plan, total
 from .runtime import Runtime
@@ -43,14 +45,22 @@ def public(row):
 
 
 def scenario(r, percent, assess):
+    # A saved scope can be displayed after the calculation worker has exited.
+    with reporting_policy(r.get("_credit", True)):
+        return _scenario(r, percent, assess)
+
+
+def _scenario(r, percent, assess):
     require(type(percent) == int and 0 <= percent <= 100, "percentage range")
     gross = r["gross_usd"]
-    amount = r["undrawn_usd"]
+    amount = (
+        r[P["scenario"]["base"]] if "primary_undrawn_usd" in r else r["undrawn_usd"]
+    )
     cap = r["limit_usd"]
     require(
         gross is not None and (amount is not None or not percent), "incomplete exposure"
     )
-    delta = ((amount or 0) * percent + 50) // 100
+    delta = rounded((amount or 0) * percent, 100)
     new = gross - delta
     out = {
         "booked_usd": gross,
@@ -60,7 +70,9 @@ def scenario(r, percent, assess):
         "read_only": True,
         "undrawn_usd": amount,
         "reduction_pct": percent,
-        "rounding": "half up after summing whole USD",
+        "rounding": P["currency"]["rounding"].replace("-", " ")
+        + " "
+        + P["scenario"]["rounding"],
     }
     if assess:
         out.update(
@@ -79,9 +91,13 @@ def displayed(row, plan):
         return result
     scope = row.get("_scope")
     require(scope is not None, "scenario requires a supported exposure scope")
-    complete = scope["gross_usd"] is not None and (
-        scope["undrawn_usd"] is not None or not plan.reduction_pct
-    )
+    with reporting_policy(scope.get("_credit", True)):
+        base = (
+            P["scenario"]["base"] if "primary_undrawn_usd" in scope else "undrawn_usd"
+        )
+        complete = scope["gross_usd"] is not None and (
+            scope[base] is not None or not plan.reduction_pct
+        )
     change = scenario(scope, plan.reduction_pct, True) if complete else {}
     result.update(
         reduction_usd=change.get("reduction_usd"),
@@ -409,6 +425,17 @@ class Service:
                 "sources": sources,
                 "credit_releases": credit_releases,
                 "credit_views": credit_catalog.VIEWS if credit_releases else {},
+                "business_policy": {
+                    "edition": P["id"] + "@" + credit_catalog.VERSION[:12],
+                    "binding": credit_catalog.VERSION,
+                    "basis": P["attribution"],
+                    "measures": P["measures"],
+                    "rating": P["rating"],
+                    "gross": P["gross"],
+                    "currency": P["currency"],
+                }
+                if credit_releases
+                else {},
                 "release_id": self.rt.version,
                 "operations": ["discover", "query", "status", "cancel", "page"]
                 + (
@@ -452,7 +479,7 @@ class Service:
                         "grade",
                     }
                 if role == "scenario":
-                    cols = cols - DECISIONS
+                    cols = {col for col in cols - DECISIONS if "utilization" not in col}
                 out.update(
                     fields=sorted(cols),
                     relations={}
@@ -575,6 +602,13 @@ class Service:
                     )
                     result = json.loads(data)
                     rows = result["rows"]
+                    if op in ("page", "explain", "scenario", "assess"):
+                        for item in rows:
+                            if "_scope" in item:
+                                item["_scope"]["_credit"] = (
+                                    plan.release
+                                    in self.rt.meta.get("credit_releases", [])
+                                )
                     page = args.get("cursor")
                     start = 0
                     if page:

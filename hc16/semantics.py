@@ -3,12 +3,14 @@
 import json
 from collections import Counter, defaultdict
 from datetime import date
+from fractions import Fraction
 from itertools import chain
 
 from .contract import (
     DIRS,
     FIELDS,
     GRADES,
+    MONTHS,
     OPEN,
     START,
     active,
@@ -18,6 +20,8 @@ from .contract import (
     require,
     status,
 )
+from .edition import BINDINGS, percent
+from .edition import current as P
 from .graph import direct
 
 
@@ -87,13 +91,14 @@ def grade(reviews, uncertain, day, cut, kind):
     if len(chosen) != 1:
         return None, "tied reviews"
     r = chosen[0]
-    if r["state"] != "active":
+    rating = P["rating"]
+    if r["state"] != rating["state"]:
         return None, "withdrawn"
-    if (r["scale"], r["grade"]) not in {("HC-6-v1", g) for g in GRADES} | {
-        ("personal-1", g) for g in ("R1", "R2", "R3")
-    } or (kind == "person") != (r["scale"] == "personal-1"):
+    if r["scale"] != rating["scales"].get(kind) or r["grade"] not in (
+        rating["personal"] if kind == "person" else GRADES
+    ):
         return None, "unknown scale"
-    if (date.fromisoformat(day) - date.fromisoformat(latest)).days > 365:
+    if (date.fromisoformat(day) - date.fromisoformat(latest)).days > rating["days"]:
         return None, "stale"
     return r["grade"], None
 
@@ -103,18 +108,18 @@ def policy(rows, scope, day, cut):
         v
         for v in rows
         if v["scope"] == scope
-        and v["basis"] == "gross"
-        and v["currency"] == "USD"
+        and v["basis"] == P["limit"]["gross"]
+        and v["currency"] == P["currency"]["quote"]
         and active(v, day, cut)
     ]
     replaced = {
-        v["replaces"] for v in entries if v["decision"] in ("approved", "revoked")
+        v["replaces"] for v in entries if v["decision"] in P["limit"]["replaces"]
     }
     usable = [
         r
         for r in entries
         if r["policy"] not in replaced
-        and r["decision"] == "approved"
+        and r["decision"] == P["limit"]["decision"]
         and r["authority"]
         and r["cap"] > 0
     ]
@@ -148,7 +153,7 @@ def ownership(people, edges, disclosures, pairs, closure, day, cut):
         decls = declarations[k]
         if k in ancestors[k]:
             issues[k].add("control cycle")
-        if len(decls) != 1 or decls[0]["declared"] not in ("none", "complete"):
+        if len(decls) != 1 or decls[0]["declared"] not in P["declarations"]:
             issues[k].add("missing or conflicting control declaration")
         else:
             decl = decls[0]
@@ -331,6 +336,28 @@ class World:
         children, desc, anc = ownership(
             people, data["edges"], data["declarations"], pairs, closure, ownerday, cut
         )
+        previous_members = {}
+        if data.get("compare_members") and ownerday in MONTHS[1:]:
+            prior = MONTHS[MONTHS.index(ownerday) - 1]
+            old_people = {
+                r["party"]: dict(r) for r in data["parties"] if active(r, prior, cut)
+            }
+            old_pairs = direct(data["edges"], prior, cut)
+            old_closure = graph.scope(release, packet, old_pairs, raw_links)
+            _, old_desc, _ = ownership(
+                old_people,
+                data["edges"],
+                data["declarations"],
+                old_pairs,
+                old_closure,
+                prior,
+                cut,
+            )
+            previous_members = {
+                k: old_desc[k] | {k}
+                for k in old_people
+                if all(old_people[t]["root"] for t in old_desc[k] | {k})
+            }
         self.desc = desc
         self.anc = anc
         self.children = children
@@ -357,7 +384,18 @@ class World:
                 person.update(descendant_count=None, standalone=None)
                 if k in self.quarantine or children[k] & self.quarantine:
                     person["child_count"] = None
+            person["control_path"] = None
             if person["root"]:
+                path = [k]
+                while path[-1] != person["root"]:
+                    parents = [x for x in anc[path[-1]] if path[-1] in children[x]]
+                    if len(parents) != 1 or parents[0] in path:
+                        break
+                    path.append(parents[0])
+                if path[-1] == person["root"]:
+                    person["control_path"] = " → ".join(
+                        people[x]["legal_name"] for x in path
+                    )
                 self.links["parties", k]["parent_group"] = [people[person["root"]]]
         for r in data["edges"]:
             if active(r, ownerday, cut):
@@ -399,7 +437,7 @@ class World:
             links = self.links["parties", k]
             filings = links["filings"]
             replaced = {r["replaces"] for r in filings if r["approved"]}
-            for role in ("registration", "headquarters", "activity", "risk_country"):
+            for role, output in P["location"].items():
                 valid = [
                     r
                     for r in filings
@@ -407,7 +445,7 @@ class World:
                     and r["role"] == role
                     and r["designation"] == "primary"
                 ]
-                p["country" if role == "registration" else role] = (
+                p[output] = (
                     valid[0]["code"]
                     if len(valid) == 1 and valid[0]["approved"]
                     else None
@@ -570,7 +608,9 @@ class World:
         self.unassigned = 0
         self.missing = 0
 
-        def contribution(row, k, val):
+        def contribution(row, k, val, component):
+            if component not in P["gross"]:
+                val = 0
             row["gross_usd"] = val
             row["root"] = people[k]["root"] if k else None
             row["attributed"] = bool(k and row["root"])
@@ -613,8 +653,9 @@ class World:
                 drawn_usd=previous,
                 undrawn_usd=commit - previous if previous is not None else None,
                 commitment_usd=commit,
+                utilization_pct=percent(previous, commit),
             )
-            contribution(f, verified, commit)
+            contribution(f, verified, commit, "commitment")
             self.links["lines", i]["accounts"] = legs
             self.links["lines", i]["postings"] = [
                 p
@@ -643,7 +684,9 @@ class World:
         for r in data["sureties"]:
             if r["guarantee"] in regs["guarantee"]:
                 k = owned("sureties", r, r["guarantee"], "borrowers", r["obligor"])
-                contribution(r, k, exchange(fx, r["currency"], r["face"]))
+                contribution(
+                    r, k, exchange(fx, r["currency"], r["face"]), "guaranteeFace"
+                )
         mark_rows = group(
             effective(data["marks"], day, cut, ("trade", "valued")), "trade"
         )
@@ -675,7 +718,9 @@ class World:
                     if m["valued"] == day:
                         selected.append(m["usd"])
             if i in regs["trade"]:
-                contribution(r, k, selected[0] if len(selected) == 1 else None)
+                contribution(
+                    r, k, selected[0] if len(selected) == 1 else None, "closingMark"
+                )
         for t in ["branches", "weights", "security", "co_borrowers"]:
             for r in data[t]:
                 if active(r, day, cut):
@@ -687,10 +732,29 @@ class World:
                     self.links[parent, r[key]][t].append(r)
                     if t == "co_borrowers":
                         other = local["borrowers", r["borrower_id"]]
+                        if "verified_joint" in data:
+                            require(
+                                (r["facility"], r["borrower_id"])
+                                in data["verified_joint"],
+                                "unverified joint claim",
+                            )
                         if other:
                             self.links["parties", other]["obligations"].append(
                                 self.byid[parent, r[key]]
                             )
+        if "verified_joint" in data:
+            facilities = {f["facility"]: f["borrower_id"] for f in self.rows["lines"]}
+            require(
+                all(
+                    data["assigned_primary"].get(f) == b for f, b in facilities.items()
+                ),
+                "unverified primary borrower",
+            )
+            require(
+                {(r["facility"], r["borrower_id"]) for r in self.rows["co_borrowers"]}
+                == {pair for pair in data["verified_joint"] if pair[0] in facilities},
+                "incomplete joint assignments",
+            )
         for k, p in people.items():
             own = self.links["parties", k]
             self.totals(p, [k], "personal" if p["kind"] == "person" else "entity")
@@ -703,6 +767,23 @@ class World:
                     [k, *sorted(desc[k] - bad)],
                     "group" if p["kind"] == "company" else "personal",
                 )
+                q.update(
+                    acquired_members=None,
+                    acquired_drawn_usd=None,
+                    acquired_share_pct=None,
+                )
+                if k in previous_members and not bad:
+                    added = (desc[k] | {k}) - previous_members[k]
+                    snapshot = {"_key": ("acquired", k), "party": k}
+                    self.totals(snapshot, added, "group")
+                    q.update(
+                        acquired_members=len(added),
+                        acquired_drawn_usd=snapshot["drawn_usd"],
+                        acquired_share_pct=percent(
+                            snapshot["drawn_usd"], q["drawn_usd"]
+                        ),
+                        _acquired=sorted(added),
+                    )
                 if bad:
                     q["_uncertain_relations"] = set(
                         q.get("_uncertain_relations", ())
@@ -721,6 +802,7 @@ class World:
                         "holders",
                         "statements",
                     }
+                    q.update(balances({"primary": [], "joint": []}, True))
                     q.update(
                         members=None,
                         gross_usd=None,
@@ -858,13 +940,13 @@ class World:
             if not self.unknown[p["party"], "limits"]
             else None
         )
-        exposures = {}
-        for field in ("drawn_usd", "undrawn_usd"):
-            exposures[field] = (
-                None
-                if line_issues or any(r[field] is None for r in rel["lines"])
-                else sum(r[field] for r in rel["lines"])
-            )
+        exposures = balances(
+            {
+                role: unique(r for k in ids for r in self.links["parties", k][path])
+                for role, path in BINDINGS["roles"].items()
+            },
+            line_issues,
+        )
         gross = None if issues or missing else known
         p.update(
             **exposures,
@@ -892,3 +974,49 @@ class World:
             )
             or None,
         )
+
+
+def balances(roles, unknown):
+    result = {"attribution_basis": P["attribution"]}
+    for basis, include in P["populations"].items():
+        lines = unique(row for role in include for row in roles[role])
+
+        def total(field, lines=lines):
+            vals = [r[field] for r in lines]
+            return None if unknown or None in vals else sum(vals)
+
+        drawn, committed = total("drawn_usd"), total("commitment_usd")
+        values = {
+            "drawn_usd": drawn,
+            "commitment_usd": committed,
+            "utilization_pct": percent(drawn, committed),
+        }
+        if basis == "primary":
+            values["undrawn_usd"] = total("undrawn_usd")
+        result.update({basis + "_" + k: v for k, v in values.items()})
+        if basis == P["attribution"]:
+            result.update(values, undrawn_usd=total("undrawn_usd"))
+            candidates = (
+                [r for r in lines if r["commitment_usd"]]
+                if drawn is not None and committed
+                else []
+            )
+            busiest = max(
+                candidates,
+                key=lambda r: (
+                    Fraction(r["drawn_usd"], r["commitment_usd"]),
+                    r["facility"],
+                ),
+                default={},
+            )
+            result.update(
+                busiest_product=busiest.get("product"),
+                busiest_facility=busiest.get("facility"),
+                busiest_pct=busiest.get("utilization_pct"),
+                _included=sorted(r["facility"] for r in lines),
+                _excluded=sorted(
+                    {r["facility"] for r in roles["joint"]}
+                    - {r["facility"] for r in lines}
+                ),
+            )
+    return result

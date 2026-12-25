@@ -100,22 +100,9 @@ DEFAULTS = {
 def fields(t):
     if t in credit_catalog.VIEWS:
         return set(credit_catalog.VIEWS[t].split())
-    derived = {
-        "parties": "root root_name is_root standalone child_count descendant_count country activity headquarters risk_country sites grade grade_issue band region section grade_order name drawn_usd undrawn_usd gross_usd known_usd scope limit_usd headroom_usd facility_count members collateral_usd attribution_issue ownership_issue",
-        "movements": "party name parent_country root currency movement_minor group_movement_minor inflow_minor outflow_minor entry_count",
-        "accounts": "balance basis balance_usd facility drawn_usd overdraft",
-        "postings": "historical_root reporting_root",
-        "statements": "owner currency",
-        "holders": "allocated_balance currency owner",
-        "lines": "joint_owner shared drawn_usd undrawn_usd commitment_usd gross_usd root attributed",
-        "sureties": "gross_usd root attributed",
-        "trades": "gross_usd root attributed",
-        "marks": "usd historical_usd constant_usd",
-        "pledges": "usd shared",
-        "allocations": "facility branch drawn_usd allocated_usd weight_bp",
-    }
+    derived = credit_catalog.BINDINGS["derived"]
     if t == "groups":
-        return fields("parties")
+        return fields("parties") | set(derived["groups"].split())
     base = set(FIELDS.get(t, [])) | set(derived.get(t, "").split())
     if t in DIRS.values():
         base.add("identity")
@@ -138,89 +125,7 @@ def fields(t):
     return base - PROTECTED
 
 
-RELS = {
-    "parties": {
-        **{
-            t: t
-            for t in (
-                "accounts",
-                "holders",
-                "statements",
-                "lines",
-                "trades",
-                "marks",
-                "sureties",
-                "pledges",
-                "postings",
-                "ratings",
-                "limits",
-                "filings",
-                "roles",
-                "declarations",
-                "edges",
-                "allocations",
-                *DIRS.values(),
-            )
-        },
-        "descendants": "parties",
-        "children": "parties",
-        "ancestors": "parties",
-        "members": "parties",
-        "parent_group": "parties",
-        "group": "groups",
-        "outgoing": "edges",
-        "obligations": "lines",
-    },
-    "accounts": {
-        "lines": "lines",
-        "postings": "postings",
-        "holders": "holders",
-        "statements": "statements",
-        "branches": "branches",
-    },
-    "lines": {
-        t: t
-        for t in (
-            "accounts",
-            "pledges",
-            "allocations",
-            "weights",
-            "postings",
-            "security",
-            "co_borrowers",
-        )
-    },
-    "trades": {"marks": "marks"},
-    "pledges": {"lines": "lines"},
-    "customers": {
-        "accounts": "accounts",
-        "postings": "postings",
-        "statements": "statements",
-    },
-    "borrowers": {"lines": "lines", "sureties": "sureties"},
-    "subjects": {"ratings": "ratings", "limits": "limits"},
-    "counterparties": {"trades": "trades"},
-}
-RELS["groups"] = RELS["parties"]
-RELS["movements"] = {
-    "company": "parties",
-    "group": "groups",
-    "accounts": "accounts",
-    "lines": "lines",
-    "postings": "postings",
-}
-for kind in (
-    "accounts",
-    "postings",
-    "lines",
-    "sureties",
-    "trades",
-    "marks",
-    "ratings",
-    "limits",
-    *DIRS.values(),
-):
-    RELS.setdefault(kind, {})["company"] = "parties"
+RELS = credit_catalog.BINDINGS["relations"]
 
 
 def legacy_obligations(expr):

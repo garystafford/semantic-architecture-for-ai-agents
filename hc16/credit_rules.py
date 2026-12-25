@@ -2,6 +2,8 @@
 
 from . import credit_catalog as catalog
 from .contract import digest, require
+from .edition import POLICY as P
+from .edition import qualifies, rounded
 
 
 def exactly_one(rows):
@@ -34,9 +36,7 @@ def add(values):
 
 def capacity(commitment, drawn, currency, uses, reserved_use="reserved"):
     if drawn is None or any(
-        u["purpose"] not in ("reserved", "independent", "converted", "released")
-        or u["currency"] != currency
-        or u["amount"] < 0
+        u["purpose"] not in P["uses"] or u["currency"] != currency or u["amount"] < 0
         for u in uses
     ):
         return None, None, None
@@ -59,10 +59,13 @@ def bank_amounts(amount, shares, component="commitment", bank="Harbor"):
     )
     if not s or not 0 <= s["share_bp"] <= 10000:
         return None, None
-    gross = (amount * s["share_bp"] + 5000) // 10000
-    if s["recourse"] or not 0 <= s["retained_bp"] <= s["share_bp"]:
+    gross = rounded(amount * s["share_bp"], 10000)
+    if (
+        s["recourse"] != P["participation"]["recourse"]
+        or not 0 <= s["retained_bp"] <= s["share_bp"]
+    ):
         return gross, None
-    return gross, (amount * s["retained_bp"] + 5000) // 10000
+    return gross, rounded(amount * s["retained_bp"], 10000)
 
 
 def outstanding_cap(cap, events):
@@ -72,12 +75,10 @@ def outstanding_cap(cap, events):
     for e in sorted(events, key=lambda r: (r["valid_from"], r["recorded"], r["event"])):
         if e["amount"] < 0:
             return None
-        if e["action"] == "payment":
-            used += e["amount"]
-        elif e["action"] == "reinstatement":
-            used -= e["amount"]
-        elif e["action"] not in ("recovery", "call"):
+        factor = P["capEvents"].get(e["action"])
+        if factor is None:
             return None
+        used += factor * e["amount"]
         if not 0 <= used <= cap["amount"]:
             return None
     return cap["amount"] - used
@@ -93,12 +94,16 @@ def recognize(principal, security, guarantee):
 
 
 def decide(limit, observed, day):
+    states = P["limit"]["states"]
     if observed is None or not limit["authority"] or limit["cap"] < 0:
-        return None, "review"
+        return None, states["uncertain"]
     excess = max(observed - limit["cap"], 0)
-    return excess, (
-        "waived" if limit["waiver_until"] >= day else "breach"
-    ) if excess else "within limit"
+    if not qualifies("limit", {"excess": excess}):
+        return excess, states["within"]
+    # No signed authority record is present in this inventory.
+    return excess, states["uncertain"] if limit["waiver_until"] >= day else states[
+        "exceeded"
+    ]
 
 
 def portfolio_result(terms, margin, marks, opinion, runs, day, rules):
@@ -109,29 +114,26 @@ def portfolio_result(terms, margin, marks, opinion, runs, day, rules):
     marks = sorted(marks, key=lambda r: r["trade"])
     first = terms[0]
     if not (
-        opinion["eligible"]
-        and opinion["expires"] >= day
-        and opinion["basis"] == rules["nettingBasis"]
-        and opinion["jurisdiction"] == first["jurisdiction"]
-        and opinion["agreement"] == first["netting"] == margin["netting"]
-        and first["currency"] == margin["currency"]
-        and not margin["disputed"]
+        qualifies(
+            "offset",
+            dict(
+                opinion,
+                marginNet=margin["netting"],
+                marginCurrency=margin["currency"],
+                disputed=margin["disputed"],
+            ),
+            day=day,
+            nettingBasis=rules["nettingBasis"],
+            jurisdiction=first["jurisdiction"],
+            netting=first["netting"],
+            currency=first["currency"],
+        )
         and len(marks) == len(terms)
         and all(
             t["trade"] == v["trade"]
             and v["valued"] == day
             and v["currency"] == first["currency"]
-            and all(
-                t[f] == first[f]
-                for f in (
-                    "master",
-                    "netting",
-                    "margin",
-                    "bank",
-                    "jurisdiction",
-                    "currency",
-                )
-            )
+            and all(t[f] == first[f] for f in P["derivatives"]["attributes"])
             for t, v in zip(terms, marks, strict=True)
         )
     ):
@@ -147,21 +149,28 @@ def portfolio_result(terms, margin, marks, opinion, runs, day, rules):
             [snapshot("fair_values", m) for m in marks],
         ]
     )
-    replaced = {r["replaces"] for r in runs if r["decision"] in ("approved", "revoked")}
+    replaced = {
+        r["replaces"] for r in runs if r["decision"] in P["derivatives"]["replaces"]
+    }
     run = exactly_one(
         r
         for r in runs
         if r["run"] not in replaced
-        and r["input_version"] == version
-        and r["decision"] == "approved"
-        and r["model"] == rules["portfolioModel"]
-        and r["scenario"] == "base"
-        and r["netting"] == first["netting"]
-        and r["bank"] == first["bank"] == rules["bank"]
-        and r["currency"] == first["currency"]
-        and r["confidence"] == int(rules["confidenceBP"])
-        and r["horizon"] == int(rules["horizonDays"])
-        and r["amount"] >= 0
+        and qualifies(
+            "run",
+            r,
+            threshold=P["derivatives"]["threshold"],
+            version=version,
+            decision=P["derivatives"]["decision"],
+            portfolioModel=rules["portfolioModel"],
+            scenario=P["derivatives"]["scenario"],
+            netting=first["netting"],
+            bank=rules["bank"],
+            legalBank=first["bank"],
+            currency=first["currency"],
+            confidenceBP=int(rules["confidenceBP"]),
+            horizonDays=int(rules["horizonDays"]),
+        )
     )
     return True, run
 

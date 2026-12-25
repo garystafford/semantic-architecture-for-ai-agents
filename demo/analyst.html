@@ -113,7 +113,7 @@ const reports={
 }
 async function runReport(source,select,label,extra={}){
  const p={...scope(),source,select:Object.fromEntries(select.split(' ').map(k=>[k,'$'+k])),interpretation:label,page_size:10,...extra}
- if(reports[source]&&value('cut')&&value('cut')!==p.as_of)p.known_at=value('cut')
+ if(!el('credit').hidden&&value('cut')&&value('cut')!==p.as_of)p.known_at=value('cut')
  const serial=++runId
  hide('answer');put('state','Checking records…')
  const reply=await call('query',{plan:p,idempotency_key:crypto.randomUUID()})
@@ -134,6 +134,17 @@ act('failure',()=>{
 })
 function creditMenu(d){
  const questions=/*credit-questions*/[]
+ if(d.business_policy?.measures){
+  for(const [key,source,title,fields] of [
+   ['balances','parties','Facility utilization','name attribution_basis commitment_usd drawn_usd undrawn_usd utilization_pct busiest_product busiest_pct primary_utilization_pct liable_utilization_pct'],
+   ['membership','groups','New group members','name members acquired_members acquired_drawn_usd drawn_usd acquired_share_pct attribution_basis']
+  ]){
+   if(!d.business_policy.measures[key])continue
+   const b=document.createElement('button')
+   b.id='measure-'+key;b.textContent=title;el('reports').append(b)
+   act(b.id,()=>runReport(source,fields,title))
+  }
+ }
  for(const [i,[label,source,where]] of questions.entries()){
   if(!d.credit_views?.[source])continue
   const button=document.createElement('button');button.textContent=label;button.id='question-'+i;el('questions').append(button)
@@ -165,6 +176,8 @@ function creditMenu(d){
 function monetary(p,k){return reports[p?.source]&&p.select?.[k]?.toString().endsWith('_minor')&&!Object.hasOwn(p.measures||{},k)}
 function cellText(v,k,p){
  if(typeof v==='number'&&monetary(p,k))return (v/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+ if(k.endsWith('_pct')&&typeof v==='number')return v.toFixed(2)+'%'
+ if(k==='attribution_basis')return {primary:'Primary borrower',liable:'Including joint liability'}[v]||v
  if(k==='co_borrowers'&&v==='')return 'None'
  if(typeof v==='boolean')return v?'Yes':'No'
  if(v!=null)return typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:8}):String(v)
@@ -175,6 +188,10 @@ async function show(cursor=''){
  const key=ticket,d=await call('page',{ticket,cursor});if(key!==ticket)return
  page=cursor;next=d.next||'';plan=d.plan;hide('answer',false);hide('side')
  put('pageinfo',d.total==null?'Approved aggregate':(d.rows.length?d.offset+1:0)+'–'+(d.offset+d.rows.length)+' of '+d.total)
+ const def=d.summary?.definition, portfolio=d.summary?.portfolio
+ const statement=portfolio?.population ? [portfolio.reportable+' of '+portfolio.population+' reportable ('+portfolio.coverage_pct+'%)',portfolio.unverified+' offsets unverified',portfolio.unavailable+' other results unavailable'].join(' · ') : ''
+ const basis={primary:'Primary borrower',liable:'Including joint liability'}[def?.basis]
+ const meaning=def ? [basis,def.edition].filter(Boolean).join(' · ') : ''
  put('description',d.summary?.intent||'');put('summary',pretty(d.summary));put('heading',reports[plan?.source]?.[0]||'Query results');put('state',d.summary?.status||'Completed');el('description').title='The status reflects data coverage for this plan. Check whether the plan addresses each part of the question.'
  if(plan){el('plan').value=pretty(plan);el('release').value=plan.release;el('day').value=plan.as_of;el('source').value=plan.source
  selection=plan.subjects.map(id=>selection.find(x=>x.id===id)||{name:'Selected',id});redraw()}
@@ -196,7 +213,7 @@ async function show(cursor=''){
     counterparty_risk:'Netted value is the positive balance after eligible trade offsets, before margin. Future exposure comes from a separate verified portfolio calculation.',
     credit_links:'Each row connects two records. The recorded date shows when the bank learned about that relationship.'
    }
-   put('description',notes[plan.source]+(keys.includes('membership_effect_minor')?' Membership effect holds current balances fixed and compares the previous month’s group with today’s.':''))
+   put('description',(def?.formula||notes[plan.source])+(keys.includes('membership_effect_minor')?' Membership effect holds current balances fixed and compares the previous month’s group with today’s.':''))
  }
  if(plan?.source==='groups'&&plan.measures?.share_pct?.[0]==='book_share'){
    put('heading','Share of the corporate book')
@@ -247,6 +264,11 @@ async function show(cursor=''){
  for(let title of [...(rights.includes('explain')?['Evidence']:[]),...keys]){let th=document.createElement('th');th.textContent=(monetary(plan,title)?title.replace(/_minor$/,''):title).replaceAll('_',' ');header.append(th)}
  const body=table.createTBody();d.rows.forEach((r,i)=>{let tr=body.insertRow();let b=document.createElement('button');b.textContent='Explain';b.onclick=()=>detail('explain',{index:i}).catch(e=>notify(e.message,true));if(rights.includes('explain'))tr.insertCell().append(b)
  keys.forEach(k=>{tr.insertCell().textContent=cellText(r[k],k,plan)})})
+ if(def&&['balances','membership'].includes(def.measure)&&Object.hasOwn(plan.select,'attribution_basis')){
+  put('heading',plan.interpretation)
+  put('description',def.formula)
+ }
+ put('description',[el('description').textContent,statement,meaning].filter(Boolean).join(' · '))
  el('results').replaceChildren(table)
  el('answer').scrollIntoView({block:'start'})
  hide('policy',!rights.includes('scenario')||!['groups','parties'].includes(plan?.source)||!!Object.keys(plan?.measures||{}).length||!d.rows.length)

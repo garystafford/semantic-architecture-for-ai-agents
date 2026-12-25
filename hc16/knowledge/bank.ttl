@@ -1,0 +1,358 @@
+@prefix c: <urn:harbor:credit:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+c:AssetValuation.asset a owl:ObjectProperty ;
+    rdfs:label "asset" ;
+    rdfs:domain c:AssetValuation ;
+    rdfs:range c:Asset .
+
+c:AssetValuation.pledge a owl:ObjectProperty ;
+    rdfs:label "pledge" ;
+    rdfs:domain c:AssetValuation ;
+    rdfs:range c:Pledge .
+
+c:CapEvent.cap_id a owl:ObjectProperty ;
+    rdfs:label "cap id" ;
+    rdfs:domain c:CapEvent ;
+    rdfs:range c:SharedCap .
+
+c:CapacityUse.instrument a owl:ObjectProperty ;
+    rdfs:label "instrument" ;
+    rdfs:domain c:CapacityUse ;
+    rdfs:range c:Undertaking .
+
+c:CapacityUse.pool a owl:ObjectProperty ;
+    rdfs:label "pool" ;
+    rdfs:domain c:CapacityUse ;
+    rdfs:range c:CapacityPool .
+
+c:Coverage.agreement a owl:ObjectProperty ;
+    rdfs:label "agreement" ;
+    rdfs:domain c:Coverage ;
+    rdfs:range c:Guarantee .
+
+c:Coverage.cap_id a owl:ObjectProperty ;
+    rdfs:label "cap id" ;
+    rdfs:domain c:Coverage ;
+    rdfs:range c:SharedCap .
+
+c:Coverage.obligation a owl:ObjectProperty ;
+    rdfs:label "obligation" ;
+    rdfs:domain c:Coverage ;
+    rdfs:range c:Obligation .
+
+c:EconomicDependency.dependent a owl:ObjectProperty ;
+    rdfs:label "dependent" ;
+    rdfs:domain c:EconomicDependency ;
+    rdfs:range c:Party .
+
+c:EconomicDependency.supplier a owl:ObjectProperty ;
+    rdfs:label "supplier" ;
+    rdfs:domain c:EconomicDependency ;
+    rdfs:range c:Party .
+
+c:ExposureRun.bank a owl:ObjectProperty ;
+    rdfs:label "bank" ;
+    rdfs:domain c:ExposureRun ;
+    rdfs:range c:BankEntity .
+
+c:ExposureRun.netting a owl:ObjectProperty ;
+    rdfs:label "netting" ;
+    rdfs:domain c:ExposureRun ;
+    rdfs:range c:NettingSet .
+
+c:GuaranteeRegistration.agreement a owl:ObjectProperty ;
+    rdfs:label "agreement" ;
+    rdfs:domain c:GuaranteeRegistration ;
+    rdfs:range c:Guarantee .
+
+c:GuaranteeRegistration.trigger a owl:ObjectProperty ;
+    rdfs:label "trigger" ;
+    rdfs:domain c:GuaranteeRegistration ;
+    rdfs:range c:DefaultTrigger .
+
+c:LegalOpinion.agreement a owl:ObjectProperty ;
+    rdfs:label "agreement" ;
+    rdfs:domain c:LegalOpinion ;
+    rdfs:range c:Agreement .
+
+c:LiabilityAssignment.basis a owl:ObjectProperty ;
+    rdfs:label "basis" ;
+    rdfs:domain c:LiabilityAssignment ;
+    rdfs:range c:LiabilityBasis .
+
+c:LiabilityAssignment.borrower_id a owl:ObjectProperty ;
+    rdfs:label "borrower id" ;
+    rdfs:domain c:LiabilityAssignment ;
+    rdfs:range c:BorrowerRecord .
+
+c:LiabilityAssignment.obligation a owl:ObjectProperty ;
+    rdfs:label "obligation" ;
+    rdfs:domain c:LiabilityAssignment ;
+    rdfs:range c:Obligation .
+
+c:LimitDecision.parent_limit a owl:ObjectProperty ;
+    rdfs:label "parent limit" ;
+    rdfs:domain c:LimitDecision ;
+    rdfs:range c:LimitDecision .
+
+c:LimitDecision.scope_id a owl:ObjectProperty ;
+    rdfs:label "scope id" ;
+    rdfs:domain c:LimitDecision ;
+    rdfs:range c:CreditGroup .
+
+c:MarginState.asset a owl:ObjectProperty ;
+    rdfs:label "asset" ;
+    rdfs:domain c:MarginState ;
+    rdfs:range c:Asset .
+
+c:MarginState.netting a owl:ObjectProperty ;
+    rdfs:label "netting" ;
+    rdfs:domain c:MarginState ;
+    rdfs:range c:NettingSet .
+
+c:Membership.member_id a owl:ObjectProperty ;
+    rdfs:label "member id" ;
+    rdfs:domain c:Membership ;
+    rdfs:range c:RiskSubject .
+
+c:Membership.mode a owl:ObjectProperty ;
+    rdfs:label "mode" ;
+    rdfs:domain c:Membership ;
+    rdfs:range c:MembershipRule .
+
+c:Membership.scope_id a owl:ObjectProperty ;
+    rdfs:label "scope id" ;
+    rdfs:domain c:Membership ;
+    rdfs:range c:CreditGroup .
+
+c:Membership.subject_id a owl:ObjectProperty ;
+    rdfs:label "subject id" ;
+    rdfs:domain c:Membership ;
+    rdfs:range c:RiskSubject .
+
+c:Obligation.borrower_id a owl:ObjectProperty ;
+    rdfs:label "borrower id" ;
+    rdfs:domain c:Obligation ;
+    rdfs:range c:BorrowerRecord .
+
+c:Obligation.creditor a owl:ObjectProperty ;
+    rdfs:label "creditor" ;
+    rdfs:domain c:Obligation ;
+    rdfs:range c:BankEntity .
+
+c:Obligation.facility a owl:ObjectProperty ;
+    rdfs:label "facility" ;
+    rdfs:domain c:Obligation ;
+    rdfs:range c:CreditFacility .
+
+c:Obligation.pool a owl:ObjectProperty ;
+    rdfs:label "pool" ;
+    rdfs:domain c:Obligation ;
+    rdfs:range c:CapacityPool .
+
+c:Participation.facility a owl:ObjectProperty ;
+    rdfs:label "facility" ;
+    rdfs:domain c:Participation ;
+    rdfs:range c:CreditFacility .
+
+c:Participation.lender a owl:ObjectProperty ;
+    rdfs:label "lender" ;
+    rdfs:domain c:Participation ;
+    rdfs:range c:BankEntity .
+
+c:RoleAssignment.agreement a owl:ObjectProperty ;
+    rdfs:label "agreement" ;
+    rdfs:domain c:RoleAssignment ;
+    rdfs:range c:Guarantee .
+
+c:RoleAssignment.participant a owl:ObjectProperty ;
+    rdfs:label "participant" ;
+    rdfs:domain c:RoleAssignment ;
+    rdfs:range c:Participant .
+
+c:RoleAssignment.role a owl:ObjectProperty ;
+    rdfs:label "role" ;
+    rdfs:domain c:RoleAssignment ;
+    rdfs:range c:ContractRole .
+
+c:SecurityInterest.asset a owl:ObjectProperty ;
+    rdfs:label "asset" ;
+    rdfs:domain c:SecurityInterest ;
+    rdfs:range c:Asset .
+
+c:SecurityInterest.obligation a owl:ObjectProperty ;
+    rdfs:label "obligation" ;
+    rdfs:domain c:SecurityInterest ;
+    rdfs:range c:Obligation .
+
+c:SecurityInterest.pledge a owl:ObjectProperty ;
+    rdfs:label "pledge" ;
+    rdfs:domain c:SecurityInterest ;
+    rdfs:range c:Pledge .
+
+c:SecurityInterest.pledgor a owl:ObjectProperty ;
+    rdfs:label "pledgor" ;
+    rdfs:domain c:SecurityInterest ;
+    rdfs:range c:BorrowerRecord .
+
+c:ServicingAllocation.account a owl:ObjectProperty ;
+    rdfs:label "account" ;
+    rdfs:domain c:ServicingAllocation ;
+    rdfs:range c:Account .
+
+c:ServicingAllocation.obligation a owl:ObjectProperty ;
+    rdfs:label "obligation" ;
+    rdfs:domain c:ServicingAllocation ;
+    rdfs:range c:Obligation .
+
+c:SharedCap.direction a owl:ObjectProperty ;
+    rdfs:label "direction" ;
+    rdfs:domain c:SharedCap ;
+    rdfs:range c:Direction .
+
+c:TradeAgreement.bank a owl:ObjectProperty ;
+    rdfs:label "bank" ;
+    rdfs:domain c:TradeAgreement ;
+    rdfs:range c:BankEntity .
+
+c:TradeAgreement.margin a owl:ObjectProperty ;
+    rdfs:label "margin" ;
+    rdfs:domain c:TradeAgreement ;
+    rdfs:range c:MarginAgreement .
+
+c:TradeAgreement.master a owl:ObjectProperty ;
+    rdfs:label "master" ;
+    rdfs:domain c:TradeAgreement ;
+    rdfs:range c:MasterAgreement .
+
+c:TradeAgreement.netting a owl:ObjectProperty ;
+    rdfs:label "netting" ;
+    rdfs:domain c:TradeAgreement ;
+    rdfs:range c:NettingSet .
+
+c:TradeAgreement.trade a owl:ObjectProperty ;
+    rdfs:label "trade" ;
+    rdfs:domain c:TradeAgreement ;
+    rdfs:range c:Trade .
+
+c:TradeValuation.trade a owl:ObjectProperty ;
+    rdfs:label "trade" ;
+    rdfs:domain c:TradeValuation ;
+    rdfs:range c:Trade .
+
+c:model a owl:Ontology .
+
+c:Account a owl:Class .
+
+c:Agreement a owl:Class .
+
+c:CapEvent a owl:Class .
+
+c:ContractRole a owl:Class .
+
+c:DefaultTrigger a owl:Class .
+
+c:Direction a owl:Class .
+
+c:LegalOpinion a owl:Class .
+
+c:LiabilityBasis a owl:Class .
+
+c:MarginAgreement a owl:Class .
+
+c:MasterAgreement a owl:Class .
+
+c:MembershipRule a owl:Class .
+
+c:Participant a owl:Class .
+
+c:TradeValuation a owl:Class .
+
+c:Undertaking a owl:Class .
+
+c:AssetValuation a owl:Class .
+
+c:CapacityPool a owl:Class .
+
+c:CapacityUse a owl:Class ;
+    rdfs:comment "A reservation against a pool or a separately issued instrument." .
+
+c:CreditFacility a owl:Class ;
+    rdfs:subClassOf <https://example.org/esi/finance#CreditFacility> .
+
+c:CreditGroup a owl:Class ;
+    rdfs:comment "A dated control, named or approved connected population." .
+
+c:EconomicDependency a owl:Class ;
+    rdfs:comment "Reliance on a supplier or funding source, subject to assessment." .
+
+c:ExposureRun a owl:Class .
+
+c:GuaranteeRegistration a owl:Class .
+
+c:MarginState a owl:Class .
+
+c:Participation a owl:Class ;
+    rdfs:comment "A lender's contractual and retained shares for a component." .
+
+c:Party a owl:Class .
+
+c:Pledge a owl:Class .
+
+c:RiskSubject a owl:Class .
+
+c:ServicingAllocation a owl:Class .
+
+c:Trade a owl:Class .
+
+c:Asset a owl:Class .
+
+c:BorrowerRecord a owl:Class .
+
+c:Coverage a owl:Class .
+
+c:Guarantee a owl:Class ;
+    rdfs:comment "An undertaking with its own provider, beneficiary and obligations." ;
+    rdfs:subClassOf <https://example.org/esi/finance#Guarantee> .
+
+c:LiabilityAssignment a owl:Class .
+
+c:LimitDecision a owl:Class .
+
+c:NettingSet a owl:Class ;
+    rdfs:comment "A set of trades subject to a separate legal decision on offsets." .
+
+c:RoleAssignment a owl:Class .
+
+c:SharedCap a owl:Class ;
+    rdfs:comment "One ceiling for the covered claims under an agreement." .
+
+c:BankEntity a owl:Class .
+
+c:Membership a owl:Class .
+
+c:SecurityInterest a owl:Class ;
+    rdfs:comment "One claim against an identified asset for a specific obligation." .
+
+c:TradeAgreement a owl:Class ;
+    rdfs:comment "The contractual context of a trade at a reporting date." .
+
+c:Obligation a owl:Class ;
+    rdfs:comment "A single credit claim under a facility. Count once across borrowers." .
+
+
+c:BusinessMeasure a owl:Class .
+c:BorrowerRole a owl:Class .
+c:PrimaryBorrower a owl:Class ; rdfs:subClassOf c:BorrowerRole ;
+    rdfs:comment "The named borrower of the facility. Servicing accounts do not create additional commitments." .
+c:CoBorrower a owl:Class ; rdfs:subClassOf c:BorrowerRole ;
+    rdfs:comment "Additional obligor. Include a whole claim only with documented joint and several liability." .
+c:Guarantor a owl:Class ; rdfs:subClassOf c:ContractRole .
+c:Beneficiary a owl:Class ; rdfs:subClassOf c:ContractRole .
+c:RatingReview a owl:Class .
+c:SignedWaiver a owl:Class ; rdfs:comment "Expiry alone is insufficient. Require a signed action for the subject and scope from an authorized approver." .
+c:hasPrimaryBorrower a owl:ObjectProperty ; rdfs:domain c:CreditFacility ; rdfs:range c:PrimaryBorrower .
+c:hasCoBorrower a owl:ObjectProperty ; rdfs:domain c:Obligation ; rdfs:range c:CoBorrower .
+c:measures a owl:ObjectProperty ; rdfs:domain c:BusinessMeasure .

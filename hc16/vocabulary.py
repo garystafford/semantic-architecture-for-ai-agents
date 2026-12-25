@@ -1,52 +1,10 @@
 """Public business definitions and typed identifiers shared by discovery and plan validation."""
 
 from .contract import reference, require
+from .edition import BINDINGS, REFERENCE
 
-# Display aliases belong to codes, never to observed customers or realized groupings.
-# Membership is taken from the approved, time-specific classification edition.
-LABELS = {
-    "country": {
-        "GB": "United Kingdom",
-        "CH": "Switzerland",
-        "DE": "Germany",
-        "ES": "Spain",
-        "FR": "France",
-        "IE": "Ireland",
-        "NL": "Netherlands",
-        "IT": "Italy",
-        "HK": "Hong Kong",
-        "SG": "Singapore",
-        "JP": "Japan",
-        "TR": "Türkiye",
-        "CA": "Canada",
-        "US": "United States",
-        "BR": "Brazil",
-        "AU": "Australia",
-        "ZA": "South Africa",
-    },
-    "region": {
-        "002": "Africa",
-        "009": "Oceania",
-        "019": "Americas",
-        "142": "Asia",
-        "150": "Europe",
-    },
-    "band": {"investment": "Investment grade", "below": "Below investment grade"},
-}
-ALIASES = {
-    "kind": {
-        "individual": "person",
-        "natural person": "person",
-        "corporation": "company",
-        "corporate": "company",
-    },
-    "country": {
-        "uk": "GB",
-        "usa": "US",
-        "united states of america": "US",
-        "turkey": "TR",
-    },
-}
+LABELS = REFERENCE["labels"]
+ALIASES = REFERENCE["aliases"]
 
 
 def dimensions(day):
@@ -95,43 +53,9 @@ def aggregate_contract(day):
     }
 
 
-DEFINITIONS = {
-    "kind": "Party type is person or company.",
-    "registration": "Legal registration ID. For unspecified registration show both registration and country.",
-    "closed": "Accounts already include only active instruments. Do not filter closed to infer activity.",
-    "valued": "Valuation date. For a single date filter marks.valued exactly. as_of alone allows all history.",
-    "borrower_id": "Lending directory key. Start at borrowers to retain borrowers without facilities or guarantees.",
-    "country": "Approved primary country of registration. Use for registration and geographic selection. Missing or competing filings give unknown.",
-    "jurisdiction": "Raw directory jurisdiction only. Never a substitute for the approved registration country.",
-    "gross_usd": "Certified gross exposure. Unknown when the total cannot be established.",
-    "known_usd": "Partial attributed subtotal. Zero here does not prove absence of exposure.",
-    "ownership_issue": "Reason no unique ultimate root can be certified.",
-    "attribution_issue": "Reason ownership or exposure attribution is incomplete.",
-    "share_bp": "Ownership share in basis points. Missing evidence gives null. Do not allocate unless all shares are complete.",
-    "overdraft": "Negative balance on a deposit account. Unknown for other products.",
-    "obligor": "Local Lending borrower identifier. The legal party identifier is owner.",
-    "owner": "Resolved legal party identifier.",
-}
-RELATIONS = {
-    "sureties": "Guarantees for which this subject is the obligor. The link already resolves the local borrower to a party. A group includes its controlled members.",
-    "obligations": "Facilities signed as a co-borrower only. Not guarantees.",
-    "descendants": "All distinct controlled descendants, including indirect subsidiaries. Bind each predicate about the same subsidiary to that variable.",
-    "children": "Directly controlled subsidiaries only.",
-    "members": "The parent plus all controlled descendants.",
-}
-
-# Identifier domains are independent even if the same string occurs in several systems.
-_DOMAINS = {
-    "legal party": "party root owner joint_owner reporting_root historical_root investee holder",
-    "lending borrower": "obligor borrower_id",
-    "banking customer": "cif",
-    "risk subject": "subject_id",
-    "trading counterparty": "cp_id",
-    "facility": "facility",
-    "account": "account",
-    "guarantee": "guarantee",
-    "trade": "trade",
-}
+DEFINITIONS = REFERENCE["definitions"]
+RELATIONS = REFERENCE["relations"]
+_DOMAINS = BINDINGS["identifiers"]
 ID_TYPES = {
     field: domain for domain, fields in _DOMAINS.items() for field in fields.split()
 }

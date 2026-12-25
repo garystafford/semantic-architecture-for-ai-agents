@@ -3,7 +3,7 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 c:policy a owl:Ontology ;
-    owl:versionInfo "Harbor internal synthetic credit policies 2.1" ;
+    owl:versionInfo "Harbor credit terms 3.0" ;
     c:providerRole "provider" ;
     c:beneficiaryRole "beneficiary" ;
     c:inbound "received" ;

@@ -20,6 +20,8 @@ from .contract import (
     effective,
     require,
 )
+from .edition import REFERENCE, explanation, validate_policy
+from .edition import current as P
 from .graph import Graph
 from .native import Reader
 from .planner import NESTED, Evaluation, boolean, finish
@@ -50,6 +52,15 @@ class Runtime:
         self.version = sha(folder / "manifest.json")
         require(self.version == os.environ["MANIFEST_ID"], "stale manifest")
         self.meta = json.loads((folder / "manifest.json").read_text())
+        if self.meta.get("credit_releases"):
+            from . import credit_catalog as catalog
+
+            require(
+                self.meta.get("credit_catalog") == catalog.VERSION
+                and self.meta.get("knowledge") == catalog.KNOWLEDGE,
+                "unverified policy edition",
+            )
+            validate_policy(catalog.RULES, catalog.BINDINGS, REFERENCE)
         self.gid = self.meta["graph"]
         require(
             self.gid == os.environ["GRAPH_VERSION"]
@@ -102,6 +113,12 @@ class Runtime:
         }
 
     def run(self, plan, progress=lambda *_: None):
+        from .edition import reporting_policy
+
+        with reporting_policy(plan.release in self.meta.get("credit_releases", [])):
+            return self._evaluate(plan, progress)
+
+    def _evaluate(self, plan, progress):
         from . import credit, credit_catalog
 
         if plan.source in credit_catalog.VIEWS:
@@ -168,6 +185,8 @@ class Runtime:
         graph = self.graph(audit) if not simple else None
         day = plan.as_of
         cut = plan.known_at or day
+        expanded = release in self.meta.get("credit_releases", [])
+        rules = credit_catalog.read_policy(graph) if expanded and graph else None
         ref = graph.reference(day) if graph else None
         scan_book = any(m[0] == "book_share" for m in plan.measures.values())
         require(not scan_book or domain != "retail", "corporate scope required")
@@ -220,8 +239,8 @@ class Runtime:
                 for r in rates
                 if r["valued"] == day
                 and r["recorded"][:10] <= cut
-                and r["quote"] == "USD"
-                and r["rate_type"] == "close"
+                and r["quote"] == P["currency"]["quote"]
+                and r["rate_type"] == P["currency"]["rate"]
             }
             require(
                 (fx.get("USD") in (None, 10000)) and all(r > 0 for r in fx.values()),
@@ -234,6 +253,31 @@ class Runtime:
                     w = local_rows(data, plan, i)
                 else:
                     data = db.read_part(i, set(FIELDS) - {"fx", "postings"})
+                    if rules:
+                        require(
+                            db.manifest["credit"] == credit_catalog.INVENTORY,
+                            "unverified lending inventory",
+                        )
+                        claims = credit.rows_at(
+                            db.read_part(i, ["liabilities", "obligations"]), day, cut
+                        )
+                        data["verified_joint"] = credit.joint_claims(claims, rules)
+                        data["assigned_primary"] = {
+                            o["facility"]: o["borrower_id"]
+                            for o in claims["obligations"]
+                        }
+                        require(
+                            all(
+                                data["assigned_primary"][o["facility"]]
+                                == o["borrower_id"]
+                                for o in claims["obligations"]
+                            ),
+                            "conflicting primary assignments",
+                        )
+                        data["compare_members"] = plan.source == "groups" and bool(
+                            set(referenced([plan.select, plan.where]))
+                            & set(credit_catalog.BINDINGS["derived"]["groups"].split())
+                        )
                     statements = {
                         r["account"]
                         for r in data["statements"]
@@ -311,6 +355,44 @@ class Runtime:
             "sources": sorted({r[0] for r in audit}),
             "seconds": round(time.monotonic() - tic, 3),
         }
+        if rules:
+            fields = set(referenced([plan.select, plan.where]))
+            measure = (
+                "scenario"
+                if plan.reduction_pct is not None
+                else "membership"
+                if any(k.startswith("acquired_") for k in fields)
+                else "balances"
+                if fields
+                & {
+                    "drawn_usd",
+                    "undrawn_usd",
+                    "commitment_usd",
+                    "utilization_pct",
+                    "busiest_pct",
+                }
+                else "gross"
+                if "gross_usd" in fields
+                else "ratings"
+                if "grade" in fields
+                else "balances"
+            )
+            summary.update(
+                binding=credit_catalog.VERSION,
+                definition=explanation(measure, day, cut),
+                definitions={
+                    key: explanation(key, day, cut)
+                    for key in sorted(
+                        {measure}
+                        | (
+                            {"ratings"}
+                            if fields & {"grade", "band", "grade_issue", "grade_order"}
+                            else set()
+                        )
+                        | ({"gross"} if "gross_usd" in fields else set())
+                    )
+                },
+            )
         if plan.source == "movements":
             summary.update(
                 attribution="confirmed joint servicing links only",
@@ -451,6 +533,12 @@ class Runtime:
                     ]
                     if rel[t]
                 }
+                if "_included" in r:
+                    values["_evidence"].update(
+                        included_facilities=r["_included"],
+                        excluded_joint_only=r["_excluded"],
+                        acquired_members=r.get("_acquired", []),
+                    )
                 if kind == "movements":
                     values["_evidence"]["postings"] = [
                         x["_key"][1] for x in rel["postings"]
@@ -462,6 +550,7 @@ class Runtime:
                             "scope",
                             "gross_usd",
                             "undrawn_usd",
+                            "primary_undrawn_usd",
                             "limit_usd",
                             "party",
                             "root",

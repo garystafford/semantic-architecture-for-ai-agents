@@ -31,61 +31,13 @@ from .credit_rules import (
     portfolio_result,
     recognize,
 )
+from .edition import POLICY as P
+from .edition import explanation, outcome, percent, qualifies
 from .graph import direct
 from .native import Reader
 from .semantics import evidence_ledger, ownership
 
-POOL = "liabilities co_borrowers lines facility_register accounts statements postings obligations servicing uses participations borrowers parties"
-INPUTS = {
-    "credit_links": set(catalog.PATHS),
-    "credit_obligations": set(POOL.split()),
-    "facility_capacity": set(POOL.split()),
-    "protection": set(
-        (
-            POOL
-            + " appraisals guarantee_register2 coverages roles_on_contract caps cap_events interests opinions pledges margin_state"
-        ).split()
-    ),
-    "group_decisions": set(
-        (
-            POOL
-            + " credit_limits perimeters edges declarations subjects fx dependencies"
-        ).split()
-    ),
-    "counterparty_risk": {
-        "trade_terms",
-        "trades",
-        "trade_register",
-        "margin_state",
-        "fair_values",
-        "opinions",
-        "risk_runs",
-        "counterparties",
-        "parties",
-    },
-}
-
-
-CONTROL = {"edges", "declarations", "parties"}
-INPUTS["asset_claims"] = set(POOL.split()) | {
-    "appraisals",
-    "interests",
-    "opinions",
-    "pledges",
-    "margin_state",
-}
-INPUTS["business_dependencies"] = CONTROL | {"dependencies", "perimeters", "subjects"}
-INPUTS["guarantee_network"] = CONTROL | {
-    "liabilities",
-    "filings",
-    "borrowers",
-    "roles_on_contract",
-    "guarantee_register2",
-    "obligations",
-    "coverages",
-    "caps",
-    "cap_events",
-}
+INPUTS = {key: set(inputs) for key, inputs in catalog.BINDINGS["inputs"].items()}
 
 
 def verify_paths(graph, release, table, events):
@@ -219,11 +171,15 @@ def positions(data, identity, day, cut, manifest, rules):
         currency = line["currency"]
         locals_ = {line["borrower_id"]} | {b["borrower_id"] for b in co[f]}
         parties = {identity.get(("borrowers", k)) for k in locals_}
-        joint = rules["jointBasis"] if len(locals_) > 1 else "sole"
+        joint = exactly_one({o["liability"] for o in obligations[f]})
         require(
             all(
                 sum(x["share_bp"] for x in parts[f] if x["component"] == c) == 10000
-                for c in (rules["bankBasis"], "funded", "standby")
+                for c in (
+                    rules["bankBasis"],
+                    P["participation"]["funded"],
+                    P["participation"]["standby"],
+                )
             ),
             "unreconciled lender shares",
         )
@@ -237,7 +193,8 @@ def positions(data, identity, day, cut, manifest, rules):
                 {r["borrower_id"] for r in liable[oid]} == locals_
                 and len(liable[oid]) == len(locals_)
                 and all(x["basis"] == joint for x in liable[oid])
-                and o["liability"] == joint,
+                and joint in (P["sole"], rules["jointBasis"])
+                and (joint != P["sole"] or len(locals_) == 1),
                 "inconsistent liability",
             )
             legs = split[oid]
@@ -269,7 +226,7 @@ def positions(data, identity, day, cut, manifest, rules):
                 if None not in parties
                 else None,
                 bank_principal_minor=bank_amounts(
-                    balance, parts[f], "funded", rules["bank"]
+                    balance, parts[f], P["participation"]["funded"], rules["bank"]
                 )[0],
                 creditor=o["creditor"],
                 liability=o["liability"],
@@ -307,9 +264,11 @@ def positions(data, identity, day, cut, manifest, rules):
             _parties=parties,
             _borrowers=locals_,
             syndicated=share is not None and share < limit,
-            bank_drawn_minor=bank_amounts(drawn, parts[f], "funded", rules["bank"])[0],
+            bank_drawn_minor=bank_amounts(
+                drawn, parts[f], P["participation"]["funded"], rules["bank"]
+            )[0],
             bank_reserved_minor=bank_amounts(
-                reserved, parts[f], "standby", rules["bank"]
+                reserved, parts[f], P["participation"]["standby"], rules["bank"]
             )[0],
             drawn_minor=drawn,
             reserved_minor=reserved,
@@ -334,7 +293,11 @@ def security(data, debts, day, rules):
     results = []
     require(rules["securityOrder"] == "senior-first", "unknown allocation method")
     for asset, claims in group(data["interests"], "asset").items():
-        claims = sorted(claims, key=lambda r: r["priority"])
+        claims = sorted(
+            claims,
+            key=lambda r: r["priority"],
+            reverse=P["protection"]["priority"] == "descending",
+        )
         ids = {c["obligation"] for c in claims}
         value = exactly_one(v for v in marks[asset] if v["valued"] == day)
         amount_held = value["amount"] if value else None
@@ -364,9 +327,13 @@ def security(data, debts, day, rules):
                 and originals
                 and c["currency"] == ccy == debt["currency"]
                 and all(x["currency"] == ccy for x in originals)
-                and opinion["expires"] >= day
-                and opinion["basis"] == rules["securityBasis"]
-                and opinion["jurisdiction"] == "home"
+                and qualifies(
+                    "legal",
+                    opinion,
+                    day=day,
+                    component=rules["securityBasis"],
+                    jurisdiction=P["jurisdiction"],
+                )
                 and 0 <= opinion["haircut_bp"] <= 10000
             ):
                 valid = False
@@ -499,9 +466,13 @@ def protection(data, debts, day, rules):
             if (
                 collateral is not None
                 and opinion
-                and opinion["expires"] >= day
-                and opinion["basis"] == rules["component"]
-                and opinion["jurisdiction"] == "home"
+                and qualifies(
+                    "legal",
+                    opinion,
+                    day=day,
+                    component=rules["component"],
+                    jurisdiction=P["jurisdiction"],
+                )
                 and None not in parties
                 and pid not in parties
                 and all(len(competing[k]) == 1 for k in ids)
@@ -619,8 +590,7 @@ def network(data, identity, people, anc, day, cut, rules):
                     if e["holder"] in parents
                     and e["investee"] in parents | {p}
                     and active(e, day, cut)
-                    and e["right"] == "control"
-                    and not e["disputed"]
+                    and all(e[k] == v for k, v in P["control"].items())
                 ],
             ),
             agreement=g,
@@ -646,10 +616,20 @@ def portfolios(data, identity, day, rules):
     registered = {
         r["instrument"] for r in data["trade_register"] if status(r, day) == "active"
     }
+    require(
+        registered
+        == {t["trade"] for t in data["trade_terms"] if t["trade"] in registered}
+        and registered <= traders.keys(),
+        "incomplete netting population",
+    )
     values = group(data["fair_values"], "trade")
     opinions = group(data["opinions"], "agreement")
     margins = group(data["margin_state"], "netting")
     results = group(data["risk_runs"], "netting")
+    require(
+        len(registered) == sum(r["trade"] in registered for r in data["trade_terms"]),
+        "multiple active sets for one trade",
+    )
     for net, records in terms.items():
         members = [r for r in records if r["trade"] in registered]
         if not members:
@@ -681,6 +661,17 @@ def portfolios(data, identity, day, rules):
             if party
             else (False, None)
         )
+        replaced = {
+            r["replaces"]
+            for r in results[net]
+            if r["decision"] in P["derivatives"]["replaces"]
+        }
+        approved = [
+            r["run"]
+            for r in results[net]
+            if r["decision"] == P["derivatives"]["decision"]
+            and r["run"] not in replaced
+        ]
         positive = sum(max(v, 0) for v in obs)
         netted = max(0, sum(obs)) if valid else None
         yield record(
@@ -693,6 +684,7 @@ def portfolios(data, identity, day, rules):
                 "netting": [net],
                 "opinions": [o["opinion"] for o in opinions[net]],
                 "runs": [run["run"]] if run else [],
+                "approved_runs": approved,
             },
             netting=net,
             master=exactly_one({m["master"] for m in members}),
@@ -713,11 +705,9 @@ def portfolios(data, identity, day, rules):
             horizon=run["horizon"] if run else None,
             confidence=run["confidence"] if run else None,
             model=run["model"] if run else None,
-            status="synthetic approved result"
-            if run
-            else "future exposure unavailable"
-            if valid
-            else "offset not verified",
+            reportable=run is not None,
+            offset_verified=valid,
+            status=outcome(offset=valid, run=run is not None),
         )
 
 
@@ -727,8 +717,7 @@ def dependencies(data, identity, people, day, rules):
         if (
             r["mode"] == rules["connectedRule"]
             and r["authority"]
-            and r["decision"] == "approved"
-            and r["review_due"] >= day
+            and qualifies("membership", r, day=day, decision=P["limit"]["decision"])
         ):
             approved[r["scope_id"]].add(identity.get(("subjects", r["member_id"])))
     for d in data["dependencies"]:
@@ -757,13 +746,27 @@ def dependencies(data, identity, people, day, rules):
         )
 
 
-def groups(data, identity, day, cut, lines, people, desc, prior, previous, rules):
+def groups(
+    data,
+    identity,
+    day,
+    cut,
+    lines,
+    people,
+    desc,
+    prior,
+    previous,
+    rules,
+    prior_invalid=frozenset(),
+):
     lists = group(data["perimeters"], "scope_id")
     rates = index(
         [
             r
             for r in data["fx"]
-            if r["valued"] == day and r["quote"] == "USD" and r["rate_type"] == "close"
+            if r["valued"] == day
+            and r["quote"] == P["currency"]["quote"]
+            and r["rate_type"] == P["currency"]["rate"]
         ],
         "currency",
     )
@@ -773,7 +776,7 @@ def groups(data, identity, day, cut, lines, people, desc, prior, previous, rules
         "invalid close rate",
     )
 
-    def exposure(members):
+    def exposure(members, field):
         selected = []
         for f in lines.values():
             if not members.isdisjoint(f["_parties"] - {None}):
@@ -785,10 +788,8 @@ def groups(data, identity, day, cut, lines, people, desc, prior, previous, rules
                         if not options or not options.isdisjoint(members):
                             return None, []
         value = add(
-            amount(
-                f["bank_share_minor"] * 100, rates.get(f["currency"], {}).get("rate")
-            )
-            if f["bank_share_minor"] is not None
+            amount(f[field] * 100, rates.get(f["currency"], {}).get("rate"))
+            if f[field] is not None
             else None
             for f in selected
         )
@@ -804,30 +805,30 @@ def groups(data, identity, day, cut, lines, people, desc, prior, previous, rules
         mode = exactly_one({m["mode"] for m in members})
         signed = {identity.get(("subjects", m["member_id"])) for m in members}
         controlled = {subject} | desc[subject]
-        follows = mode == rules["controlRule"]
+        follows = P["limit"]["membership"].get(mode) == "descendants"
         active_set = controlled if follows else signed
         valid = (
             subject in people
-            and mode
-            in (rules["controlRule"], rules["connectedRule"], rules["listRule"])
+            and mode in P["limit"]["membership"]
             and None not in active_set
-            and limit["basis"] == rules["bankBasis"]
-            and limit["currency"] == "USD"
+            and limit["basis"] in P["limit"]["basis"]
+            and limit["currency"] == P["currency"]["quote"]
             and (not limit["parent_limit"] or limit["parent_limit"] in limits)
             and all(
-                m["decision"] == "approved"
-                and m["authority"]
-                and m["review_due"] >= day
+                m["authority"]
+                and qualifies("membership", m, day=day, decision=P["limit"]["decision"])
                 for m in members
             )
         )
         if follows and any(people[k]["ownership_issue"] for k in controlled if k):
             valid = False
-        observed, facilities = exposure(active_set) if valid else (None, [])
+        field = P["limit"]["basis"].get(limit["basis"])
+        observed, facilities = exposure(active_set, field) if valid else (None, [])
         prior_total = None
         if valid and previous and follows:
             before = {subject} | {b for a, b in prior if a == subject}
-            prior_total, _ = exposure(before)
+            if before.isdisjoint(prior_invalid):
+                prior_total, _ = exposure(before, field)
         delta = observed - prior_total if None not in (observed, prior_total) else None
         disputed = controlled != signed or not valid
         excess, action = decide(limit, observed, day)
@@ -848,8 +849,7 @@ def groups(data, identity, day, cut, lines, people, desc, prior, previous, rules
                     if e["holder"] in controlled
                     and e["investee"] in controlled
                     and active(e, day, cut)
-                    and e["right"] == "control"
-                    and not e["disputed"]
+                    and all(e[k] == v for k, v in P["control"].items())
                 ],
             },
             decision_id=limit["decision_id"],
@@ -860,6 +860,7 @@ def groups(data, identity, day, cut, lines, people, desc, prior, previous, rules
             parent_limit=limit["parent_limit"],
             members=len(active_set) if valid else None,
             currency=limit["currency"],
+            basis=limit["basis"],
             cap_minor=limit["cap"],
             observed_minor=observed,
             excess_minor=excess,
@@ -867,7 +868,11 @@ def groups(data, identity, day, cut, lines, people, desc, prior, previous, rules
             prior_members_minor=prior_total,
             membership_effect_minor=delta,
             discrepancy=bool(disputed),
-            escalation="Credit Risk review" if disputed or observed is None else action,
+            escalation=P["limit"]["escalate"]
+            if disputed
+            or observed is None
+            or action == P["limit"]["states"]["uncertain"]
+            else action,
             status=action,
         )
 
@@ -902,7 +907,7 @@ def view(plan, rt, progress):
         manifest = reader.manifest
         require(
             digest(manifest) == rt.meta["releases"][name]["manifest"]
-            and manifest["credit"] == catalog.VERSION,
+            and manifest["credit"] == catalog.INVENTORY,
             "inventory mismatch",
         )
         boundary = (
@@ -942,6 +947,21 @@ def view(plan, rt, progress):
         audit.extend(reader.audit)
     for t in sorted(needed & catalog.PATHS.keys()):
         proof[t] = verify_paths(graph, name, t, data[t])
+    prior_invalid = set()
+    if previous and src == "group_decisions":
+        old = index(effective(data["parties"], previous, cut, ("party",)), "party")
+        ownership(
+            old,
+            data["edges"],
+            data["declarations"],
+            direct(data["edges"], previous, cut),
+            prior,
+            previous,
+            cut,
+        )
+        prior_invalid = {k for k, p in old.items() if p["ownership_issue"]} | {
+            p["party"] for p in data["parties"] if p["party"] not in old
+        }
     data = rows_at(data, day, cut)
 
     def relationships():
@@ -988,7 +1008,17 @@ def view(plan, rt, progress):
             "credit_obligations": lambda: debts.values(),
             "facility_capacity": lambda: lines.values(),
             "group_decisions": lambda: groups(
-                data, identity, day, cut, lines, people, desc, prior, previous, rules
+                data,
+                identity,
+                day,
+                cut,
+                lines,
+                people,
+                desc,
+                prior,
+                previous,
+                rules,
+                prior_invalid,
             ),
             "protection": lambda: protection(data, debts, day, rules),
             "asset_claims": lambda: security(data, debts, day, rules)[1],
@@ -997,6 +1027,24 @@ def view(plan, rt, progress):
     ev = Evaluation(None)
     items = []
     unknown = missing = considered = 0
+    coverage = {}
+    if src == "counterparty_risk" and not selected:
+        rows = list(rows)
+        require(len({r["netting"] for r in rows}) == len(rows), "duplicate netting set")
+        reportable = sum(r["reportable"] for r in rows)
+        unverified = sum(not r["offset_verified"] for r in rows)
+        coverage = {
+            "population": len(rows),
+            "approved": sum(len(r["_evidence"]["approved_runs"]) for r in rows),
+            "approved_without_offset": sum(
+                bool(r["_evidence"]["approved_runs"]) and not r["offset_verified"]
+                for r in rows
+            ),
+            "reportable": reportable,
+            "unverified": unverified,
+            "unavailable": len(rows) - reportable - unverified,
+            "coverage_pct": percent(reportable, len(rows)),
+        }
     for r in rows:
         if plan.subject_scope == "provider" and r["_provider"] not in selected:
             continue
@@ -1043,5 +1091,42 @@ def view(plan, rt, progress):
         "seconds": round(monotonic() - tic, 3),
         "binding": catalog.VERSION,
         "policy": rules,
+        "definition": explanation(src, day, cut),
+        "portfolio": coverage,
     }
     return {"summary": summary, "rows": final, "audit": audit}
+
+
+def joint_claims(data, rules):
+    claims = group(data["liabilities"], "obligation")
+    verified = set()
+    for facility, obligations in group(data["obligations"], "facility").items():
+        joint = None
+        for o in obligations:
+            legs = claims[o["obligation"]]
+            borrowers = {leg["borrower_id"] for leg in legs}
+            require(
+                len(borrowers) == len(legs)
+                and o["borrower_id"] in borrowers
+                and all(leg["basis"] == o["liability"] for leg in legs),
+                "unreconciled borrower assignments",
+            )
+            if o["liability"] == rules["jointBasis"]:
+                others = borrowers - {o["borrower_id"]}
+                require(
+                    others and (joint is None or joint == others),
+                    "conflicting joint assignments",
+                )
+                joint = others
+            else:
+                require(
+                    o["liability"] == P["sole"] and len(legs) == 1,
+                    "missing liability shares",
+                )
+        if joint:
+            require(
+                all(o["liability"] == rules["jointBasis"] for o in obligations),
+                "mixed facility liability",
+            )
+            verified.update((facility, k) for k in joint)
+    return verified

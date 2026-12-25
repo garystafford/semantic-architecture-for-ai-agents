@@ -123,7 +123,7 @@ class Reader(Bank):
 
     def rows(self, t, part, verify=True):
         sources, fields_by_name = SOURCE, FIELDS
-        if self.manifest.get("credit") == credit.VERSION:
+        if self.manifest.get("credit") == credit.INVENTORY:
             sources, fields_by_name = SOURCE | credit.SOURCE, FIELDS | credit.FIELDS
         require(
             t in sources and str(part) in self.manifest["parts"], "unknown partition"

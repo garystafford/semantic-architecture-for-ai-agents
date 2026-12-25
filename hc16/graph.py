@@ -4,6 +4,7 @@ import csv
 import io
 
 from .contract import active, digest, edition, reference, require
+from .edition import current
 
 E = "https://example.org/esi/finance#"
 H = "urn:hc16:"
@@ -14,7 +15,8 @@ def direct(rows, day, cut):
         {
             (r["holder"], r["investee"])
             for r in rows
-            if active(r, day, cut) and r["right"] == "control" and not r["disputed"]
+            if active(r, day, cut)
+            and all(r[k] == v for k, v in current["control"].items())
         }
     )
 

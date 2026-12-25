@@ -19,7 +19,7 @@ The browser opens two views. The **analyst workspace** runs credit reports. **[G
 
 1. **Plan the request.** The [Python agent](demo/analyst.py) runs on the local workstation. For a question in plain English, it asks the configured OpenAI model to select a report or build a structured query. Report buttons skip the model. Both paths call the [semantic API](hc16/api.py) over REST or Model Context Protocol (MCP).
 2. **Identify the group.** The API checks access and [queries Fuseki](hc16/graph.py) for the companies the parent controlled on the reporting date. The [ontology](esi/finance.ttl) defines corporate control. A separate [publisher](scripts/h16_publish.py) verifies and links records across systems before the graph is deployed.
-3. **Calculate exposure.** The API [reads the relevant records](hc16/native.py) from the five banking systems, applies the [credit rules](hc16/credit_rules.py) and returns the figures with supporting evidence. Balances, payments and valuations stay in their source databases. The model has no database credentials.
+3. **Calculate exposure.** The API [reads the relevant records](hc16/native.py) from the five banking systems, applies the [published credit policies](docs/credit-policy.md) and returns the figures with supporting evidence. Balances, payments and valuations stay in their source databases. The model has no database credentials.
 
 ## Check Bennett Motor Group’s credit limit
 

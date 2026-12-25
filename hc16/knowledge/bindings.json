@@ -1,0 +1,526 @@
+{
+  "inventory": "8fee1d11eea39280cbe88e48e97346366346ac18870093e470f15b4deafb7c02",
+  "schema": {
+    "liabilities": [
+      "lending",
+      "assignment obligation borrower_id basis"
+    ],
+    "appraisals": [
+      "lending",
+      "event asset pledge currency valued amount"
+    ],
+    "guarantee_register2": [
+      "lending",
+      "event agreement trigger"
+    ],
+    "dependencies": [
+      "kyc",
+      "event dependent supplier basis numerator denominator replaceable"
+    ],
+    "servicing": [
+      "core",
+      "allocation account obligation weight_bp"
+    ],
+    "obligations": [
+      "lending",
+      "obligation facility borrower_id creditor liability pool"
+    ],
+    "participations": [
+      "lending",
+      "event facility lender component share_bp retained_bp recourse"
+    ],
+    "uses": [
+      "lending",
+      "event pool instrument purpose currency amount"
+    ],
+    "roles_on_contract": [
+      "lending",
+      "assignment agreement participant role"
+    ],
+    "coverages": [
+      "lending",
+      "coverage agreement obligation cap_id component percent_bp priority"
+    ],
+    "caps": [
+      "lending",
+      "cap_id currency amount direction trigger"
+    ],
+    "cap_events": [
+      "lending",
+      "event cap_id action amount"
+    ],
+    "interests": [
+      "lending",
+      "interest obligation asset pledge pledgor priority currency ceiling"
+    ],
+    "trade_terms": [
+      "trading",
+      "event trade master netting margin bank jurisdiction notional currency"
+    ],
+    "margin_state": [
+      "trading",
+      "event netting asset currency variation initial disputed"
+    ],
+    "fair_values": [
+      "trading",
+      "event trade valued currency signed"
+    ],
+    "perimeters": [
+      "risk",
+      "membership scope_id subject_id member_id mode authority decision review_due"
+    ],
+    "credit_limits": [
+      "risk",
+      "decision_id scope_id parent_limit basis currency cap waiver_until authority"
+    ],
+    "opinions": [
+      "risk",
+      "opinion agreement basis jurisdiction eligible haircut_bp expires"
+    ],
+    "risk_runs": [
+      "risk",
+      "run netting bank input_version model horizon confidence scenario currency amount decision replaces"
+    ]
+  },
+  "time": [
+    "valid_from",
+    "valid_until",
+    "recorded"
+  ],
+  "numbers": [
+    "amount",
+    "cap",
+    "ceiling",
+    "confidence",
+    "denominator",
+    "disputed",
+    "eligible",
+    "haircut_bp",
+    "horizon",
+    "initial",
+    "notional",
+    "numerator",
+    "percent_bp",
+    "priority",
+    "recourse",
+    "replaceable",
+    "retained_bp",
+    "share_bp",
+    "signed",
+    "variation",
+    "weight_bp"
+  ],
+  "paths": {
+    "liabilities": [
+      "LiabilityAssignment",
+      "obligation:Obligation borrower_id:BorrowerRecord basis:LiabilityBasis"
+    ],
+    "appraisals": [
+      "AssetValuation",
+      "asset:Asset pledge:Pledge"
+    ],
+    "guarantee_register2": [
+      "GuaranteeRegistration",
+      "agreement:Guarantee trigger:DefaultTrigger"
+    ],
+    "cap_events": [
+      "CapEvent",
+      "cap_id:SharedCap"
+    ],
+    "risk_runs": [
+      "ExposureRun",
+      "netting:NettingSet bank:BankEntity"
+    ],
+    "fair_values": [
+      "TradeValuation",
+      "trade:Trade"
+    ],
+    "dependencies": [
+      "EconomicDependency",
+      "dependent:Party supplier:Party"
+    ],
+    "servicing": [
+      "ServicingAllocation",
+      "account:Account obligation:Obligation"
+    ],
+    "obligations": [
+      "Obligation",
+      "facility:CreditFacility borrower_id:BorrowerRecord creditor:BankEntity pool:CapacityPool"
+    ],
+    "participations": [
+      "Participation",
+      "facility:CreditFacility lender:BankEntity"
+    ],
+    "uses": [
+      "CapacityUse",
+      "pool:CapacityPool instrument:Undertaking"
+    ],
+    "roles_on_contract": [
+      "RoleAssignment",
+      "agreement:Guarantee participant:Participant role:ContractRole"
+    ],
+    "coverages": [
+      "Coverage",
+      "agreement:Guarantee obligation:Obligation cap_id:SharedCap"
+    ],
+    "caps": [
+      "SharedCap",
+      "direction:Direction"
+    ],
+    "interests": [
+      "SecurityInterest",
+      "asset:Asset obligation:Obligation pledge:Pledge pledgor:BorrowerRecord"
+    ],
+    "trade_terms": [
+      "TradeAgreement",
+      "trade:Trade master:MasterAgreement netting:NettingSet margin:MarginAgreement bank:BankEntity"
+    ],
+    "margin_state": [
+      "MarginState",
+      "netting:NettingSet asset:Asset"
+    ],
+    "perimeters": [
+      "Membership",
+      "scope_id:CreditGroup subject_id:RiskSubject member_id:RiskSubject mode:MembershipRule"
+    ],
+    "credit_limits": [
+      "LimitDecision",
+      "scope_id:CreditGroup parent_limit:LimitDecision"
+    ],
+    "opinions": [
+      "LegalOpinion",
+      "agreement:Agreement"
+    ]
+  },
+  "optional": [
+    "credit_limits.parent_limit"
+  ],
+  "inputs": {
+    "credit_links": [
+      "appraisals",
+      "cap_events",
+      "caps",
+      "coverages",
+      "credit_limits",
+      "dependencies",
+      "fair_values",
+      "guarantee_register2",
+      "interests",
+      "liabilities",
+      "margin_state",
+      "obligations",
+      "opinions",
+      "participations",
+      "perimeters",
+      "risk_runs",
+      "roles_on_contract",
+      "servicing",
+      "trade_terms",
+      "uses"
+    ],
+    "credit_obligations": [
+      "accounts",
+      "borrowers",
+      "co_borrowers",
+      "facility_register",
+      "liabilities",
+      "lines",
+      "obligations",
+      "participations",
+      "parties",
+      "postings",
+      "servicing",
+      "statements",
+      "uses"
+    ],
+    "facility_capacity": [
+      "accounts",
+      "borrowers",
+      "co_borrowers",
+      "facility_register",
+      "liabilities",
+      "lines",
+      "obligations",
+      "participations",
+      "parties",
+      "postings",
+      "servicing",
+      "statements",
+      "uses"
+    ],
+    "protection": [
+      "accounts",
+      "appraisals",
+      "borrowers",
+      "cap_events",
+      "caps",
+      "co_borrowers",
+      "coverages",
+      "facility_register",
+      "guarantee_register2",
+      "interests",
+      "liabilities",
+      "lines",
+      "margin_state",
+      "obligations",
+      "opinions",
+      "participations",
+      "parties",
+      "pledges",
+      "postings",
+      "roles_on_contract",
+      "servicing",
+      "statements",
+      "uses"
+    ],
+    "group_decisions": [
+      "accounts",
+      "borrowers",
+      "co_borrowers",
+      "credit_limits",
+      "declarations",
+      "dependencies",
+      "edges",
+      "facility_register",
+      "fx",
+      "liabilities",
+      "lines",
+      "obligations",
+      "participations",
+      "parties",
+      "perimeters",
+      "postings",
+      "servicing",
+      "statements",
+      "subjects",
+      "uses"
+    ],
+    "counterparty_risk": [
+      "counterparties",
+      "fair_values",
+      "margin_state",
+      "opinions",
+      "parties",
+      "risk_runs",
+      "trade_register",
+      "trade_terms",
+      "trades"
+    ],
+    "asset_claims": [
+      "accounts",
+      "appraisals",
+      "borrowers",
+      "co_borrowers",
+      "facility_register",
+      "interests",
+      "liabilities",
+      "lines",
+      "margin_state",
+      "obligations",
+      "opinions",
+      "participations",
+      "parties",
+      "pledges",
+      "postings",
+      "servicing",
+      "statements",
+      "uses"
+    ],
+    "business_dependencies": [
+      "declarations",
+      "dependencies",
+      "edges",
+      "parties",
+      "perimeters",
+      "subjects"
+    ],
+    "guarantee_network": [
+      "borrowers",
+      "cap_events",
+      "caps",
+      "coverages",
+      "declarations",
+      "edges",
+      "filings",
+      "guarantee_register2",
+      "liabilities",
+      "obligations",
+      "parties",
+      "roles_on_contract"
+    ]
+  },
+  "views": {
+    "asset_claims": "asset currency valuation_minor claims obligations lending trading allocated_minor status",
+    "guarantee_network": "agreement provider provider_id country subsidiary parent borrower borrower_id obligation currency remaining_minor trigger cycle status",
+    "business_dependencies": "dependent supplier basis numerator denominator concentration_pct replaceable common_control connected status",
+    "facility_capacity": "facility borrower party company currency commitment_minor drawn_minor reserved_minor available_minor excess_minor bank_share_minor retained_minor bank_drawn_minor bank_reserved_minor syndicated status",
+    "credit_obligations": "obligation facility borrower party company co_borrowers creditor liability currency principal_minor bank_principal_minor status",
+    "protection": "agreement provider beneficiary direction cap_id currency covered_minor remaining_minor contractual_minor security_minor recognized_minor residual_minor obligations borrowers status",
+    "group_decisions": "decision_id scope_id parent company mode parent_limit members currency cap_minor observed_minor excess_minor headroom_minor prior_members_minor membership_effect_minor discrepancy escalation status basis",
+    "counterparty_risk": "netting master counterparty company trade_count currency positive_minor signed_minor offset_minor netted_minor variation_minor future_minor horizon confidence model status reportable offset_verified",
+    "credit_links": "source record relationship target target_id valid_from valid_until recorded"
+  },
+  "relations": {
+    "parties": {
+      "accounts": "accounts",
+      "holders": "holders",
+      "statements": "statements",
+      "lines": "lines",
+      "trades": "trades",
+      "marks": "marks",
+      "sureties": "sureties",
+      "pledges": "pledges",
+      "postings": "postings",
+      "ratings": "ratings",
+      "limits": "limits",
+      "filings": "filings",
+      "roles": "roles",
+      "declarations": "declarations",
+      "edges": "edges",
+      "allocations": "allocations",
+      "customers": "customers",
+      "borrowers": "borrowers",
+      "subjects": "subjects",
+      "counterparties": "counterparties",
+      "descendants": "parties",
+      "children": "parties",
+      "ancestors": "parties",
+      "members": "parties",
+      "parent_group": "parties",
+      "group": "groups",
+      "outgoing": "edges",
+      "obligations": "lines"
+    },
+    "accounts": {
+      "lines": "lines",
+      "postings": "postings",
+      "holders": "holders",
+      "statements": "statements",
+      "branches": "branches",
+      "company": "parties"
+    },
+    "lines": {
+      "accounts": "accounts",
+      "pledges": "pledges",
+      "allocations": "allocations",
+      "weights": "weights",
+      "postings": "postings",
+      "security": "security",
+      "co_borrowers": "co_borrowers",
+      "company": "parties"
+    },
+    "trades": {
+      "marks": "marks",
+      "company": "parties"
+    },
+    "pledges": {
+      "lines": "lines"
+    },
+    "customers": {
+      "accounts": "accounts",
+      "postings": "postings",
+      "statements": "statements",
+      "company": "parties"
+    },
+    "borrowers": {
+      "lines": "lines",
+      "sureties": "sureties",
+      "company": "parties"
+    },
+    "subjects": {
+      "ratings": "ratings",
+      "limits": "limits",
+      "company": "parties"
+    },
+    "counterparties": {
+      "trades": "trades",
+      "company": "parties"
+    },
+    "groups": {
+      "accounts": "accounts",
+      "holders": "holders",
+      "statements": "statements",
+      "lines": "lines",
+      "trades": "trades",
+      "marks": "marks",
+      "sureties": "sureties",
+      "pledges": "pledges",
+      "postings": "postings",
+      "ratings": "ratings",
+      "limits": "limits",
+      "filings": "filings",
+      "roles": "roles",
+      "declarations": "declarations",
+      "edges": "edges",
+      "allocations": "allocations",
+      "customers": "customers",
+      "borrowers": "borrowers",
+      "subjects": "subjects",
+      "counterparties": "counterparties",
+      "descendants": "parties",
+      "children": "parties",
+      "ancestors": "parties",
+      "members": "parties",
+      "parent_group": "parties",
+      "group": "groups",
+      "outgoing": "edges",
+      "obligations": "lines"
+    },
+    "movements": {
+      "company": "parties",
+      "group": "groups",
+      "accounts": "accounts",
+      "lines": "lines",
+      "postings": "postings"
+    },
+    "postings": {
+      "company": "parties"
+    },
+    "sureties": {
+      "company": "parties"
+    },
+    "marks": {
+      "company": "parties"
+    },
+    "ratings": {
+      "company": "parties"
+    },
+    "limits": {
+      "company": "parties"
+    }
+  },
+  "derived": {
+    "parties": "root root_name is_root standalone child_count descendant_count country activity headquarters risk_country sites grade grade_issue band region section grade_order name drawn_usd undrawn_usd gross_usd known_usd scope limit_usd headroom_usd facility_count members collateral_usd attribution_issue ownership_issue attribution_basis commitment_usd utilization_pct primary_drawn_usd primary_undrawn_usd primary_commitment_usd primary_utilization_pct liable_drawn_usd liable_commitment_usd liable_utilization_pct busiest_facility busiest_pct control_path busiest_product",
+    "movements": "party name parent_country root currency movement_minor group_movement_minor inflow_minor outflow_minor entry_count",
+    "accounts": "balance basis balance_usd facility drawn_usd overdraft",
+    "postings": "historical_root reporting_root",
+    "statements": "owner currency",
+    "holders": "allocated_balance currency owner",
+    "lines": "joint_owner shared drawn_usd undrawn_usd commitment_usd gross_usd root attributed utilization_pct",
+    "sureties": "gross_usd root attributed",
+    "trades": "gross_usd root attributed",
+    "marks": "usd historical_usd constant_usd",
+    "pledges": "usd shared",
+    "allocations": "facility branch drawn_usd allocated_usd weight_bp",
+    "groups": "acquired_members acquired_drawn_usd acquired_share_pct"
+  },
+  "roles": {
+    "primary": "lines",
+    "joint": "obligations"
+  },
+  "identifiers": {
+    "legal party": "party root owner joint_owner reporting_root historical_root investee holder",
+    "lending borrower": "obligor borrower_id",
+    "banking customer": "cif",
+    "risk subject": "subject_id",
+    "trading counterparty": "cp_id",
+    "facility": "facility",
+    "account": "account",
+    "guarantee": "guarantee",
+    "trade": "trade"
+  },
+  "rolesRdf": {
+    "primary": "hasPrimaryBorrower",
+    "joint": "hasCoBorrower"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "control": {
+    "right": "control",
+    "disputed": false
+  },
+  "currency": {
+    "quote": "USD",
+    "rate": "close",
+    "scale": 1000000,
+    "rounding": "half-up",
+    "decimals": 2
+  },
+  "declarations": [
+    "complete",
+    "none"
+  ],
+  "gross": [
+    "commitment",
+    "guaranteeFace",
+    "closingMark"
+  ],
+  "limit": {
+    "gross": "gross",
+    "basis": {
+      "commitment": "bank_share_minor",
+      "retained": "retained_minor"
+    },
+    "replaces": [
+      "approved",
+      "revoked"
+    ],
+    "decision": "approved",
+    "escalate": "Credit Risk review",
+    "membership": {
+      "control": "descendants",
+      "list": "signed",
+      "connected": "signed"
+    },
+    "states": {
+      "exceeded": "breach",
+      "within": "within limit",
+      "uncertain": "review"
+    }
+  },
+  "location": {
+    "registration": "country",
+    "headquarters": "headquarters",
+    "activity": "activity",
+    "risk_country": "risk_country"
+  },
+  "populations": {
+    "primary": [
+      "primary"
+    ],
+    "liable": [
+      "primary",
+      "joint"
+    ]
+  },
+  "attribution": "primary",
+  "rating": {
+    "days": 365,
+    "state": "active",
+    "scales": {
+      "company": "HC-6-v1",
+      "person": "personal-1"
+    },
+    "personal": [
+      "R1",
+      "R2",
+      "R3"
+    ]
+  },
+  "scenario": {
+    "base": "primary_undrawn_usd",
+    "rounding": "after summing whole USD"
+  }
+}

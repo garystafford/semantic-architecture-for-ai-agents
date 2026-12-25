@@ -1,0 +1,25 @@
+@prefix c: <urn:harbor:credit:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+c:MeasureShape a sh:NodeShape ;
+    sh:targetClass c:BusinessMeasure ;
+    sh:property [ sh:path c:measures ; sh:class owl:Class ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path c:formula ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path c:unit ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path c:scope ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path c:example ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path c:exclude ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path c:sources ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+c:EditionShape a sh:NodeShape ;
+    sh:targetNode c:edition ;
+    sh:property [ sh:path c:approval ; sh:hasValue "approved" ; sh:maxCount 1 ] ;
+    sh:property [ sh:path c:owner ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path c:attribution ; sh:in ( "primary" "liable" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path c:conditions ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+c:PolicyShape a sh:NodeShape ;
+    sh:targetNode c:policy ;
+    sh:property [ sh:path c:binding ; sh:pattern "^[0-9a-f]{64}$" ; sh:minCount 1 ; sh:maxCount 1 ] .

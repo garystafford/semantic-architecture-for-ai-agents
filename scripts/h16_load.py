@@ -248,7 +248,7 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None, *, treasury=
         from scripts.credit_data import extend
 
         require(domain == "corporate", "credit schema requires corporate release")
-        m["credit"] = credit.VERSION
+        m["credit"] = credit.INVENTORY
         m["watermarks"] = {s: "2026-02-01T00:00:00Z" for s in set(SOURCE.values())}
     with Snapshot(name).open() as db:
         create(db)

@@ -72,7 +72,7 @@ def test_limit_decision():
     assert decide(limit, 90, DAY) == (0, "within limit")
     assert decide(limit, 100, DAY) == (0, "within limit")
     assert decide(limit, None, DAY) == (None, "review")
-    assert decide(dict(limit, waiver_until=DAY), 110, DAY) == (10, "waived")
+    assert decide(dict(limit, waiver_until=DAY), 110, DAY) == (10, "review")
 
 
 def test_one_cap_and_no_double_cover():
