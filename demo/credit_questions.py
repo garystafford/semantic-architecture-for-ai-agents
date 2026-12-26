@@ -4,63 +4,15 @@ import json
 import re
 
 from hc16.contract import canonical
+from hc16.edition import POLICY
 
-REPORTS = {
-    "Shared loans": ("credit_obligations", ["eq", "$liability", "joint and several"]),
-    "Syndicated facilities": ("facility_capacity", "$syndicated"),
-    "Recognized guarantees": ("protection", ["gt", "$recognized_minor", 0]),
-    "Shared across desks": ("asset_claims", "$trading"),
-    "Canadian subsidiary guarantors": (
-        "guarantee_network",
-        ["and", ["eq", "$country", "CA"], "$subsidiary"],
-    ),
-    "Circular guarantees": ("guarantee_network", "$cycle"),
-    "Independent companies": (
-        "business_dependencies",
-        ["eq", "$common_control", False],
-    ),
-    "Limit breaches": ("group_decisions", ["eq", "$status", "breach"]),
-    "Changes in control": (
-        "group_decisions",
-        [
-            "and",
-            ["eq", "$mode", "control"],
-            [
-                "or",
-                ["gt", "$membership_effect_minor", 0],
-                ["lt", "$membership_effect_minor", 0],
-            ],
-        ],
-    ),
-    "Breaches from changed control": (
-        "group_decisions",
-        [
-            "and",
-            ["eq", "$mode", "control"],
-            ["le", "$prior_members_minor", "$cap_minor"],
-            ["gt", "$observed_minor", "$cap_minor"],
-            ["eq", "$status", "breach"],
-        ],
-    ),
-    "Offsetting trades": ("counterparty_risk", ["gt", "$offset_minor", 0]),
-}
-MEANINGS = {
-    "Shared loans": "joint and several obligations, co-borrowers",
-    "Shared across desks": "same collateral used in lending and trading",
-    "Canadian subsidiary guarantors": "the guarantor is a subsidiary registered in Canada",
-    "Independent companies": "economic dependence without common control",
-    "Changes in control": "effect of acquisitions on commitment limits, keeping current positions fixed",
-    "Breaches from changed control": "did a change in ownership or acquisition create a breach at current balances and limits",
-    "Offsetting trades": "portfolios with a positive reduction from netting",
-    "Guarantor failure": "which borrowers are affected if the selected company cannot honor its guarantees, and contractual protection at risk",
-    "Guarantee providers": "who backs a borrower on default, contractual and recognized protection",
-    "Group scenario": "gross exposure and approved limit after reducing unused commitments",
-    "Branch allocation": "breakdown of group facilities by servicing branch",
-}
+REPORTS = POLICY["reports"]["credit"]
+MEANINGS = POLICY["reports"]["meanings"]
 
 
-def options(catalogs, selected, credit):
-    choices = {k: v for k, v in REPORTS.items() if credit and v[0] in catalogs}
+def options(catalogs, selected, credit, reports=None):
+    menu = REPORTS if reports is None else reports["credit"]
+    choices = {k: v for k, v in menu.items() if credit and v[0] in catalogs}
     if credit and "protection" in catalogs:
         if selected:
             choices["Guarantor failure"] = ("protection", True)
@@ -72,7 +24,8 @@ def options(catalogs, selected, credit):
     return choices
 
 
-def bind(question, choice, choices, catalogs, selected):
+def bind(question, choice, choices, catalogs, selected, reports=None):
+    settings = reports or POLICY["reports"]
     source, where = choices[choice]
     columns = catalogs[source]["fields"]
     p = {"source": source, "where": where, "interpretation": choice + " · " + question}
@@ -96,16 +49,7 @@ def bind(question, choice, choices, catalogs, selected):
         ):
             return None
         p["reduction_pct"] = int(matches[0])
-        columns = [
-            "name",
-            "country",
-            "grade",
-            "members",
-            "gross_usd",
-            "undrawn_usd",
-            "limit_usd",
-            "headroom_usd",
-        ]
+        columns = settings["scenarioColumns"]
     elif re.search(r"\d", question):
         return None
     elif choice == "Guarantor failure":
@@ -118,8 +62,9 @@ def bind(question, choice, choices, catalogs, selected):
     return canonical({"operation": "query", "arguments": {"plan": p}})
 
 
-async def choose(question, catalogs, selected, credit, generate):
-    choices = options(catalogs, selected, credit)
+async def choose(question, catalogs, selected, credit, generate, reports=None):
+    meanings = MEANINGS if reports is None else reports["meanings"]
+    choices = options(catalogs, selected, credit, reports)
     if not choices or not re.search(
         r"guarant|protection|trad|netting|offset|collateral|joint|syndicat|shared|co.borrow|limit|unused|undrawn|branch|independent|acqui|control|economic|dependen",
         question,
@@ -130,7 +75,7 @@ async def choose(question, catalogs, selected, credit, generate):
         "Select a report only if it answers the entire request for the current selection or portfolio. "
         "For a new name, other filters, rankings, counts, dates or unmatched questions choose other. "
         "Report meanings follow.\n"
-        + "\n".join(k + " — " + MEANINGS.get(k, k) for k in choices)
+        + "\n".join(k + " — " + meanings.get(k, k) for k in choices)
     )
     schema = {
         "type": "object",
@@ -143,21 +88,36 @@ async def choose(question, catalogs, selected, credit, generate):
         schema=schema,
     )
     choice = json.loads(raw)["report"]
+    controls, changed, providers, failure = (reports or POLICY["reports"])["overrides"]
     if (
-        choice in {"Changes in control", "Limit breaches"}
-        and "Breaches from changed control" in choices
+        choice in controls
+        and changed in choices
         and re.search(r"acqui|control|ownership", question, re.IGNORECASE)
         and re.search(r"breach|exceed|over the limit", question, re.IGNORECASE)
     ):
-        choice = "Breaches from changed control"
+        return canonical(
+            {
+                "operation": "clarify",
+                "arguments": {
+                    "question": f"Do you want {choice.lower()} or {changed.lower()}?"
+                },
+            }
+        )
     if (
-        choice == "Guarantee providers"
-        and "Guarantor failure" in choices
+        choice == providers
+        and failure in choices
         and re.search("fail|honou?r|at risk", question, re.IGNORECASE)
     ):
-        choice = "Guarantor failure"
+        return canonical(
+            {
+                "operation": "clarify",
+                "arguments": {
+                    "question": "Do you want the providers or the exposure if the selected provider fails?"
+                },
+            }
+        )
     if choice in choices:
-        return bind(question, choice, choices, catalogs, selected)
+        return bind(question, choice, choices, catalogs, selected, reports)
 
 
 async def group_request(question, details, model):

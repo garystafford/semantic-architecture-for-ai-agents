@@ -99,11 +99,23 @@ def live(k, q):
 
 
 def boundary(k, q):
-    name = variant(k)[0]
+    name = variant(k, published=True)[0]
     sub = q["subject"]
     if sub == "P" and not k.startswith("R"):
         sub = anchor(k)[0][0]
     return dict(q, release=name, subjects=[sub] if sub else [])
+
+
+def corporate_release(mode):
+    if mode == "live":
+        return BANK
+    # The combined-role probe must stay inside the tested publication.
+    path = root() / "bundles" / "credit2_boundary" / "manifest.json"
+    releases = json.loads(path.read_text())["releases"]
+    for name in (BANK, "h16v5port"):
+        if releases.get(name, {}).get("domain") == "corporate":
+            return name
+    raise ValueError("Boundary publication lacks a corporate portfolio")
 
 
 async def run(folder, mode, filters):
@@ -196,7 +208,11 @@ async def run(folder, mode, filters):
             for op in q["ops"]:
                 if op == "other_population":
                     receipt[op] = await send(
-                        "find", name=BANK, kind="parties", q="", as_of=DAY
+                        "find",
+                        name=corporate_release(mode),
+                        kind="parties",
+                        q="",
+                        as_of=DAY,
                     )
                 elif op == "explain":
                     receipt[op] = await send(op, ticket=ticket, index=0)

@@ -9,115 +9,9 @@ import re
 from datetime import date, datetime, timedelta
 
 from hc16.contract import canonical
+from hc16.edition import POLICY
 
-REPORTS = {
-    "Individual gross exposure and attribution": (
-        "parties",
-        "gross_usd attribution_issue",
-    ),
-    "Drawn exposure of a legal party": ("parties", "drawn_usd"),
-    "Legal name and registration identifier": (
-        "parties",
-        "legal_name registration country",
-    ),
-    "Registration and exposure at onboarding": (
-        "parties",
-        "registration country gross_usd",
-    ),
-    "Registration headquarters and risk countries": (
-        "parties",
-        "country headquarters risk_country",
-    ),
-    "Registration country": ("parties", "country"),
-    "Operating site countries": ("parties", "sites"),
-    "Primary industry activity and section": ("parties", "activity section"),
-    "Registered parties by country and industry": ("parties", "party activity section"),
-    "Group members and individual activities": ("parties", "party activity"),
-    "Population party identifiers and types": ("parties", "party kind"),
-    "Ultimate controlling parent and root identifier at the requested date, with ownership issues": (
-        "parties",
-        "root ownership_issue attribution_issue",
-    ),
-    "Standalone status and own exposure": (
-        "parties",
-        "root descendant_count standalone gross_usd",
-    ),
-    "Parent alone versus consolidated exposure": ("parties", "gross_usd"),
-    "Effective credit grade band and uncertainty": (
-        "parties",
-        "grade band grade_issue",
-    ),
-    "Personal limit and exposure": ("parties", "limit_usd gross_usd"),
-    "Borrower IDs and legal owner resolution": (
-        "borrowers",
-        "borrower_id owner identity",
-    ),
-    "Guarantee count per borrower": ("borrowers", "borrower_id owner identity"),
-    "Active facility count per borrower": ("borrowers", "borrower_id owner identity"),
-    "Core customer IDs and owner resolution": ("customers", "cif owner identity"),
-    "Risk subject legal owner resolution": ("subjects", "subject_id owner identity"),
-    "Business appointments": ("roles", "company role"),
-    "Group size and distinct descendants": ("groups", "members descendant_count"),
-    "Guarantee existence across the group": ("groups", ""),
-    "Guarantees by controlled descendants registered in a country": ("groups", ""),
-    "Threshold number of direct subsidiaries with guarantees": ("groups", ""),
-    "Every direct subsidiary has guarantees": ("groups", ""),
-    "Group exposure and distinct collateral": ("groups", "gross_usd collateral_usd"),
-    "Consolidated exposure unused and approved limit": (
-        "groups",
-        "gross_usd undrawn_usd limit_usd",
-    ),
-    "Group exposure and unused only for simulation": (
-        "groups",
-        "gross_usd undrawn_usd",
-    ),
-    "Signed ledger postings": (
-        "postings",
-        "account seq delta currency booked value_day event_type reversal",
-    ),
-    "Purpose recorded for an account entry by account and sequence number": (
-        "postings",
-        "account seq purpose",
-    ),
-    "Counterparty recorded for an account entry by account and sequence number": (
-        "postings",
-        "account seq counterparty",
-    ),
-    "Historical or regrouped ownership of postings": (
-        "postings",
-        "account seq delta currency",
-    ),
-    "Negative servicing movement and same currency maturity": (
-        "movements",
-        "currency movement_minor group_movement_minor",
-    ),
-    "Active facilities and maturities": ("lines", "facility maturity"),
-    "Facility drawn and committed once": ("lines", "facility drawn_usd commitment_usd"),
-    "Facility borrower and joint servicing attribution": (
-        "lines",
-        "facility borrower_id joint_owner attributed",
-    ),
-    "Commitments allocated to branches": (
-        "allocations",
-        "facility branch allocated_usd",
-    ),
-    "Co-borrower relationships": ("co_borrowers", "facility borrower_id role"),
-    "Trade marks by valuation date": ("marks", "trade valued currency amount usd"),
-    "Gross USD exposure by trade": ("trades", "trade gross_usd"),
-    "Account holders shares and allocated balance": (
-        "holders",
-        "account cif owner share_bp allocated_balance currency",
-    ),
-    "Account servicing branch and balance": (
-        "accounts",
-        "account facility branch balance currency",
-    ),
-    "Account balances and dates": (
-        "accounts",
-        "account balance currency product opened closed",
-    ),
-    "Overdraft and account balance": ("accounts", "account currency balance overdraft"),
-}
+REPORTS = POLICY["reports"]["standard"]
 MONTHS = [
     "January",
     "February",
@@ -132,18 +26,7 @@ MONTHS = [
     "November",
     "December",
 ]
-COUNTRY = {
-    "Canada": "CA",
-    "Brazil": "BR",
-    "Germany": "DE",
-    "Japan": "JP",
-    "France": "FR",
-    "Switzerland": "CH",
-    "Australia": "AU",
-    "Ireland": "IE",
-    "United Kingdom": "GB",
-    "United States": "US",
-}
+COUNTRY = POLICY["reports"]["countries"]
 
 
 def dates(q):
@@ -171,9 +54,9 @@ def dates(q):
     return result
 
 
-def bind(title, question, close, subjects):
+def bind(title, question, close, subjects, menu=REPORTS):
     q = question.lower()
-    source, cols = REPORTS[title]
+    source, cols = menu[title]
     sel = {k: "$" + k for k in cols.split()}
     p = {"source": source, "select": sel}
 
@@ -411,9 +294,12 @@ def compatible(question, reports):
 
 async def prepare(question, close, subjects, available, model, client, release):
     """Offer the locally available reporting menu. Never send authorization data."""
+    menu = (
+        available.get("business_policy", {}).get("reports", {}).get("standard", REPORTS)
+    )
     reports = {
         k
-        for k, (src, _) in REPORTS.items()
+        for k, (src, _) in menu.items()
         if src in available["sources"] and src in candidates(question)
     }
     if "assess" not in available["operations"]:
@@ -443,7 +329,7 @@ async def prepare(question, close, subjects, available, model, client, release):
     if not reports:
         return None
     if re.search(r"\bentry \d+ of account\b", question, re.IGNORECASE) and all(
-        REPORTS[t][0] == "postings" for t in reports
+        menu[t][0] == "postings" for t in reports
     ):
         raw = await model(
             [
@@ -536,7 +422,7 @@ async def prepare(question, close, subjects, available, model, client, release):
             title = json.loads(raw)["title"]
             if title not in reports:
                 return None
-    p = bind(title, question, close, subjects)
+    p = bind(title, question, close, subjects, menu)
     if not p:
         return None
     p["interpretation"] = title + " · " + question

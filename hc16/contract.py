@@ -8,6 +8,9 @@ from datetime import date, timedelta
 
 from esi.enterprise.schema import PARTIES
 
+from .edition import REFERENCE as DATA
+from .edition import current, rounded, within
+
 
 def canonical(value):
     return json.dumps(
@@ -32,7 +35,7 @@ def monthend(y, m):
     return date(y, m, calendar.monthrange(y, m)[1]).isoformat()
 
 
-MONTHS = [monthend(2024 + i // 12, i % 12 + 1) for i in range(11, 25)]
+MONTHS = DATA["months"]
 START = "2023-01-01"
 OPEN = "9999-12-31"
 FIELDS = {}
@@ -198,24 +201,10 @@ DIRS = {
     "risk": "subjects",
     "trading": "counterparties",
 }
-COUNTRIES = {
-    "150": "GB CH DE ES FR IE NL IT",
-    "142": "HK SG JP TR",
-    "019": "CA US BR",
-    "009": "AU",
-    "002": "ZA",
-}
-DIVISIONS = {
-    "C": "10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33",
-    "D": "35",
-    "F": "41",
-    "G": "46",
-    "H": "49",
-    "K": "62",
-    "L": "64",
-    "R": "86",
-}
-GRADES = ["CCC", "B", "BB", "BBB", "BBB+", "A"]
+REFERENCE = DATA["reference"]
+COUNTRIES = REFERENCE["region"]
+DIVISIONS = REFERENCE["section"]
+GRADES = DATA["grades"]
 RATES = {
     "USD": 10000,
     "GBP": 12700,
@@ -226,29 +215,7 @@ RATES = {
     "SGD": 7400,
     "HKD": 1280,
 }
-REFERENCE = {
-    "region": COUNTRIES,
-    "section": DIVISIONS,
-    "band": {"below": "CCC B BB", "investment": "BBB BBB+ A"},
-}
-EDITIONS = [
-    {
-        "id": "isic-m49-hc6-2024",
-        "valid_from": "2023-01-01",
-        "valid_until": "2024-12-31",
-        "recorded": "2023-01-01",
-        "authority": "ReferenceBoard",
-        "approved": True,
-    },
-    {
-        "id": "isic-m49-hc6-2025",
-        "valid_from": "2025-01-01",
-        "valid_until": OPEN,
-        "recorded": "2025-01-01",
-        "authority": "ReferenceBoard",
-        "approved": True,
-    },
-]
+EDITIONS = DATA["editions"]
 
 
 def edition(day, cut=None, editions=None):
@@ -267,15 +234,18 @@ def reference(day, cut=None):
         k: {item: v for v, items in d.items() for item in items.split()}
         for k, d in REFERENCE.items()
     }
-    if version == EDITIONS[0]["id"]:
-        # Synthetic earlier edition lacks the later filing evidence for the unused division.
-        mapping["section"].pop("11")
+    for dimension, codes in DATA["omit"].get(version, {}).items():
+        for code in codes:
+            mapping[dimension].pop(code)
     return mapping
 
 
 def active(r, day, cut):
     return (
-        r.get("valid_from", START) <= day <= r.get("valid_until", OPEN)
+        r.get("valid_from", START) <= day
+        and within(
+            day, r.get("valid_until", OPEN), current["rules"]["calendar"]["recordEnd"]
+        )
         and r.get("recorded", "")[:10] <= cut
     )
 
@@ -294,25 +264,29 @@ def effective(rows, day, cut, keys=()):
 
 
 def stamp(day):
-    return day + "T20:00:00Z"
+    return day + "T" + current["rules"]["calendar"]["timestamp"]
 
 
 def amount(n, rate):
     return (
         None
         if n is None or rate is None
-        else (1 if n >= 0 else -1) * ((abs(n) * rate + 500000) // 1000000)
+        else rounded(n * rate, current["currency"]["scale"])
     )
 
 
 def status(r, day):
     return (
         "cancelled"
-        if r["state"] == "cancelled"
+        if r["state"] == current["rules"]["calendar"]["cancelled"]
         else "future"
         if day < r["start"]
         else "expired"
-        if day > (r["early"] or r["end"])
+        if not within(
+            day,
+            r["early"] or r["end"],
+            current["rules"]["calendar"]["earlyEnd" if r["early"] else "scheduledEnd"],
+        )
         else "active"
     )
 

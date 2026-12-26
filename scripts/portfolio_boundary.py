@@ -19,7 +19,7 @@ async def deny(out, manifest):
     for k, q in inventory().items():
         if not q.get("blocked"):
             continue
-        name = variant(k)[0]
+        name = variant(k, published=True)[0]
         for ch in ("REST", "MCP"):
             c = Client(q["role"], channel=ch)
             info = await c.call("discover")

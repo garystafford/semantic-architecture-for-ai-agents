@@ -123,7 +123,7 @@ class Reader(Bank):
 
     def rows(self, t, part, verify=True):
         sources, fields_by_name = SOURCE, FIELDS
-        if self.manifest.get("credit") == credit.VERSION:
+        if self.manifest.get("credit") == credit.INVENTORY:
             sources, fields_by_name = SOURCE | credit.SOURCE, FIELDS | credit.FIELDS
         require(
             t in sources and str(part) in self.manifest["parts"], "unknown partition"
@@ -149,6 +149,20 @@ class Reader(Bank):
         if verify:
             verify_inventory(t, proof, self.manifest["parts"][str(part)][t])
         return records
+
+    def covers(self):
+        parts = sorted(map(int, self.manifest["parts"]))
+        require(parts and parts[0] == 0, "missing root packet")
+        return {0: parts} if self.manifest.get("credit") else {i: [i] for i in parts}
+
+    def read_cover(self, part, tables):
+        # A physical partition is a verified I/O unit, never a credit perimeter.
+        names = sorted(set(tables))
+        data = {k: [] for k in names}
+        for packet in self.covers()[part]:
+            for k, rows in self.read_part(packet, names).items():
+                data[k].extend(rows)
+        return data
 
     def read_part(self, part, tables):
         columns = FIELDS | credit.FIELDS

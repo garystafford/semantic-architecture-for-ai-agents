@@ -31,6 +31,7 @@ from hc16.contract import (
     require,
     status,
 )
+from hc16.edition import RESTRICTED
 from hc16.graph import E, H, direct, graphname
 from hc16.native import Reader, root
 from scripts.h16_load import private
@@ -331,13 +332,17 @@ def issue(reader, folder, write):
         if str(exc) == "postings universe":
             diagnose_postings(reader, parts)
         raise
+    expanded = bool(tables.get("credit"))
     companies = [
         master(r) for i in parts for r in reader.read_part(i, ["parties"])["parties"]
     ]
     by_time = {}
     cutoffs = sorted({p["available"] for p in companies})
     for cut in cutoffs:
-        by_time[cut] = Resolver([p for p in companies if p["available"] <= cut])
+        by_time[cut] = Resolver(
+            [p for p in companies if p["available"] <= cut],
+            RESTRICTED["resolution"] if expanded else None,
+        )
     regs = {r["registration"]: r["_id"] for r in companies}
     require(len(regs) == len(companies), "registration authority")
     summary = Counter()
@@ -349,31 +354,34 @@ def issue(reader, folder, write):
         CREATE TABLE directory(kind,id,label,search,packet,valid_from,valid_until,recorded);
         CREATE INDEX by_id ON directory(id);
         CREATE INDEX by_kind ON directory(kind,packet);""")
-        for i in parts:
+        for i, packets in reader.covers().items():
             try:
-                rows = reader.read_part(i, FIELDS)
+                rows = reader.read_cover(i, FIELDS)
             except ValueError as exc:
                 if str(exc) == "source inventory mismatch postings":
-                    diagnose_postings(reader, [i])
+                    diagnose_postings(reader, packets)
                 raise
             origin = root() / "private" / name
-            contract = json.loads((origin / f"{i}.issued").read_text())
-            require(
-                contract == {t: tables["parts"][str(i)][t] for t in REGISTERS},
-                "issuance drift",
-            )
-            require(
-                json.loads((origin / f"{i}.control").read_text())
-                == tables["parts"][str(i)],
-                "source control drift",
-            )
-            verify(rows, tables.get("declared_gaps", {}).get(str(i), []))
+            gaps = []
+            for packet in packets:
+                contract = json.loads((origin / f"{packet}.issued").read_text())
+                inventories = tables["parts"][str(packet)]
+                require(
+                    contract == {t: inventories[t] for t in REGISTERS}, "issuance drift"
+                )
+                require(
+                    json.loads((origin / f"{packet}.control").read_text())
+                    == inventories,
+                    "source control drift",
+                )
+                gaps.extend(tables.get("declared_gaps", {}).get(str(packet), []))
+            verify(rows, gaps)
             proof.observe(rows)
             if tables.get("credit"):
                 require(
-                    tables["credit"] == credit.VERSION, "unrecognized credit edition"
+                    tables["credit"] == credit.INVENTORY, "unrecognized credit edition"
                 )
-                extra = reader.read_part(i, credit.FIELDS)
+                extra = reader.read_cover(i, credit.FIELDS)
                 for table, events in extra.items():
                     key = credit.FIELDS[table][0]
                     require(
@@ -428,17 +436,21 @@ def issue(reader, folder, write):
                     as_of = max(r["valid_from"], r["recorded"][:10])
                     eligible = [x for x in cutoffs if x <= as_of]
                     require(eligible, "identity before master directory")
-                    how, k, why, rank = by_time[max(eligible)].match(d, r)
+                    how, k, why, rank = by_time[max(eligible)].match(
+                        d, r, as_of=as_of if expanded else None
+                    )
                     summary[how] += 1
                     options = (
                         [regs[q] for q in r["bounds"].split(",")]
-                        if r["authority"] == "Registry" and r["bounds"]
+                        if r["authority"]
+                        == credit.RULES["rules"]["identity"]["authority"]
+                        and r["bounds"]
                         else []
                     )
                     require(how != "matched" or k in here, "cross-partition identity")
                     require(set(options) <= here, "cross-partition alternatives")
                     require(
-                        k or options or len(parts) == 1,
+                        k or options or len(packets) == len(parts),
                         "unbounded identity needs a global covering partition",
                     )
                     if options:
@@ -561,8 +573,13 @@ def publish(bundle, names, baseline=None):
         for f in ["esi/finance.ttl", "esi/fibo.ttl", "hc16/analytics.ttl"]:
             ont.parse(f, format="turtle")
         if bundle.startswith("credit2_"):
+            from scripts.credit_shapes import validate_definitions
+
             credit.definitions(ont)
+            validate_definitions(ont)
             data["credit_catalog"] = credit.VERSION
+            data["cover_version"] = credit.COVER_VERSION
+            data["knowledge"] = credit.KNOWLEDGE
         if baseline:
             import shutil
 

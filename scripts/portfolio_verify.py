@@ -105,7 +105,7 @@ def edge_expected(k, ch, a):
         assert p["subject_scope"] == "group_members"
     keys = [canonical_row(k, baseline, r) for r in old["result"]["rows"]]
     mult = factor(k)
-    new, d, _ = variant(k)
+    new, d, _ = variant(k, published=True)
     assert new == a["request"]["release"]
     parent = anchor(k)[0]
     for r in keys:

@@ -82,8 +82,8 @@ def local_rows(data, plan, packet):
     registers = {
         r["instrument"]
         for s in REGISTERS
-        for r in data.get(s, [])
-        if r["recorded"][:10] <= cut and status(r, day) == "active"
+        for r in effective(data.get(s, []), day, cut, ("instrument",))
+        if status(r, day) == "active"
     }
     branches = {
         r["account"]: r["branch"]

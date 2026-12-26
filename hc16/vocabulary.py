@@ -1,61 +1,19 @@
 """Public business definitions and typed identifiers shared by discovery and plan validation."""
 
 from .contract import reference, require
+from .edition import BINDINGS, REFERENCE, RESTRICTED
 
-# Display aliases belong to codes, never to observed customers or realized groupings.
-# Membership is taken from the approved, time-specific classification edition.
-LABELS = {
-    "country": {
-        "GB": "United Kingdom",
-        "CH": "Switzerland",
-        "DE": "Germany",
-        "ES": "Spain",
-        "FR": "France",
-        "IE": "Ireland",
-        "NL": "Netherlands",
-        "IT": "Italy",
-        "HK": "Hong Kong",
-        "SG": "Singapore",
-        "JP": "Japan",
-        "TR": "Türkiye",
-        "CA": "Canada",
-        "US": "United States",
-        "BR": "Brazil",
-        "AU": "Australia",
-        "ZA": "South Africa",
-    },
-    "region": {
-        "002": "Africa",
-        "009": "Oceania",
-        "019": "Americas",
-        "142": "Asia",
-        "150": "Europe",
-    },
-    "band": {"investment": "Investment grade", "below": "Below investment grade"},
-}
-ALIASES = {
-    "kind": {
-        "individual": "person",
-        "natural person": "person",
-        "corporation": "company",
-        "corporate": "company",
-    },
-    "country": {
-        "uk": "GB",
-        "usa": "US",
-        "united states of america": "US",
-        "turkey": "TR",
-    },
-}
+LABELS = REFERENCE["labels"]
+ALIASES = REFERENCE["aliases"]
 
 
 def dimensions(day):
     ref = reference(day)
     return {
-        "country": sorted(ref["region"]),
-        "region": sorted(set(ref["region"].values())),
-        "band": sorted(set(ref["band"].values())),
-        "activity": sorted(ref["section"]),
+        name: sorted(
+            set(ref[table].values() if mode == "values" else ref[table].keys())
+        )
+        for name, (table, mode) in REFERENCE["dimensions"].items()
     }
 
 
@@ -67,11 +25,11 @@ def vocabulary(day):
 
 
 def code(field, value, day):
-    codes = ["person", "company"] if field == "kind" else dimensions(day)[field]
+    codes = REFERENCE["kinds"] if field == "kind" else dimensions(day)[field]
     require(type(value) in (str, int), "classification code or public label required")
     label = " ".join(str(value).strip().casefold().replace("-", " ").split())
-    if label.isdecimal() and field in ("activity", "region"):
-        label = label.zfill(3 if field == "region" else 2)
+    if label.isdecimal() and field in REFERENCE["digits"]:
+        label = label.zfill(REFERENCE["digits"][field])
     for c in codes:
         if (
             label in (c.casefold(), LABELS.get(field, {}).get(c, c).casefold())
@@ -86,52 +44,23 @@ def code(field, value, day):
 
 
 def aggregate_contract(day):
+    controls = RESTRICTED["disclosure"]
     return {
-        "source": "groups",
-        "select": {"gross": "$gross_usd"},
-        "measures": {"gross": ["sum", "gross"]},
+        "source": controls["source"],
+        "select": controls["select"],
+        "measures": controls["measures"],
         "filter": "Optional single equality on one public dimension. Use text codes. No group_by, identifiers, individual details, ranking or additional expressions.",
-        "dimensions": vocabulary(day),
+        "dimensions": {
+            k: v
+            for k, v in vocabulary(day).items()
+            if "$" + k in controls["dimensions"]
+        },
     }
 
 
-DEFINITIONS = {
-    "kind": "Party type is person or company.",
-    "registration": "Legal registration ID. For unspecified registration show both registration and country.",
-    "closed": "Accounts already include only active instruments. Do not filter closed to infer activity.",
-    "valued": "Valuation date. For a single date filter marks.valued exactly. as_of alone allows all history.",
-    "borrower_id": "Lending directory key. Start at borrowers to retain borrowers without facilities or guarantees.",
-    "country": "Approved primary country of registration. Use for registration and geographic selection. Missing or competing filings give unknown.",
-    "jurisdiction": "Raw directory jurisdiction only. Never a substitute for the approved registration country.",
-    "gross_usd": "Certified gross exposure. Unknown when the total cannot be established.",
-    "known_usd": "Partial attributed subtotal. Zero here does not prove absence of exposure.",
-    "ownership_issue": "Reason no unique ultimate root can be certified.",
-    "attribution_issue": "Reason ownership or exposure attribution is incomplete.",
-    "share_bp": "Ownership share in basis points. Missing evidence gives null. Do not allocate unless all shares are complete.",
-    "overdraft": "Negative balance on a deposit account. Unknown for other products.",
-    "obligor": "Local Lending borrower identifier. The legal party identifier is owner.",
-    "owner": "Resolved legal party identifier.",
-}
-RELATIONS = {
-    "sureties": "Guarantees for which this subject is the obligor. The link already resolves the local borrower to a party. A group includes its controlled members.",
-    "obligations": "Facilities signed as a co-borrower only. Not guarantees.",
-    "descendants": "All distinct controlled descendants, including indirect subsidiaries. Bind each predicate about the same subsidiary to that variable.",
-    "children": "Directly controlled subsidiaries only.",
-    "members": "The parent plus all controlled descendants.",
-}
-
-# Identifier domains are independent even if the same string occurs in several systems.
-_DOMAINS = {
-    "legal party": "party root owner joint_owner reporting_root historical_root investee holder",
-    "lending borrower": "obligor borrower_id",
-    "banking customer": "cif",
-    "risk subject": "subject_id",
-    "trading counterparty": "cp_id",
-    "facility": "facility",
-    "account": "account",
-    "guarantee": "guarantee",
-    "trade": "trade",
-}
+DEFINITIONS = REFERENCE["definitions"]
+RELATIONS = REFERENCE["relations"]
+_DOMAINS = BINDINGS["identifiers"]
 ID_TYPES = {
     field: domain for domain, fields in _DOMAINS.items() for field in fields.split()
 }

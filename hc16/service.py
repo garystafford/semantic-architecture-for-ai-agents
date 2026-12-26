@@ -23,6 +23,8 @@ from .contract import (
     digest,
     require,
 )
+from .edition import RESTRICTED, compute, qualifies, reporting_policy
+from .edition import current as P
 from .native import root
 from .planner import DECISIONS, FACTS, OPS, RELS, Plan, fields, summary_plan, total
 from .runtime import Runtime
@@ -43,15 +45,35 @@ def public(row):
 
 
 def scenario(r, percent, assess):
-    require(type(percent) == int and 0 <= percent <= 100, "percentage range")
+    # A saved scope can be displayed after the calculation worker has exited.
+    with reporting_policy(r.get("_credit", True)):
+        return _scenario(r, percent, assess)
+
+
+def scenario_base(r):
+    return (
+        P["scenario"]["base"]
+        if r.get("_credit") or "primary_undrawn_usd" in r
+        else P["rules"]["scenario"]["fallback"]
+    )
+
+
+def _scenario(r, percent, assess):
+    require(
+        type(percent) == int
+        and P["rules"]["scenario"]["minimum"]
+        <= percent
+        <= P["rules"]["scenario"]["maximum"],
+        "percentage range",
+    )
     gross = r["gross_usd"]
-    amount = r["undrawn_usd"]
+    amount = r.get(scenario_base(r))
     cap = r["limit_usd"]
     require(
         gross is not None and (amount is not None or not percent), "incomplete exposure"
     )
-    delta = ((amount or 0) * percent + 50) // 100
-    new = gross - delta
+    delta = compute("scenario", "reduction", base=amount or 0, percent=percent)
+    new = compute("scenario", "result", gross=gross, reduction=delta)
     out = {
         "booked_usd": gross,
         "hypothetical_usd": new,
@@ -60,14 +82,24 @@ def scenario(r, percent, assess):
         "read_only": True,
         "undrawn_usd": amount,
         "reduction_pct": percent,
-        "rounding": "half up after summing whole USD",
+        "rounding": (
+            "floor"
+            if P["rules"]["scenario"]["reduction"][0] == "floorPercent"
+            else P["currency"]["rounding"].replace("-", " ")
+        )
+        + " "
+        + P["scenario"]["rounding"],
     }
     if assess:
         out.update(
             limit_usd=cap,
-            headroom_usd=cap - new if cap else None,
-            breach=new > cap if cap else None,
-            excess_usd=max(0, new - cap) if cap else None,
+            headroom_usd=compute("limits", "headroom", cap=cap, observed=new)
+            if cap
+            else None,
+            breach=qualifies("limit", {"excess": max(0, new - cap)}) if cap else None,
+            excess_usd=compute("limits", "excess", cap=cap, observed=new)
+            if cap
+            else None,
             decision="assessed" if cap else "no verified applicable approval",
         )
     return out
@@ -79,9 +111,11 @@ def displayed(row, plan):
         return result
     scope = row.get("_scope")
     require(scope is not None, "scenario requires a supported exposure scope")
-    complete = scope["gross_usd"] is not None and (
-        scope["undrawn_usd"] is not None or not plan.reduction_pct
-    )
+    with reporting_policy(scope.get("_credit", True)):
+        base = scenario_base(scope)
+        complete = scope["gross_usd"] is not None and (
+            scope.get(base) is not None or not plan.reduction_pct
+        )
     change = scenario(scope, plan.reduction_pct, True) if complete else {}
     result.update(
         reduction_usd=change.get("reduction_usd"),
@@ -170,25 +204,26 @@ class Service:
         ]
 
     def policy(self, plan, role):
+        controls = RESTRICTED["disclosure"]
         allow(plan.release in self.domains(role))
         if plan.reduction_pct is not None:
             allow(role in {"analyst", "combined"})
         if plan.source in credit_catalog.VIEWS:
             allow(
-                role in ("analyst", "combined")
+                role in controls["creditRoles"]
                 and plan.release in self.rt.meta.get("credit_releases", [])
             )
         if plan.subject_scope == "group_members":
             allow(
                 role in {"analyst", "combined"}
-                and plan.source in ("parties", "allocations")
+                and plan.source in controls["memberSources"]
                 and bool(plan.subjects)
             )
         if role.startswith("aggregate"):
             allow(
-                plan.source == "groups"
-                and plan.select == {"gross": "$gross_usd"}
-                and plan.measures == {"gross": ["sum", "gross"]}
+                plan.source == controls["source"]
+                and plan.select == controls["select"]
+                and plan.measures == controls["measures"]
                 and not (
                     plan.group_by
                     or plan.derive
@@ -206,7 +241,7 @@ class Service:
                 or isinstance(q, list)
                 and len(q) == 3
                 and q[0] == "eq"
-                and q[1] in ("$country", "$activity", "$region", "$band")
+                and q[1] in controls["dimensions"]
                 and isinstance(q[2], str)
                 and not q[2].startswith("$")
             )
@@ -222,23 +257,14 @@ class Service:
                 and not plan.measures
                 and not plan.derive
                 and all(isinstance(v, str) for v in plan.select.values())
-                and set(plan.select.values())
-                <= {"$gross_usd", "$name", "$known_usd", "$party", "$country", "$grade"}
+                and set(plan.select.values()) <= set(controls["relationshipFields"])
             )
         if role == "scenario":
             allow(
-                plan.source in ("groups", "parties")
+                plan.source in controls["scenarioSources"]
                 and all(
                     word not in canonical([plan.where, plan.select, plan.measures])
-                    for word in (
-                        "limits",
-                        "limit_usd",
-                        "headroom_usd",
-                        "$cap",
-                        ".cap",
-                        "breach",
-                        "utilization",
-                    )
+                    for word in controls["scenarioDenied"]
                 )
             )
 
@@ -362,9 +388,10 @@ class Service:
 
     def disclosure(self, c, ids, measure, version):
         # Restricted roles may request one cleared additive quantity only.
-        audience = "corporate-summary"
+        controls = RESTRICTED["disclosure"]
+        audience = controls["audience"]
         members = set(ids)
-        allow(len(members) >= 5)
+        allow(len(members) >= max(5, controls["minimum"]))
         for raw, metric, v in c.execute(
             "SELECT cohort,measure,version FROM releases WHERE audience=?", (audience,)
         ):
@@ -383,16 +410,17 @@ class Service:
         require(isinstance(args, dict), "arguments")
         limited = role.startswith("aggregate")
         if op == "discover":
+            controls = RESTRICTED["disclosure"]
             sources = ["groups"] if limited or role == "relationship" else sorted(FACTS)
             if role == "scenario":
-                sources = ["groups", "parties"]
+                sources = controls["scenarioSources"]
             credit_releases = (
                 [
                     r
                     for r in self.rt.meta.get("credit_releases", [])
                     if r in self.domains(role)
                 ]
-                if role in ("analyst", "combined")
+                if role in controls["creditRoles"]
                 else []
             )
             if not credit_releases:
@@ -409,6 +437,23 @@ class Service:
                 "sources": sources,
                 "credit_releases": credit_releases,
                 "credit_views": credit_catalog.VIEWS if credit_releases else {},
+                "business_policy": {
+                    "edition": P["id"] + "@" + credit_catalog.VERSION[:12],
+                    "binding": credit_catalog.VERSION,
+                    "basis": P["attribution"],
+                    "measures": P["measures"],
+                    "reports": P["reports"],
+                    "rules": P["rules"],
+                    "conditions": P["conditions"],
+                    "effective": P["effective"],
+                    "until": P["until"],
+                    "recorded": P["recorded"],
+                    "rating": P["rating"],
+                    "gross": P["gross"],
+                    "currency": P["currency"],
+                }
+                if credit_releases
+                else {},
                 "release_id": self.rt.version,
                 "operations": ["discover", "query", "status", "cancel", "page"]
                 + (
@@ -441,18 +486,15 @@ class Service:
             if requested:
                 cols = fields(requested)
                 if limited:
-                    cols = {"country", "region", "activity", "band", "gross_usd"}
-                if role == "relationship":
                     cols = {
-                        "gross_usd",
-                        "known_usd",
-                        "name",
-                        "country",
-                        "party",
-                        "grade",
+                        x[1:]
+                        for x in controls["dimensions"]
+                        + list(controls["select"].values())
                     }
+                if role == "relationship":
+                    cols = {x[1:] for x in controls["relationshipFields"]}
                 if role == "scenario":
-                    cols = cols - DECISIONS
+                    cols = {col for col in cols - DECISIONS if "utilization" not in col}
                 out.update(
                     fields=sorted(cols),
                     relations={}
@@ -479,7 +521,7 @@ class Service:
                         "exact": "All relationships to the selected records.",
                         "provider": "Only guarantees provided by the selected legal parties.",
                     }
-                if requested in {"parties", "allocations"} and role in {
+                if requested in controls["memberSources"] and role in {
                     "analyst",
                     "combined",
                 }:
@@ -575,6 +617,13 @@ class Service:
                     )
                     result = json.loads(data)
                     rows = result["rows"]
+                    if op in ("page", "explain", "scenario", "assess"):
+                        for item in rows:
+                            if "_scope" in item:
+                                item["_scope"]["_credit"] = (
+                                    plan.release
+                                    in self.rt.meta.get("credit_releases", [])
+                                )
                     page = args.get("cursor")
                     start = 0
                     if page:

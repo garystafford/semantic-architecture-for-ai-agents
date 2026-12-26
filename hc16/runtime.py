@@ -20,6 +20,15 @@ from .contract import (
     effective,
     require,
 )
+from .edition import (
+    REFERENCE,
+    dated,
+    explanation,
+    identity_at,
+    measure_names,
+    validate_policy,
+)
+from .edition import current as P
 from .graph import Graph
 from .native import Reader
 from .planner import NESTED, Evaluation, boolean, finish
@@ -50,6 +59,16 @@ class Runtime:
         self.version = sha(folder / "manifest.json")
         require(self.version == os.environ["MANIFEST_ID"], "stale manifest")
         self.meta = json.loads((folder / "manifest.json").read_text())
+        if self.meta.get("credit_releases"):
+            from . import credit_catalog as catalog
+
+            require(
+                self.meta.get("cover_version") == catalog.COVER_VERSION
+                and self.meta.get("credit_catalog") == catalog.VERSION
+                and self.meta.get("knowledge") == catalog.KNOWLEDGE,
+                "unverified policy edition",
+            )
+            validate_policy(catalog.RULES, catalog.BINDINGS, REFERENCE)
         self.gid = self.meta["graph"]
         require(
             self.gid == os.environ["GRAPH_VERSION"]
@@ -88,6 +107,8 @@ class Runtime:
 
     def lookup(self, name, q, kind, as_of, offset=0, limit=25):
         self.check()
+        if name in self.meta.get("credit_releases", []):
+            dated(as_of, as_of)
         require(as_of in MONTHS and offset >= 0 and 1 <= limit <= 100, "lookup")
         self.domain(name)
         with closing(readonly(self.folder / (name + ".sqlite"))) as ix:
@@ -102,6 +123,14 @@ class Runtime:
         }
 
     def run(self, plan, progress=lambda *_: None):
+        from .edition import reporting_policy
+
+        with reporting_policy(plan.release in self.meta.get("credit_releases", [])):
+            if plan.release in self.meta.get("credit_releases", []):
+                dated(plan.as_of, plan.known_at or plan.as_of)
+            return self._evaluate(plan, progress)
+
+    def _evaluate(self, plan, progress):
         from . import credit, credit_catalog
 
         if plan.source in credit_catalog.VIEWS:
@@ -150,24 +179,24 @@ class Runtime:
                         ).fetchone():
                             mapped.add(key)
                         else:
-                            match = ix.execute(
-                                "SELECT kyc FROM decisions WHERE local_id=? and valid_from<=? and valid_until>=? and substr(recorded,1,10)<=? ORDER BY recorded DESC LIMIT 1",
-                                (
-                                    key,
-                                    plan.as_of,
-                                    plan.as_of,
-                                    plan.known_at or plan.as_of,
-                                ),
-                            ).fetchone()
+                            versions = ix.execute(
+                                "SELECT valid_from,valid_until,recorded,kyc FROM decisions WHERE local_id=?",
+                                (key,),
+                            )
+                            match = identity_at(
+                                versions, plan.as_of, plan.known_at or plan.as_of
+                            )
                             require(
-                                match and match[0],
+                                match and match[3],
                                 "no unique accepted legal owner for this key",
                             )
-                            mapped.add(match[0])
+                            mapped.add(match[3])
                     selected = mapped
         graph = self.graph(audit) if not simple else None
         day = plan.as_of
         cut = plan.known_at or day
+        expanded = release in self.meta.get("credit_releases", [])
+        rules = credit_catalog.read_policy(graph) if expanded and graph else None
         ref = graph.reference(day) if graph else None
         scan_book = any(m[0] == "book_share" for m in plan.measures.values())
         require(not scan_book or domain != "retail", "corporate scope required")
@@ -191,7 +220,7 @@ class Runtime:
                 digest(db.manifest) == self.meta["releases"][release]["manifest"],
                 "inventory drift",
             )
-            packets = sorted(map(int, db.manifest["parts"]))
+            packets = list(db.covers())
             if selected and not scan_book:
                 packets = sorted(
                     {
@@ -207,7 +236,7 @@ class Runtime:
                 packets = [0]
             rates = (
                 effective(
-                    db.read_part(0, ["fx"])["fx"],
+                    db.read_cover(0, ["fx"])["fx"],
                     day,
                     cut,
                     ("currency", "quote", "valued", "rate_type"),
@@ -220,20 +249,49 @@ class Runtime:
                 for r in rates
                 if r["valued"] == day
                 and r["recorded"][:10] <= cut
-                and r["quote"] == "USD"
-                and r["rate_type"] == "close"
+                and r["quote"] == P["currency"]["quote"]
+                and r["rate_type"] == P["currency"]["rate"]
             }
             require(
-                (fx.get("USD") in (None, 10000)) and all(r > 0 for r in fx.values()),
+                (
+                    fx.get(P["currency"]["quote"])
+                    in (None, P["rules"]["fx"]["quotePerUnit"])
+                )
+                and all(r > 0 for r in fx.values()),
                 "invalid FX",
             )
             for j, i in enumerate(packets):
                 progress(j, len(packets))
                 if simple:
-                    data = db.read_part(i, simple)
+                    data = db.read_cover(i, simple)
                     w = local_rows(data, plan, i)
                 else:
-                    data = db.read_part(i, set(FIELDS) - {"fx", "postings"})
+                    data = db.read_cover(i, set(FIELDS) - {"fx", "postings"})
+                    if rules:
+                        require(
+                            db.manifest["credit"] == credit_catalog.INVENTORY,
+                            "unverified lending inventory",
+                        )
+                        claims = credit.rows_at(
+                            db.read_cover(i, ["liabilities", "obligations"]), day, cut
+                        )
+                        data["verified_joint"] = credit.joint_claims(claims, rules)
+                        data["assigned_primary"] = {
+                            o["facility"]: o["borrower_id"]
+                            for o in claims["obligations"]
+                        }
+                        require(
+                            all(
+                                data["assigned_primary"][o["facility"]]
+                                == o["borrower_id"]
+                                for o in claims["obligations"]
+                            ),
+                            "conflicting primary assignments",
+                        )
+                        data["compare_members"] = plan.source == "groups" and bool(
+                            set(referenced([plan.select, plan.where]))
+                            & set(credit_catalog.BINDINGS["derived"]["groups"].split())
+                        )
                     statements = {
                         r["account"]
                         for r in data["statements"]
@@ -244,9 +302,13 @@ class Runtime:
                         and r["account"] not in statements
                         for r in data["accounts"]
                     )
-                    use_entries = ledger or reconstruct
+                    use_entries = (
+                        ledger
+                        or reconstruct
+                        or P["rules"]["ledger"]["requireReconciliation"]
+                    )
                     if use_entries:
-                        data.update(db.read_part(i, ["postings"]))
+                        data.update(db.read_cover(i, ["postings"]))
                     data["fx"] = rates
                     w = World(
                         data,
@@ -279,7 +341,7 @@ class Runtime:
             audit.extend(db.audit)
         progress(len(packets), len(packets))
         require(
-            not scan_book or len(packets) == len(db.manifest["parts"]),
+            not scan_book or len(packets) == len(db.covers()),
             "denominator scope",
         )
         rows = finish(
@@ -311,6 +373,41 @@ class Runtime:
             "sources": sorted({r[0] for r in audit}),
             "seconds": round(time.monotonic() - tic, 3),
         }
+        if expanded:
+            fields = set(referenced([plan.select, plan.where]))
+            names = measure_names(fields, plan.reduction_pct is not None)
+            mapping = {
+                alias: measure_names(set(referenced(expr)))
+                for alias, expr in plan.select.items()
+            }
+            for alias, expression in [*plan.measures.items(), *plan.derive.items()]:
+                parents = {
+                    k
+                    for operand in expression[1:]
+                    if isinstance(operand, str)
+                    for k in mapping.get(operand, [])
+                }
+                mapping[alias] = sorted(parents | {"aggregate"})
+            if (plan.measures or plan.derive) and "aggregate" not in names:
+                names.append("aggregate")
+            definitions = {k: explanation(k, day, cut) for k in names}
+            summary.update(
+                binding=credit_catalog.VERSION,
+                definition=definitions[names[0]]
+                if names
+                else {
+                    "measure": "source observation",
+                    "source": plan.source,
+                    "as_of": day,
+                    "known_by": cut,
+                    "edition": credit_catalog.VERSION,
+                },
+                definitions=definitions,
+                fields=sorted(fields),
+                population=plan.source,
+                result_type="source observation" if not names else "policy measure",
+                applied_measures=mapping,
+            )
         if plan.source == "movements":
             summary.update(
                 attribution="confirmed joint servicing links only",
@@ -432,7 +529,8 @@ class Runtime:
                 values["_native"] = native
             if plan.measures and "$collateral_usd" in plan.select.values():
                 values["_assets"] = [
-                    (x["pledge"], x["usd"]) for x in w.links[kind, key]["pledges"]
+                    (x[P["rules"]["aggregate"]["assetKey"]], x["usd"])
+                    for x in w.links[kind, key]["pledges"]
                 ]
             if not plan.measures and kind in ("parties", "groups", "movements"):
                 rel = w.links[kind, key]
@@ -451,6 +549,12 @@ class Runtime:
                     ]
                     if rel[t]
                 }
+                if "_included" in r:
+                    values["_evidence"].update(
+                        included_facilities=r["_included"],
+                        excluded_joint_only=r["_excluded"],
+                        acquired_members=r.get("_acquired", []),
+                    )
                 if kind == "movements":
                     values["_evidence"]["postings"] = [
                         x["_key"][1] for x in rel["postings"]
@@ -462,6 +566,7 @@ class Runtime:
                             "scope",
                             "gross_usd",
                             "undrawn_usd",
+                            "primary_undrawn_usd",
                             "limit_usd",
                             "party",
                             "root",

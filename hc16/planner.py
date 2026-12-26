@@ -15,32 +15,14 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import credit_catalog
 from .contract import DIRS, FIELDS, MONTHS, START, canonical, require
+from .edition import current as policy_settings
 from .native import check_name
 from .semantics import unique
 from .stream import Stream
 from .vocabulary import check_identifiers, code
 
-NATIVE = {
-    "balance",
-    "amount",
-    "opening",
-    "credit",
-    "debit",
-    "delta",
-    "face",
-    "committed",
-    "allocated_balance",
-    "movement_minor",
-    "group_movement_minor",
-    "inflow_minor",
-    "outflow_minor",
-}
-NATIVE.update(
-    f
-    for fields_ in credit_catalog.VIEWS.values()
-    for f in fields_.split()
-    if f.endswith("_minor")
-)
+NATIVE = set(credit_catalog.BINDINGS["units"]["native"])
+REPORTING = set(credit_catalog.BINDINGS["units"]["reporting"])
 FACTS = set(FIELDS) | set(credit_catalog.VIEWS) | {"groups", "allocations", "movements"}
 PROTECTED = {
     "bounds",
@@ -100,22 +82,9 @@ DEFAULTS = {
 def fields(t):
     if t in credit_catalog.VIEWS:
         return set(credit_catalog.VIEWS[t].split())
-    derived = {
-        "parties": "root root_name is_root standalone child_count descendant_count country activity headquarters risk_country sites grade grade_issue band region section grade_order name drawn_usd undrawn_usd gross_usd known_usd scope limit_usd headroom_usd facility_count members collateral_usd attribution_issue ownership_issue",
-        "movements": "party name parent_country root currency movement_minor group_movement_minor inflow_minor outflow_minor entry_count",
-        "accounts": "balance basis balance_usd facility drawn_usd overdraft",
-        "postings": "historical_root reporting_root",
-        "statements": "owner currency",
-        "holders": "allocated_balance currency owner",
-        "lines": "joint_owner shared drawn_usd undrawn_usd commitment_usd gross_usd root attributed",
-        "sureties": "gross_usd root attributed",
-        "trades": "gross_usd root attributed",
-        "marks": "usd historical_usd constant_usd",
-        "pledges": "usd shared",
-        "allocations": "facility branch drawn_usd allocated_usd weight_bp",
-    }
+    derived = credit_catalog.BINDINGS["derived"]
     if t == "groups":
-        return fields("parties")
+        return fields("parties") | set(derived["groups"].split())
     base = set(FIELDS.get(t, [])) | set(derived.get(t, "").split())
     if t in DIRS.values():
         base.add("identity")
@@ -138,89 +107,7 @@ def fields(t):
     return base - PROTECTED
 
 
-RELS = {
-    "parties": {
-        **{
-            t: t
-            for t in (
-                "accounts",
-                "holders",
-                "statements",
-                "lines",
-                "trades",
-                "marks",
-                "sureties",
-                "pledges",
-                "postings",
-                "ratings",
-                "limits",
-                "filings",
-                "roles",
-                "declarations",
-                "edges",
-                "allocations",
-                *DIRS.values(),
-            )
-        },
-        "descendants": "parties",
-        "children": "parties",
-        "ancestors": "parties",
-        "members": "parties",
-        "parent_group": "parties",
-        "group": "groups",
-        "outgoing": "edges",
-        "obligations": "lines",
-    },
-    "accounts": {
-        "lines": "lines",
-        "postings": "postings",
-        "holders": "holders",
-        "statements": "statements",
-        "branches": "branches",
-    },
-    "lines": {
-        t: t
-        for t in (
-            "accounts",
-            "pledges",
-            "allocations",
-            "weights",
-            "postings",
-            "security",
-            "co_borrowers",
-        )
-    },
-    "trades": {"marks": "marks"},
-    "pledges": {"lines": "lines"},
-    "customers": {
-        "accounts": "accounts",
-        "postings": "postings",
-        "statements": "statements",
-    },
-    "borrowers": {"lines": "lines", "sureties": "sureties"},
-    "subjects": {"ratings": "ratings", "limits": "limits"},
-    "counterparties": {"trades": "trades"},
-}
-RELS["groups"] = RELS["parties"]
-RELS["movements"] = {
-    "company": "parties",
-    "group": "groups",
-    "accounts": "accounts",
-    "lines": "lines",
-    "postings": "postings",
-}
-for kind in (
-    "accounts",
-    "postings",
-    "lines",
-    "sureties",
-    "trades",
-    "marks",
-    "ratings",
-    "limits",
-    *DIRS.values(),
-):
-    RELS.setdefault(kind, {})["company"] = "parties"
+RELS = credit_catalog.BINDINGS["relations"]
 
 
 def legacy_obligations(expr):
@@ -598,7 +485,7 @@ def total(op, vs):
     if op == "distinct":
         return len(set(map(canonical, vs)))
     if op == "sum":
-        return sum(vs)
+        return sum(vs) if vs else policy_settings["rules"]["aggregate"]["emptySum"]
     if not vs:
         return None
     if op == "first":
@@ -752,11 +639,7 @@ class Evaluation:
                 c = b[v].get("currency")
                 require(c is not None, "currency metadata absent")
                 return {c}
-            return (
-                {"USD-reporting"}
-                if f.endswith("_usd") or f in ("usd", "cap")
-                else set()
-            )
+            return {"USD-reporting"} if f in REPORTING else set()
         if not isinstance(x, list):
             return set()
         op, *args = x
@@ -862,11 +745,18 @@ def aggregate(plan, items, book, unknown):
                     s = sorted(values)
                     i = (len(s) - 1) * m[2]
                     lo = int(i)
-                    v = s[lo] + (s[min(lo + 1, len(s) - 1)] - s[lo]) * (i - lo)
+                    v = (
+                        s[lo]
+                        if policy_settings["rules"]["aggregate"]["percentile"]
+                        == "lower"
+                        else s[lo] + (s[min(lo + 1, len(s) - 1)] - s[lo]) * (i - lo)
+                    )
             elif op in ("book_share", "peer_share"):
                 require(
-                    plan.select[m[1]] == "$gross_usd"
-                    and plan.source in ("groups", "parties"),
+                    plan.select[m[1]]
+                    == policy_settings["rules"]["aggregate"]["bookField"]
+                    and plan.source
+                    in policy_settings["rules"]["aggregate"]["shareSources"],
                     "share requires gross",
                 )
                 denom = (
@@ -878,7 +768,10 @@ def aggregate(plan, items, book, unknown):
                 v = (
                     None
                     if unknown or not denom or num is None
-                    else round(100 * num / denom, 6)
+                    else round(
+                        100 * num / denom,
+                        policy_settings["rules"]["aggregate"]["precision"],
+                    )
                 )
             else:
                 v = total(op, values)
