@@ -44,19 +44,19 @@ Choose **Explain** on a credit report row to see the calculation and supporting 
 
 ## Restart on the installed demo machine
 
-Keep the five source services running. Set `OPENAI_API_KEY` or set `ESI_OPENAI_ENV_FILE` to the path of a private file containing the key for the analyst process. Use the repository Python environment, set `HC16_HOME` to the existing local installation and run these commands from the 2.0 worktree. Skip deployment when the separate containers are already healthy.
+Keep the five source services running. Set `OPENAI_API_KEY` or set `ESI_OPENAI_ENV_FILE` to the path of a private file containing the key for the analyst process. Use the repository Python environment, set `HC16_HOME` to the existing local installation and run these commands from the 2.0 worktree. The first upgrade requires the new internal Docker network and current policy publication. If the installed bank still uses the earlier credit2_portfolio2 publication, run `python -m scripts.h16_publish credit2_docker h16v5port2 h16worked --baseline r2` once after setting HC16_HOME. This reads the existing records and creates a new bundle. Keep the old bundle for rollback. Skip the deploy step only when the current platform and network are already running.
 
 ```sh
 export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
-python -m scripts.deploy credit2_portfolio2
+python -m scripts.deploy credit2_docker
 deployment/credit2
 ```
 
 The header identifies the provider. When no key is configured, **Ask analyst** is disabled. Set `HC16_PAID_ENABLED=0` to disable paid requests even with a key. No OpenAI request is made at startup. The agent sends questions and relevant synthetic context to OpenAI when you ask. The service checks access and calculates the amounts.
 
-For **local validation only**, run Ollama with the [configured model](#choose-a-model) installed and use `deployment/credit2 --validate-local`. Open [the validation analyst](http://127.0.0.1:8899/). It connects to the same bank and never uses OpenAI. The normal analyst on port 8898 never calls Ollama.
+For **local validation only**, run Ollama with the [configured model](#choose-a-model) installed and use `deployment/credit2 --validate-local`. Open [the validation analyst](http://127.0.0.1:8899/). This optional second instance uses Docker Desktop’s `host.docker.internal` to reach Ollama on the host. It connects to the same bank and never uses OpenAI. Stop it with `docker stop application-validation-analyst-1`. The normal analyst on port 8898 never calls Ollama.
 
-The 2.0 services use the Docker project `harbor-credit2`, its own graph and job volumes, API port 8098 and a separate `credit2.env`. The original services remain on their existing ports. The analyst runs in the foreground. The deployment command reuses the immutable publication. Never reload an existing population name.
+The 2.0 services use the Docker project `harbor-credit2`, its own graph and job volumes, API port 8098 and a separate `credit2.env`. The original services remain on their existing ports. The launcher builds the analyst image, starts the application in the background, and waits for the semantic API and graph. It mounts only the combined role token, the audit directory, and an optional dedicated OpenAI key file. Use an absolute path for that file and keep unrelated credentials out of it. Environment keys are visible to Docker administrators. The analyst calls `http://semantic:8000` over the internal `harbor-credit2_analyst` network. Only the browser uses port 8898. Run `docker stop application-analyst-1` to stop the analyst independently. The deployment command reuses the immutable publication. Never reload an existing population name.
 
 To upgrade the earlier $54.94 billion portfolio, follow the [three commands in the portfolio guide](credit2-portfolio.md#verification-and-recovery). They reuse the existing Alba example and preserve the previous release for rollback.
 
@@ -65,12 +65,12 @@ For a new installation with the baseline `r2` already provisioned and no existin
 ```sh
 python -m scripts.h16_load h16v5port2 corporate 250 1616
 python -c 'from scripts.h16_load import main; from scripts.credit_example import records; main("h16worked","corporate",2,1616,producer=records)'
-python -m scripts.h16_publish credit2_portfolio2 h16v5port2 h16worked --baseline r2
+python -m scripts.h16_publish credit2_docker h16v5port2 h16worked --baseline r2
 ```
 
 ## Choose a model
 
-The [analyst defaults](../deployment/credit2-models.json) are GPT-6.2 Sol with medium reasoning for OpenAI and Qwen3 4B for local validation. Override them when starting the analyst. No database or container changes are required.
+The [analyst defaults](../deployment/credit2-models.json) are GPT-6.2 Sol with medium reasoning for OpenAI and Qwen3 4B for local validation. Override them when starting the analyst. Rerun the launcher to apply changes without reloading the bank.
 
 ```sh
 HC16_OPENAI_MODEL="your-model-id" deployment/credit2
@@ -84,10 +84,12 @@ For local validation, set `HC16_OLLAMA_MODEL` to an installed model tag and laun
 
 The [portfolio regression](credit2-regression.md) covers the 231 original scenarios. It includes hosted GPT-6.2 Sol and local Qwen3 4B results and separate checks of all 151 corporate questions on the complete portfolio.
 
-Run the following against the installed demo from the worktree. The live checks use both REST and MCP with the local combined analyst account. They do not invoke a model.
+Run the following against the installed demo from the worktree with Node.js 20 or newer and the repository Python environment. The live checks use both REST and MCP with the local combined analyst account. They do not invoke a model.
 
 ```sh
 python -m pytest -q @tests/unit.txt
+node deployment/verify-analyst.mjs
+EXPLORER_PORT=10445 node deployment/explorer/verify.mjs
 HC16_PORT=8098 python -m scripts.credit_checks worked
 HC16_PORT=8098 python -m scripts.credit_checks selected
 HC16_PORT=8098 python -m scripts.credit_checks credit

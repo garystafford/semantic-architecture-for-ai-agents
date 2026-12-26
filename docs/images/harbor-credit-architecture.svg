@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="934" viewBox="0 0 1200 934" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="885" viewBox="0 49 1200 885" role="img" aria-labelledby="title desc">
   <title id="title">Harbor Credit 2.0 request paths</title>
-  <desc id="desc">The browser opens the local Python agent or Graph Explorer. The agent calls OpenAI for natural language questions and the semantic API for reports. Graph Explorer reads ontology definitions from Fuseki. The semantic API queries Fuseki and reads five independent banking databases. Docker runs three knowledge-platform containers and five data-sources containers.</desc>
+  <desc id="desc">The browser opens the containerized AI analyst agent or Graph Explorer. The agent calls OpenAI for natural language questions and the semantic API for reports. Graph Explorer reads ontology definitions from Fuseki. The semantic API queries Fuseki and reads five independent banking databases. Docker runs one application container, three knowledge-platform containers, and five data-sources containers.</desc>
   <defs>
     <style>
       text {font-family: Arial, Helvetica, sans-serif; fill: #122d46; text-anchor: middle}
@@ -22,22 +22,23 @@
     <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path fill="#07766c" d="M0 0L10 5 0 10Z"/></marker>
   </defs>
   <rect x="0" y="0" width="1200" height="934" rx="0" fill="#ffffff" stroke="none" stroke-width="2"/>
-  <!-- Desktop and cloud. Arrows point from caller to service. -->
-  <rect x="395" y="12" width="410" height="328" rx="14" fill="#e8f2ff" stroke="none" stroke-width="2"/>
-  <text class="zone local" x="484" y="48">LOCAL WORKSTATION</text>
+  <!-- Browser, application, and cloud. Arrows point from caller to service. -->
   <rect x="419" y="65" width="362" height="71" rx="14" fill="#ffffff" stroke="#b2cfe9" stroke-width="2"/>
   <text class="label" x="600" y="110">Web browser</text>
-  <path class="call" d="M600 136V190"/>
-  <text class="path" x="661" y="170">HTTP</text>
-  <rect x="419" y="193" width="362" height="125" rx="14" fill="#17549a" stroke="none" stroke-width="2"/>
-  <text class="label light" x="600" y="232">Analyst agent</text>
-  <text class="note light" x="600" y="265">Python · port 8898</text>
-  <text class="note light" x="600" y="295">Plans queries and runs reports</text>
+  <path class="call" d="M600 136V171"/>
+  <text class="path" x="661" y="166">HTTP</text>
+  <rect x="395" y="174" width="410" height="177" rx="14" fill="#e8f2ff"/>
+  <text class="zone local" x="447" y="201">APPLICATION / 1 CONTAINER</text>
+  <rect x="414" y="211" width="372" height="127" rx="14" fill="#17549a"/>
+  <path class="glyph" transform="translate(433 227)" stroke="#fff" d="M1 7L14 0 27 7V22L14 29 1 22ZM1 7L14 14 27 7M14 14V29M8 3.5L21 10.5"/>
+  <text class="label light" x="600" y="250">AI analyst agent</text>
+  <text class="note light" x="600" y="285">OpenAI Python SDK</text>
+  <text class="note light" x="600" y="316">Tool orchestration · port 8898</text>
   <rect x="18" y="193" width="268" height="125" rx="14" fill="#102f4c" stroke="none" stroke-width="2"/>
   <text class="zone cloud" x="67" y="226">OPENAI CLOUD</text>
   <text class="label light" x="152" y="263">Responses API</text>
-  <text class="note light" x="152" y="294">Configured model</text>
-  <path class="call" d="M419 255H290"/>
+  <text class="note light" x="152" y="294">Remote model inference</text>
+  <path class="call" d="M414 255H290"/>
   <text class="path" x="352" y="241">HTTPS</text>
   <!-- Knowledge platform. Explorer only accesses the definitions endpoint. -->
   <path fill="#f0eefb" d="M824 180Q824 162 842 162H1170Q1188 162 1188 180V576Q1188 594 1170 594H30Q12 594 12 576V381Q12 363 30 363H806Q824 363 824 345Z"/>
@@ -52,7 +53,7 @@
   <path class="call" d="M1006 329V430"/>
   <rect x="906" y="363" width="200" height="35" rx="0" fill="#f0eefb" stroke="none" stroke-width="2"/>
   <text class="path app" x="1006" y="388">Definitions only</text>
-  <path class="call" d="M600 318V430"/>
+  <path class="call" d="M600 338V430"/>
   <rect x="512" y="356" width="176" height="36" rx="16" fill="#fff" stroke="#cecde1" stroke-width="2"/>
   <text class="path" x="600" y="381">REST or MCP</text>
   <rect x="36" y="433" width="662" height="137" rx="14" fill="#ffffff" stroke="#c9c3e6" stroke-width="2"/>

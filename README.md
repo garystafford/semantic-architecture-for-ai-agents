@@ -9,15 +9,15 @@ The [synthetic portfolio](docs/credit2-portfolio.md) covers **258 corporate grou
 
 ## Architecture
 
-[![Harbor Credit 2.0 architecture. The browser opens the local analyst agent or Graph Explorer. The agent calls OpenAI and the semantic API. The API queries Fuseki and five banking databases.](docs/images/harbor-credit-architecture.png)](docs/images/harbor-credit-architecture.svg)
+[![Harbor Credit 2.0 architecture. The browser opens the containerized AI analyst agent or Graph Explorer. The agent calls OpenAI and the semantic API. The API queries Fuseki and five banking databases.](docs/images/harbor-credit-architecture.png)](docs/images/harbor-credit-architecture.svg)
 
-[Full-size diagram](docs/images/harbor-credit-architecture.svg) · [`knowledge-platform`](compose.knowledge-platform.yaml) · [`data-sources`](compose.data-sources.yaml)
+[Full-size diagram](docs/images/harbor-credit-architecture.svg) · [`application`](compose.application.yaml) · [`knowledge-platform`](compose.knowledge-platform.yaml) · [`data-sources`](compose.data-sources.yaml)
 
-Harbor Credit 2.0 runs the three `knowledge-platform` services under the Docker Compose project name `harbor-credit2`. The five banking databases run in `data-sources`.
+Docker Compose runs **nine containers** in three projects. The `application` project runs the AI analyst. The `knowledge-platform` stack runs as `harbor-credit2` with the semantic API, Fuseki, and Graph Explorer. The five banking databases run in `data-sources`. Only the semantic API joins the analyst’s internal network and the banking network.
 
 The browser opens two views. The **analyst workspace** runs credit reports. **[Graph Explorer](docs/graph-explorer.md)** shows the bank’s ontology and can read only its definitions. To inspect actual company relationships, choose **Relationships** in the analyst workspace.
 
-1. **Plan the request.** The [Python agent](demo/analyst.py) runs on the local workstation. For a question in plain English, it asks the configured OpenAI model to select a report or build a structured query. Report buttons skip the model. Both paths call the [semantic API](hc16/api.py) over REST or Model Context Protocol (MCP).
+1. **Plan the request.** The [AI analyst](demo/analyst.py) serves the workspace on port 8898 and orchestrates tool calls. For a question in plain English, the OpenAI Python SDK inside the container calls the Responses API over HTTPS. The configured model runs in OpenAI Cloud and decides whether to select a report or build a structured query. Report buttons skip the model. Both paths call the [semantic API](hc16/api.py) over REST or Model Context Protocol (MCP).
 2. **Identify the group.** The API checks access and [queries Fuseki](hc16/graph.py) for the companies the parent controlled on the reporting date. The [ontology](esi/finance.ttl) defines corporate control. A separate [publisher](scripts/h16_publish.py) verifies and links records across systems before the graph is deployed.
 3. **Calculate exposure.** The API [reads the relevant records](hc16/native.py) from the five banking systems, applies the [published credit policies](docs/credit-policy.md) and returns the figures with supporting evidence. Balances, payments and valuations stay in their source databases. The model has no database credentials.
 
@@ -37,7 +37,7 @@ Gross exposure includes full credit commitments, active guarantees at face value
 
 ### Reproduce the result
 
-Start the analyst with `deployment/credit2` from the repository root. This requires the [installed 2.0 services and published bank](docs/credit2.md#restart-on-the-installed-demo-machine). The populated databases, graph release and credentials live outside Git.
+Build and start the analyst container with `deployment/credit2` from the repository root. This requires the [installed 2.0 services and published bank](docs/credit2.md#restart-on-the-installed-demo-machine). The populated databases, graph release and credentials live outside Git.
 
 1. Open the [analyst workspace](http://127.0.0.1:8898/). Choose **Corporate credit · 2.0** and **December 31, 2025**.
 2. Search for **Bennett Motor Group** and select **Bennett Motor Group Ltd**.

@@ -26,7 +26,7 @@ services:
       MANIFEST_ID: ${MANIFEST_ID:?}
     depends_on: [ontology]
     restart: unless-stopped
-    networks: [private, bank]
+    networks: [private, bank, analyst]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
       interval: 10s
@@ -70,6 +70,7 @@ services:
 
 networks:
   private: {internal: true}
+  analyst: {internal: true}
   local: {}
   bank:
     external: true
