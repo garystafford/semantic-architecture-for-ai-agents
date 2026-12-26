@@ -31,7 +31,8 @@ from hc16.contract import canonical, digest, require
 from hc16.native import root
 from hc16.planner import NESTED, Plan, summary_plan
 
-SERVICE = "http://127.0.0.1:" + (
+CONTAINER = os.getenv("HC16_CONTAINER_ANALYST") == "1"
+SERVICE = "http://semantic:8000" if CONTAINER else "http://127.0.0.1:" + (
     "8097" if os.getenv("HC16_VALIDATION") == "1" else os.getenv("HC16_PORT", "8096")
 )
 
@@ -295,7 +296,9 @@ async def generate(messages, *, schema=None):
     require(config["provider"] == "ollama-validation", "Invalid provider")
     async with httpx.AsyncClient(trust_env=False, timeout=180) as http:
         result = await http.post(
-            "http://127.0.0.1:11434/api/chat",
+            "http://host.docker.internal:11434/api/chat"
+            if CONTAINER
+            else "http://127.0.0.1:11434/api/chat",
             json={
                 "model": config["id"],
                 "stream": False,
@@ -1091,6 +1094,17 @@ def app_for(principal, port, *, provider=generate, audit_path=None, meter=None):
         )
         return response
 
+    @app.get("/ready")
+    async def ready():
+        try:
+            async with httpx.AsyncClient(trust_env=False, timeout=5) as http:
+                response = await http.get(SERVICE + "/ready")
+                if response.is_success and response.json().get("ready"):
+                    return {"ready": True}
+        except (httpx.HTTPError, ValueError):
+            pass
+        return JSONResponse({"ready": False}, status_code=503)
+
     @app.get("/")
     async def home():
         html = Path(__file__).with_name("analyst.html").read_text()
@@ -1200,7 +1214,7 @@ if __name__ == "__main__":
     opts = p.parse_args()
     uvicorn.run(
         app_for(opts.principal, opts.port),
-        host="127.0.0.1",
+        host="0.0.0.0" if CONTAINER else "127.0.0.1",
         port=opts.port,
         access_log=False,
     )

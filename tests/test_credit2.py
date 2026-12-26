@@ -796,22 +796,38 @@ def test_credit2_launcher_isolates_local_validation(tmp_path):
     launcher = tmp_path / "deployment" / "credit2"
     launcher.parent.mkdir()
     shutil.copy(Path(__file__).parents[1] / "deployment" / "credit2", launcher)
-    python = tmp_path / ".venv/bin/python"
-    python.parent.mkdir(parents=True)
-    python.write_text(
-        '#!/bin/sh\necho "$HC16_PROVIDER $HC16_PAID_ENABLED $HC16_PORT $HC16_VALIDATION $6 ${OPENAI_API_KEY:+has-key}"\n'
+    docker = tmp_path / "docker"
+    docker.write_text(
+        '#!/bin/sh\necho "$HC16_PROVIDER $HC16_PAID_ENABLED $ANALYST_PORT '
+        '${OPENAI_API_KEY:+has-key} $*"\n'
     )
-    python.chmod(0o700)
-    env = dict(os.environ, OPENAI_API_KEY="fixture", HC16_PROVIDER="local")
+    docker.chmod(0o700)
+    env = dict(
+        os.environ,
+        PATH=str(tmp_path) + os.pathsep + os.environ["PATH"],
+        HC16_HOME=str(tmp_path),
+        OPENAI_API_KEY="fixture",
+        ESI_OPENAI_ENV_FILE="/private/fixture",
+        HC16_PROVIDER="local",
+    )
     env.pop("HC16_PAID_ENABLED", None)
 
     def launch(*args):
         return subprocess.check_output([launcher, *args], env=env, text=True).strip()
 
-    assert launch() == "openai 1 8098 0 8898 has-key"
-    assert launch("--validate-local") == "ollama-validation 0 8098 0 8899"
+    normal = launch()
+    assert normal.startswith("openai 1 8898 has-key compose")
+    assert "-p application -f compose.application.yaml" in normal
+    assert "up -d --build --wait" in normal
+    local = launch("--validate-local")
+    assert local.startswith("ollama-validation 0 8899  compose")
+    assert "-p application-validation " in local
+    assert "analyst-key.yaml" not in local
     env["HC16_PAID_ENABLED"] = "0"
-    assert launch() == "openai 0 8098 0 8898 has-key"
+    assert launch().startswith("openai 0 8898  compose")
+    env.pop("OPENAI_API_KEY")
+    env["HC16_PAID_ENABLED"] = "1"
+    assert "analyst-key.yaml" in launch()
     with pytest.raises(subprocess.CalledProcessError):
         launch("--validate-locally")
 

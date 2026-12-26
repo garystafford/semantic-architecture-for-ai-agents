@@ -37,7 +37,7 @@ def create_app(service=None):
         streamable_http_path="/",
         transport_security=TransportSecuritySettings(
             enable_dns_rebinding_protection=True,
-            allowed_hosts=["127.0.0.1:*", "localhost:*", "testserver"],
+            allowed_hosts=["127.0.0.1:*", "localhost:*", "semantic:8000", "testserver"],
             allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
         ),
     )

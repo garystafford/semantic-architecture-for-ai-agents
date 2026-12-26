@@ -36,14 +36,14 @@ From the installed worktree with HC16_HOME configured, run the following with a 
 HC16_PORT=8098 python -m scripts.credit_portfolio_checks output/credit2/portfolio-recheck
 ```
 
-The current population is `h16v5port2` in bundle `credit2_portfolio2`. It uses **Bennett Motor Group Ltd** for the parent company in the credit limit walkthrough. Only the name and search aliases changed. The party ID, group membership and financial records are unchanged.
+The current population is `h16v5port2` in bundle `credit2_docker`. It uses **Bennett Motor Group Ltd** for the parent company in the credit limit walkthrough. The Docker deployment republishes the current ontology and policies over the same source population. The party ID, group membership, and financial records are unchanged.
 
-To restore the earlier $54.94 billion publication (`h16v5port`) on this machine, run `python -m scripts.deploy credit2_portfolio`. For the older 226-group book, run `python -m scripts.deploy credit2_book`. After a switch, refresh the analyst and start a new analysis. Keep the older population and its test results separate.
+Use the matching historical code and policy version for rollback. To restore the earlier $54.94 billion publication (`h16v5port`) on this machine, run `python -m scripts.deploy credit2_portfolio`. For the older 226-group book, run `python -m scripts.deploy credit2_book`. After a switch, refresh the analyst and start a new analysis. Keep the older population and its test results separate.
 
 To reproduce the demo from the original seed on a fresh installation with the five database services and the Alba example, use these commands. The loader and publisher require unused release and bundle names.
 
 ```sh
 python -m scripts.h16_load h16v5port2 corporate 250 1616
-python -m scripts.h16_publish credit2_portfolio2 h16v5port2 h16worked --baseline r2
-python -m scripts.deploy credit2_portfolio2
+python -m scripts.h16_publish credit2_docker h16v5port2 h16worked --baseline r2
+python -m scripts.deploy credit2_docker
 ```

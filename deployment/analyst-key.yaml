@@ -1,0 +1,8 @@
+services:
+  analyst:
+    environment:
+      ESI_OPENAI_ENV_FILE: /run/secrets/openai.env
+    secrets: [openai.env]
+secrets:
+  openai.env:
+    file: ${ESI_OPENAI_ENV_FILE:?}
