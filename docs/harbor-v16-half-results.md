@@ -2,7 +2,7 @@
 
 **December 22, 2026 · Completed · Unscored diagnostic**
 
-The run covered 116 of 231 scenarios, chosen across all 30 families. Each had a REST check and an MCP check in the actual browser UI. The [frozen selection](harbor-v16-half.txt) retained boundary cases and known faults. The [execution contract](harbor-v16-half-run.md) defines the scope and the $5 ceiling. Restricted local evidence includes the [interactive results](../output/v16/half1/report.html) and [receipt](../output/v16/half1/receipt.json). They are excluded from Git.
+The run covered 116 of 231 scenarios, chosen across all 30 families. Each had a REST check and an MCP check in the actual browser UI. The [frozen selection](harbor-v16-half.txt) retained boundary cases and known faults. The [execution contract](harbor-v16-half-run.md) defines the scope and the $5 ceiling. Restricted local evidence includes the interactive results and receipt. They are excluded from Git.
 
 **Decision.** Keep the release in validation. Five scenarios exposed nine incorrect answers about guarantees. The approved aggregate-only questions also need work. The other 115 scenarios remain untested in this run.
 
@@ -37,7 +37,7 @@ Separate model calls produced separate plans. A difference between REST and MCP 
 
 ## Execution and cost
 
-There were 214 hosted interactions and 18 access checks. Of the hosted interactions, 162 used one request, 45 used two and seven used three. The model was `gpt-6.2-sol` at medium reasoning on the OpenAI Responses API, using the Phase 8 credential source. No local model or automatic provider retry was used.
+There were 214 hosted interactions and 18 access checks. Of the hosted interactions, 162 used one request, 45 used two and seven used three. The model was `gpt-6.2-sol` at medium reasoning on the OpenAI Responses API. No local model or automatic provider retry was used.
 
 The 273 completed requests reported 618,816 input tokens, including 453,528 cached, and 29,915 output tokens, including 9,301 reasoning tokens. At [standard short-context rates](https://developers.openai.com/api/docs/pricing/), the estimated cost is **$0.6750788**. Charging every input at the uncached rate would give $1.536782. The usage estimate is separate from invoice confirmation. The initial projection assumed more requests per question, longer responses and no caching.
 

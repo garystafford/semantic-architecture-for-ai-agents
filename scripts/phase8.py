@@ -285,12 +285,11 @@ def main():
         "Missing local checks",
     )
     check_release()
+    # Historical runs require an explicitly selected credential file.
     os.environ.pop("OPENAI_API_KEY", None)
-    os.environ["ESI_OPENAI_ENV_FILE"] = str(
-        Path.home() / "Documents/projects/neuralvox-openai/.env"
-    )
+    require(os.getenv("ESI_OPENAI_ENV_FILE"), "Set ESI_OPENAI_ENV_FILE for this run")
     key = api_key()
-    require(key and key.startswith("sk-"), "Missing prior credential")
+    require(key and key.startswith("sk-"), "Missing OpenAI credential")
     work = ROOT / "preflight-1"
     work.mkdir()
     write(work / "contract.json", plan())

@@ -69,3 +69,9 @@ python -m esi.linkage output/er-study/replication --snapshots fresh
 python scripts/er_residuals.py output/er-study/replication/fresh
 python -m esi.linkage.continuation output/er-study/v2-replication --snapshots replication --prior output/er-study/replication
 ```
+
+## Historical run controls
+
+The archived results describe past runs. New hosted runs require their own credentials and spending decisions. The Phase 8 and half-suite scripts read the key from a file selected with `ESI_OPENAI_ENV_FILE`. The Meridian S2 and Study 4.1 launchers require the manifest digest followed by `--approved-usd` and the exact run cap (20 and 12 respectively). The caps include any prior usage counted by the runner.
+
+Historical checksums refer to the original files. Sanitized documentation and launchers have different hashes. Preserve the original checksums when reviewing prior results.

@@ -1,6 +1,6 @@
 # Draft 4.1 · three exploratory network scenarios
 
-Approved under call_d8779747f96f4d96a8f08f7d9645878f, 2026-12-20 UTC. Nine unscored exploratory answers with a separate $12 total cap. No 4.0 scoring. Scope is the synthetic book as at 2025-12-31. Test whether relationship proofs and reusable measures improve the correctness and support of decisions on the same cases. One observation per cell cannot establish a general advantage.
+December 20, 2026 UTC. Nine unscored exploratory answers.
 
 Reference app → predefined entity, exposure and projection tools → original five native stores.
 A → agent-authored native queries, identity, common policy, joins and arithmetic.

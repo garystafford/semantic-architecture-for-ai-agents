@@ -1,6 +1,6 @@
 # Harbor Credit v1.4 · Phase 8 preflight 1
 
-On December 22, 2026 the user authorized an independent review and an unscored end-to-end preflight, then separately approved reuse of the prior experiment credential and a $0.10 total API ceiling. The preflight tests demonstration readiness for the active Phase 7 bundle. No architecture comparison, scoring or data change is authorized.
+The December 22, 2026 preflight covered independent review and unscored end-to-end checks of the Phase 7 bundle.
 
 ## Expected paths
 

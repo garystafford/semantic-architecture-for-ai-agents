@@ -9,7 +9,6 @@ import sqlite3
 import sys
 import time
 from contextlib import closing
-from pathlib import Path
 
 from fastapi.responses import JSONResponse
 
@@ -99,12 +98,11 @@ class Meter:
 def credential():
     from demo.agent import api_key
 
+    # Historical runs require an explicitly selected credential file.
     os.environ.pop("OPENAI_API_KEY", None)
-    os.environ["ESI_OPENAI_ENV_FILE"] = str(
-        Path.home() / "Documents/projects/neuralvox-openai/.env"
-    )
+    require(os.getenv("ESI_OPENAI_ENV_FILE"), "Set ESI_OPENAI_ENV_FILE for this run")
     key = api_key()
-    require(key and key.startswith("sk-"), "missing Phase 8 credential")
+    require(key and key.startswith("sk-"), "Missing OpenAI credential")
     return key
 
 

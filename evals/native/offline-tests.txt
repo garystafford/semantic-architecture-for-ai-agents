@@ -1,6 +1,6 @@
 ============================= test session starts ==============================
-platform darwin -- Python 3.11.14, pytest-9.2.0, pluggy-1.7.0 -- /Users/garystafford/Documents/projects/enterprise-semantic-intelligence/.venv/bin/python
-rootdir: /Users/garystafford/Documents/projects/enterprise-semantic-intelligence
+platform darwin -- Python 3.11.14, pytest-9.2.0, pluggy-1.7.0 -- .venv/bin/python
+rootdir: .
 configfile: pyproject.toml
 plugins: anyio-4.16.0
 collecting ... collected 123 items

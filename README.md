@@ -67,3 +67,7 @@ python -m pytest -q @tests/unit.txt
 For local validation against the installed bank, start Ollama with the [configured local model](docs/credit2.md#choose-a-model) available and run `deployment/credit2 --validate-local`. The [validation workspace](http://127.0.0.1:8899/) disables OpenAI calls. The default analyst never falls back to Ollama.
 
 </details>
+
+## License
+
+[MIT License](LICENSE) © 2026 Gary A. Stafford.

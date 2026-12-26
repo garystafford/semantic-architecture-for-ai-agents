@@ -4,7 +4,7 @@
 
 [Authenticated native checks and current status](native-review.md) supersede the original MongoDB blocker below. Paid demonstrations and scoring remain on hold.
 
-The user approved [Draft 3.2](../../docs/native-query-study-design-draft-3-2.md) in this conversation with the instruction “Let's approve Draft 3.2 and proceed with implementation, including the independent review and offline checks. Let me review the results before we make any paid API calls.” That decision supersedes the draft's historical status line for implementation only. No authorization for paid demonstrations, scoring, a changed-data environment, or spending. The original design files remain unchanged.
+The [Draft 3.2](../../docs/native-query-study-design-draft-3-2.md) implementation included independent review and offline checks. Paid demonstrations and scoring require separate approval.
 
 [Offline test log](offline-tests.txt) · [Implementation and local-file hashes](offline-fingerprint.json) · [Preserved Draft 3.1](../../docs/native-query-study-design.md)
 
@@ -68,7 +68,7 @@ A separate Codex reviewer inspected the implementation against the approved plan
 5. Present the evidence, sealed hashes, rate check and refreshed costs for separate scoring approval. The [grader](grading.py) checks structured output and contributing records. Independent review of claims and scope is required before operational conclusions. Report failures and incomplete pairs. No execution authorization files have been created.
 6. Changed-data validation remains a separate approval. The code validates the proposed six-change mix and compares 54 paired outcomes. Provisioning and execution against isolated native copies remain disabled. Never apply mutations to the original bank.
 
-The approved planning estimates for the three demonstrations are $0.0163 and $0.0405 with longer traces. The full 273-conversation core estimate is $1.4833 or $3.6855. With the separate 54-conversation validation the total is $1.7767 or $4.4145. These are prior estimates, not caps or new measured costs.
+The planning estimates for the three demonstrations are $0.0163 and $0.0405 with longer traces. The full 273-conversation core estimate is $1.4833 or $3.6855. With the separate 54-conversation validation the total is $1.7767 or $4.4145. These are prior estimates, not caps or new measured costs.
 
 ## Repeat offline checks
 

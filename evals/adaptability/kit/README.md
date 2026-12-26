@@ -23,7 +23,7 @@ The $127M difference comes from Ventures ($111M) and Pacific Trading ($16M). The
 
 ## What stays fixed
 
-[Study 1](../three_way/README.md) compared data access patterns. Its archived live summary recorded 76/90 for generated SQL and 90/90 for each semantic configuration. The archived README predates that live run. Its SQL agent received per-entity inputs, and the 14 incorrect submissions involved amounts. Both new implementations must compute monetary results deterministically. Generated SQL remains a historical reference. Comparing it again would mix arithmetic behavior with rule maintenance.
+[Study 1](../../three_way/README.md) compared data access patterns. Its archived live summary recorded 76/90 for generated SQL and 90/90 for each semantic configuration. The archived README predates that live run. Its SQL agent received per-entity inputs, and the 14 incorrect submissions involved amounts. Both new implementations must compute monetary results deterministically. Generated SQL remains a historical reference. Comparing it again would mix arithmetic behavior with rule maintenance.
 
 | Capability             | Relational semantic service                                                                    | Ontology-backed semantic service                                                           |
 | ---------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
