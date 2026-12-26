@@ -2,9 +2,18 @@
 
 Open the [analyst](http://127.0.0.1:8898/) and the [ontology](http://127.0.0.1:10445/) in separate tabs. The analyst uses a [configurable OpenAI model](#choose-a-model). **Ask analyst** uses the paid Responses API. The nine report buttons also work without a model.
 
+## Explore the workspace
+
+- **Dashboard** shows group exposure, drawn and undrawn credit, and the largest group exposures for the reporting date. The semantic service computes the totals across all pages. Check the coverage notice before interpreting the numbers. Gross exposure can also include guarantees and trading exposure.
+- **Customers** lists companies and corporate groups. Browse without a search term, search by partial name, or select **Products** beside a company to see its records.
+- **Products** lists credit facilities, accounts, trades, and guarantees. A company filter stays in effect across product types until you select **Show all**. **Analyze** opens the linked customer.
+- **AI Analyst** runs reports on the selected customer or the full portfolio. **Clear selection** returns to the portfolio. When a model is configured, choosing a suggested question fills the text box. Only **Ask analyst** sends it.
+
+The first request for each list can take several seconds. Switch tabs while it runs. **Refresh** requests a new query from the service. Changing the population, date, or interface clears the selection and restarts the view.
+
 ## Demonstrate a group limit
 
-Choose **Corporate credit · 2.0** for December 31, 2025. Search for **Bennett Motor Group** and select **Bennett Motor Group Ltd**. Ask the analyst the following question.
+Choose **Corporate credit · 2.0** for December 31, 2025. Open **Customers**, search for **Bennett**, and choose **Analyze** beside **Bennett Motor Group Ltd**. Ask the analyst the following question.
 
 > At the reporting close, is this corporate group over its approved limit? How would the position change if unused commitments fell by 50%?
 
@@ -14,7 +23,7 @@ The [portfolio notes](credit2-portfolio.md) explain the 258 groups, $54.94 billi
 
 ## Small worked example
 
-Choose **Five-source example · Alba** and December 31, 2025. Search for **Alba** and select **Alba Manufacturing SpA**. Ask the analyst this question.
+Choose **Five-source example · Alba** and December 31, 2025. Open **Customers**, search for **Alba**, and choose **Analyze** beside **Alba Manufacturing SpA**. Ask the analyst this question.
 
 > At the reporting close, is this corporate group over its approved limit? How would the position change if unused commitments fell by 10%?
 
@@ -52,7 +61,7 @@ python -m scripts.deploy credit2_docker
 deployment/credit2
 ```
 
-The header identifies the provider. When no key is configured, **Ask analyst** is disabled. Set `HC16_PAID_ENABLED=0` to disable paid requests even with a key. No OpenAI request is made at startup. The agent sends questions and relevant synthetic context to OpenAI when you ask. The service checks access and calculates the amounts.
+For persistent setup, keep only the OPENAI_API_KEY assignment in a private file named `analyst-openai.env` in the Harbor installation directory (`$HC16_HOME`, by default `~/.local/share/harbor-credit/v16`). Give it owner-only permissions (0600). The launcher mounts it as a read-only secret when neither OPENAI_API_KEY nor ESI_OPENAI_ENV_FILE is set. Restart the analyst after rotating the key. Without a key, reports remain available and the question box is hidden. Set `HC16_PAID_ENABLED=0` to disable paid requests even with a key. No OpenAI request is made at startup. The agent sends questions and relevant synthetic context to OpenAI when you ask. The service checks access and calculates the amounts.
 
 For **local validation only**, run Ollama with the [configured model](#choose-a-model) installed and use `deployment/credit2 --validate-local`. Open [the validation analyst](http://127.0.0.1:8899/). This optional second instance uses Docker Desktop’s `host.docker.internal` to reach Ollama on the host. It connects to the same bank and never uses OpenAI. Stop it with `docker stop application-validation-analyst-1`. The normal analyst on port 8898 never calls Ollama.
 

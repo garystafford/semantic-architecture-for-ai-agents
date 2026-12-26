@@ -23,6 +23,8 @@ case "$#:${1:-}" in
 esac
 if [ "$HC16_PAID_ENABLED" != 1 ]; then
     unset OPENAI_API_KEY ESI_OPENAI_ENV_FILE
+elif [ -z "${OPENAI_API_KEY:-}" ] && [ -z "${ESI_OPENAI_ENV_FILE:-}" ] && [ -f "$HC16_HOME/analyst-openai.env" ]; then
+    export ESI_OPENAI_ENV_FILE="$HC16_HOME/analyst-openai.env"
 fi
 mkdir -p "$HC16_HOME/host"
 set -- docker compose --env-file /dev/null -p "$project" -f compose.application.yaml

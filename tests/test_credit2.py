@@ -828,6 +828,13 @@ def test_credit2_launcher_isolates_local_validation(tmp_path):
     env.pop("OPENAI_API_KEY")
     env["HC16_PAID_ENABLED"] = "1"
     assert "analyst-key.yaml" in launch()
+    env.pop("ESI_OPENAI_ENV_FILE")
+    assert "analyst-key.yaml" not in launch()
+    (tmp_path / "analyst-openai.env").write_text("OPENAI_API_KEY=fixture")
+    assert "analyst-key.yaml" in launch()
+    assert "analyst-key.yaml" not in launch("--validate-local")
+    env["HC16_PAID_ENABLED"] = "0"
+    assert "analyst-key.yaml" not in launch()
     with pytest.raises(subprocess.CalledProcessError):
         launch("--validate-locally")
 
