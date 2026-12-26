@@ -40,11 +40,11 @@ Gross exposure includes full credit commitments, active guarantees at face value
 Build and start the analyst container with `deployment/credit2` from the repository root. This requires the [installed 2.0 services and published bank](docs/credit2.md#restart-on-the-installed-demo-machine). The populated databases, graph release and credentials live outside Git.
 
 1. Open the [analyst workspace](http://127.0.0.1:8898/). Choose **Corporate credit · 2.0** and **December 31, 2025**.
-2. Search for **Bennett Motor Group** and select **Bennett Motor Group Ltd**.
+2. Open **Customers**, search for **Bennett**, and choose **Analyze** beside **Bennett Motor Group Ltd**.
 3. Enter **50** under **Reduce unused commitments by (%)** and choose **Check group exposure and limit**. Repeat with **55**.
 4. Choose **Explain** to see the records behind the result. Both scenarios leave the source data unchanged.
 
-The report above works without a key. To [ask questions in your own words](docs/credit2.md#explore-the-larger-bank), set `OPENAI_API_KEY` or point `ESI_OPENAI_ENV_FILE` to a private file containing it before starting the analyst. **Ask analyst** sends the question and relevant context to OpenAI and incurs API charges.
+The report above works without a key. To [ask questions in your own words](docs/credit2.md#explore-the-larger-bank), set `OPENAI_API_KEY` or point `ESI_OPENAI_ENV_FILE` to a private file containing it before starting the analyst. For persistent setup, use the [private analyst secret](docs/credit2.md#restart-on-the-installed-demo-machine). **Ask analyst** sends the question and relevant context to OpenAI and incurs API charges.
 
 Choose a different OpenAI model at launch with `HC16_OPENAI_MODEL`. The [model settings](docs/credit2.md#choose-a-model) explain the defaults and how to set reasoning effort.
 

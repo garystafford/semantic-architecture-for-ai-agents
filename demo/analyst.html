@@ -1,377 +1,2327 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Harbor Credit · Analyst</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#152c42;font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
-header{background:#102e47;color:white;display:flex;align-items:center;justify-content:space-between;padding:19px max(4vw,24px)}
-header strong{font-size:20px;letter-spacing:-.4px}header span{font-size:13px;color:#c8dce6}header em{font-style:normal;color:#76ddce}
-main{max-width:1250px;margin:35px auto;padding:0 4vw 75px}h1{letter-spacing:-1px;font-size:32px;margin:0 0 22px}h2{font-size:19px;margin:0}label,summary{font-size:13px;color:#526778;font-weight:600}label{display:flex;flex-direction:column;gap:4px}
-.row{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.grow{flex:1;min-width:200px}
-input,select,textarea,button{font:inherit;background:white;border:1px solid #c7d4df;border-radius:7px;color:inherit;padding:9px 12px}
-textarea{resize:vertical;width:100%;display:block}button,summary{cursor:pointer}button{font-size:14px;font-weight:600}button:hover{background:#e9f4fb}button.primary{background:#006e64;color:white;border-color:#006e64}button.primary:hover{background:#004f46}button:disabled{opacity:.45;cursor:auto}
-section{background:white;border:1px solid #dde5ec;padding:22px;border-radius:12px;margin:18px 0;box-shadow:0 2px 6px #182f4405}
-small,.muted{color:#5a7185}#scope{background:#edf7f6;color:#00665a;border-radius:6px;padding:7px 12px}
-#results{overflow:auto;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #e2e8ef;white-space:nowrap;font-variant-numeric:tabular-nums}th{background:#edf3f8;font-size:12px;color:#3a5a70}tr:hover{background:#f4fafa}
-#q{font-size:18px;margin:9px 0 14px;padding:14px}pre,#plan{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;background:#f4f7fb;padding:16px;border-radius:8px}
-details{margin-top:16px}summary{padding:4px 0}#notice{margin:16px 0;line-height:1.55}#findings{max-height:240px;overflow:auto;display:grid;gap:4px}#findings button{text-align:left;font-weight:400}#notice.error{color:#a43728}#state{font-size:13px;font-weight:600;color:#006e64}#side{max-height:440px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f8f7;border-left:4px solid #006e64;padding:16px;margin-top:14px}#side details{margin:8px 0 0}#answer{scroll-margin:16px}#reports button[aria-pressed=true]{color:white;background:#006e64}
-[hidden]{display:none!important}#guide{line-height:1.7;font-size:14px}
-</style>
-<header><strong>Harbor <em>Credit</em></strong><span>Analyst workspace &nbsp; / &nbsp; 2.0 demo &nbsp; · &nbsp; <!--model--></span></header>
-<main><h1>Customer and portfolio analysis</h1>
-<div class="row"><label>Population<select id="release"></select></label><label>Reporting date<select id="day"></select></label><label>Interface<select id="channel"><option>REST</option><option>MCP</option></select></label><div class="grow"></div><button id="reset">New analysis</button></div>
-<section>
-<div id="directory" class="row"><label>Directory<select id="kind"><option value="parties">Legal parties</option><option value="">All authorized sources</option></select></label><label class="grow">Find a customer or product<input id="search" placeholder="Name, alias, registration or local identifier"></label><button id="find">Search</button><button hidden id="more">More</button></div>
-<div id="findings"></div>
-<div class="row" style="margin:18px 0"><span id="scope">Whole authorized population</span><button id="clear" hidden>Clear selection</button></div>
-<div id="exposure" class="row" hidden style="margin:0 0 20px">
-<label>Reduce unused commitments by (%)<input id="change" type="number" value="10" min="0" max="100" required></label>
-<button class="primary" id="stress">Check group exposure and limit</button>
-<button id="branches">Branch allocation</button>
-<button id="share">Share of total exposure</button>
-</div>
-<div id="credit" hidden>
-<h2>Credit reports</h2>
-<p class="muted">Run a report for your selection or the whole bank. Amounts use the currency shown. Choose Explain for the records behind each answer.</p>
-<div class="row" id="reports"></div>
-<details><summary>Explore specific questions</summary>
-<button id="failure">If the selected guarantor fails</button>
-<div class="row" id="questions" style="margin:12px 0"></div></details>
-<p><label>Include corrections recorded through<input id="cut" type="date" style="max-width:220px"></label></p>
-</div>
-<label for="q">Ask the analyst</label>
-<textarea id="q" rows="3" placeholder="Ask a question about your selection or the portfolio. Specify the measure and the comparison you want."></textarea>
-<div class="row"><button class="primary" id="ask">Ask analyst</button><button id="stop" hidden>Cancel job</button><button id="resume" hidden>Resume</button><span id="state" role="status"></span></div>
-<details id="advanced"><summary>Inspect or compose a query</summary><div class="row"><label>Source<select id="source"></select></label><button id="compose">Create plan</button></div><p id="guide"></p><textarea id="plan" rows="10" spellcheck="false"></textarea><br><button id="run" class="primary">Run plan</button></details>
-<div id="notice" role="alert"></div>
-</section>
-<section hidden id="answer"><div class="row"><h2 id="heading" class="grow">Query results</h2><span id="pageinfo" class="muted"></span></div><p id="description"></p><div id="results"></div>
-<div id="navigation" class="row"><button id="back">Previous</button><button id="next">Next</button><div class="grow"></div><label>Additive field<select id="amount"></select></label><button id="all">Total all</button><button id="screen">Total page</button></div>
-<details id="policy"><summary>Scenario and credit policy</summary><div class="row"><label>Displayed row<input type="number" id="index" min="1" value="1"></label><label>Undrawn reduction (%)<input type="number" id="pct" min="0" max="100" step="1" value="10"></label><button id="scenario">Project</button><button id="assess">Check limit</button></div></details>
-<div id="side" hidden></div>
-<details><summary>Scope, input dates and coverage</summary><pre id="summary"></pre></details>
-</section><small>Read-only synthetic data. Amounts ending in USD are whole dollars. Native ledger entries are signed minor units. An unknown value is never a zero.</small></main>
-<script>
-const el=k=>document.getElementById(k), value=k=>el(k).value, pretty=x=>JSON.stringify(x,null,2),put=(k,v)=>el(k).textContent=v,hide=(k,b=true)=>el(k).hidden=b
-let session=sessionStorage.getItem('hcSession')||crypto.randomUUID()
-sessionStorage.setItem('hcSession',session)
-let rights=[],selection=[],plan=null,ticket=sessionStorage.getItem('hcTicket')||'',page='',next='',stack=[],offset=0,runId=0
-function notify(text,bad=false){put('notice',text);el('notice').className=bad?'error':''}
-function options(k,list){el(k).replaceChildren(...list.map(x=>new Option(x,x)))}
-async function call(op,args={}){
- let res=await fetch('/call',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session,channel:value('channel'),op,args})})
- let d=await res.json();if(op==='status'&&d.state==='failed')return d
- if(d.error){
-  if(/denied|expired|access changed/i.test(d.error)&&(!args.ticket||args.ticket===ticket)){
-   reset();el('results').replaceChildren();put('summary','');put('side','');notify(d.error,true)
-  }
-  throw Error(d.error)
- }
- return d
-}
-function act(id,fn){el(id).onclick=()=>{notify('');Promise.resolve().then(fn).catch(e=>{notify(e.message,true);put('state','')})}}
-function scope(){return {release:value('release'),as_of:value('day'),subjects:selection.map(r=>r.id)}}
-function clearResult(){++runId;ticket='';sessionStorage.removeItem('hcTicket');plan=null;stack=[];page='';hide('answer');hide('stop');hide('resume');put('state','');el('plan').value='';hide('side')}
-function redraw(){put('scope',selection.length?selection.map(x=>x.name+' · '+x.id).join(' / '):'Whole authorized population');hide('clear',!selection.length)}
-function reset(){clearResult();for(const b of el('reports').children)b.removeAttribute('aria-pressed');selection=[];redraw();el('findings').replaceChildren();hide('more');notify('')}
-el('day').onchange=el('release').onchange=reset
-act('reset',()=>{reset();el('q').value='';session=crypto.randomUUID();sessionStorage.setItem('hcSession',session)})
-act('clear',reset)
-async function search(skip=0){
- let d=await call('find',{name:value('release'),q:value('search'),kind:value('kind'),as_of:value('day'),offset:skip})
- offset=d.next_offset;hide('more',offset==null)
- el('findings').replaceChildren(...d.rows.map(r=>{let a=document.createElement('button');a.textContent=r.name+' · '+r.source+' · '+r.id;a.onclick=()=>{clearResult();if(!selection.some(x=>x.id===r.id))selection.push(r);redraw();el('findings').replaceChildren();hide('more')};return a}))
- if(!d.rows.length)notify('No visible matches.')
-}
-act('find',()=>search());act('more',()=>search(offset))
-async function guide(){
- const source=value('source'),as_of=value('day'),r=await call('discover',{source,as_of})
- if(source!==value('source')||as_of!==value('day'))return
- const lines=['Available fields · '+r.fields.join(', ')]
- if(Object.keys(r.relations).length)lines.push('Relations · '+Object.keys(r.relations).join(', '))
- for(const [name,definition] of Object.entries({...r.definitions,...r.relationship_meanings}))lines.push(name+' · '+definition)
- if(r.aggregate_contract){
-   lines.push(r.aggregate_contract.filter)
-   for(const [field,values] of Object.entries(r.aggregate_contract.dimensions))lines.push(field+' · '+Object.entries(values).map(([k,v])=>k===v?k:v+' ('+k+')').join(', '))
- }
- el('guide').style.whiteSpace='pre-line';put('guide',lines.join('\n'))
-}
-el('day').addEventListener('change',()=>guide().catch(e=>notify(e.message,true)))
-el('source').onchange=()=>guide().catch(e=>notify(e.message,true))
-act('compose',async()=>{await guide();let p={...scope(),source:value('source'),interpretation:value('q')||'Show records in the selected scope',page_size:10}
- if(!rights.includes('find')&&value('source')==='groups')p.select={gross:'$gross_usd'}
- if(!rights.includes('find')&&(await call('discover')).operators.includes('sum'))p.measures={gross:['sum','gross']}
- el('plan').value=pretty(p)})
-const reports={
- asset_claims:['Collateral','asset currency valuation_minor allocated_minor claims trading status obligations'],
- guarantee_network:['Guarantee network','provider country subsidiary parent borrower trigger cycle agreement obligation currency remaining_minor status'],
- business_dependencies:['Economic dependence','dependent supplier basis concentration_pct replaceable common_control connected status numerator denominator'],
- facility_capacity:['Available credit','company currency available_minor commitment_minor drawn_minor reserved_minor bank_share_minor bank_drawn_minor bank_reserved_minor retained_minor syndicated excess_minor facility status'],
- credit_obligations:['Outstanding loans','company co_borrowers liability currency principal_minor bank_principal_minor obligation facility creditor status'],
- protection:['Guarantees','provider borrowers currency covered_minor contractual_minor remaining_minor security_minor recognized_minor residual_minor status agreement'],
- group_decisions:['Group limits','company mode members currency cap_minor observed_minor headroom_minor status excess_minor discrepancy escalation parent_limit scope_id'],
- counterparty_risk:['Trading exposure','company trade_count currency positive_minor offset_minor netted_minor signed_minor variation_minor future_minor horizon model status netting'],
- credit_links:['Relationships','source record relationship target_id valid_from valid_until recorded']
-}
-async function runReport(source,select,label,extra={}){
- const p={...scope(),source,select:Object.fromEntries(select.split(' ').map(k=>[k,'$'+k])),interpretation:label,page_size:10,...extra}
- if(!el('credit').hidden&&value('cut')&&value('cut')!==p.as_of)p.known_at=value('cut')
- const serial=++runId
- hide('answer');put('state','Checking records…')
- const reply=await call('query',{plan:p,idempotency_key:crypto.randomUUID()})
- if(serial===runId)return handle(reply)
-}
-act('stress',()=>{
- if(!el('change').reportValidity())return
- return runReport('groups','name country grade members gross_usd undrawn_usd limit_usd headroom_usd','Group gross exposure and approved limit',{reduction_pct:Number(value('change'))})
-})
-act('branches',()=>runReport('allocations','facility branch drawn_usd allocated_usd weight_bp','Group branch commitments and servicing balances',selection.length?{subject_scope:'group_members'}:{}))
-act('share',()=>{
- if(!selection.length)return notify('Select a company to compare its group with the whole corporate book.')
- return runReport('groups','gross_usd','Selected groups as a percentage of total exposure',{measures:{exposure_usd:['sum','gross_usd'],share_pct:['book_share','gross_usd']}})
-})
-act('failure',()=>{
- if(!selection.length)return notify('Select the company providing the guarantee.')
- if(el('cut').reportValidity())return runReport('protection',reports.protection[1],'Protection at risk if the selected guarantor fails',{subject_scope:'provider'})
-})
-function creditMenu(d){
- const questions=/*credit-questions*/[]
- if(d.business_policy?.measures){
-  for(const [key,source,title,fields] of [
-   ['balances','parties','Facility utilization','name attribution_basis commitment_usd drawn_usd undrawn_usd utilization_pct busiest_product busiest_pct primary_utilization_pct liable_utilization_pct'],
-   ['membership','groups','New group members','name members acquired_members acquired_drawn_usd drawn_usd acquired_share_pct attribution_basis']
-  ]){
-   if(!d.business_policy.measures[key])continue
-   const b=document.createElement('button')
-   b.id='measure-'+key;b.textContent=title;el('reports').append(b)
-   act(b.id,()=>runReport(source,fields,title))
-  }
- }
- for(const [i,[label,source,where]] of questions.entries()){
-  if(!d.credit_views?.[source])continue
-  const button=document.createElement('button');button.textContent=label;button.id='question-'+i;el('questions').append(button)
-  act(button.id,()=>{
-   if(!el('cut').reportValidity())return
-   let fields=reports[source][1]
-   if(source==='group_decisions')fields+=' prior_members_minor membership_effect_minor'
-   return runReport(source,fields,label,{where})
-  })
- }
- const refresh=()=>{
-  const enabled=d.credit_releases?.includes(value('release'))
-  hide('credit',!enabled);hide('exposure',!rights.includes('assess')||!rights.includes('find')||d.populations?.[value('release')]!=='corporate')
-  for(const opt of el('source').options)if(reports[opt.value])opt.disabled=!enabled
-  if(!enabled&&reports[value('source')])el('source').value='groups'
-  el('cut').min=value('day');el('cut').max=d.months.at(-1);el('cut').value=value('day')
- }
- for(const [source,[label,fields]] of Object.entries(reports)){
-  if(!d.credit_views?.[source])continue
-  let button=document.createElement('button');button.textContent=label;button.id='view-'+source;el('reports').append(button)
-  act(button.id,async()=>{
-   if(!el('cut').reportValidity())return
-   return runReport(source,fields,label)
-  })
- }
- for(const k of ['release','day'])el(k).addEventListener('change',refresh)
- refresh()
-}
-function monetary(p,k){return reports[p?.source]&&p.select?.[k]?.toString().endsWith('_minor')&&!Object.hasOwn(p.measures||{},k)}
-function cellText(v,k,p){
- if(typeof v==='number'&&monetary(p,k))return (v/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
- if(k.endsWith('_pct')&&typeof v==='number')return v.toFixed(2)+'%'
- if(k==='attribution_basis')return {primary:'Primary borrower',liable:'Including joint liability'}[v]||v
- if(k==='co_borrowers'&&v==='')return 'None'
- if(typeof v==='boolean')return v?'Yes':'No'
- if(v!=null)return typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:8}):String(v)
- const direct=!Object.hasOwn(p?.measures||{},k)&&!Object.hasOwn(p?.derive||{},k)
- return direct&&['$grade_issue','$ownership_issue','$attribution_issue'].includes(p?.select?.[k])?'None reported':'Unknown'
-}
-async function show(cursor=''){
- const key=ticket,d=await call('page',{ticket,cursor});if(key!==ticket)return
- page=cursor;next=d.next||'';plan=d.plan;hide('answer',false);hide('side')
- put('pageinfo',d.total==null?'Approved aggregate':(d.rows.length?d.offset+1:0)+'–'+(d.offset+d.rows.length)+' of '+d.total)
- const def=d.summary?.definition, portfolio=d.summary?.portfolio
- const statement=portfolio?.population ? [portfolio.reportable+' of '+portfolio.population+' reportable ('+portfolio.coverage_pct+'%)',portfolio.unverified+' offsets unverified',portfolio.unavailable+' other results unavailable'].join(' · ') : ''
- const basis={primary:'Primary borrower',liable:'Including joint liability'}[def?.basis]
- const meaning=def ? [basis,def.edition].filter(Boolean).join(' · ') : ''
- put('description',d.summary?.intent||'');put('summary',pretty(d.summary));put('heading',reports[plan?.source]?.[0]||'Query results');put('state',d.summary?.status||'Completed');el('description').title='The status reflects data coverage for this plan. Check whether the plan addresses each part of the question.'
- if(plan){el('plan').value=pretty(plan);el('release').value=plan.release;el('day').value=plan.as_of;el('source').value=plan.source
- selection=plan.subjects.map(id=>selection.find(x=>x.id===id)||{name:'Selected',id});redraw()}
- el('next').disabled=!next;el('back').disabled=!stack.length
- const keys=Object.keys(d.rows[0]||{})
- if(reports[plan?.source]){
-   const fields=reports[plan.source][1].split(' ')
-   const filter=JSON.stringify(plan.where)
-   if(plan.source==='group_decisions'&&filter.includes('$prior_members_minor'))fields.unshift('company','currency','cap_minor','prior_members_minor','observed_minor','excess_minor')
-   keys.sort((a,b)=>(fields.indexOf(a)+1||99)-(fields.indexOf(b)+1||99))
-   const notes={
-    asset_claims:'One row per asset. Claims follow legal priority. When Trading also relies on the asset, allocation is withheld pending reconciliation.',
-    guarantee_network:'Follow the provider to the borrower. A cap may cover several obligations and must only be counted once. Cycles show documented support relationships.',
-    business_dependencies:'The sales percentage shows the reliance of one company on another. Only Risk can approve a connected group.',
-    facility_capacity:'Available credit is the amount left after draws and reservations. Excess shows how far a facility is over its commitment.',
-    credit_obligations:'Each row is one obligation. A single credit line may have several obligations.',
-    protection:'The provider guarantees payment up to the remaining cap. Contractual cover alone does not reduce reported exposure.',
-    group_decisions:'Each limit covers Harbor’s share of the commitments in its own group. A loan may fall under several limits. Do not add these rows.',
-    counterparty_risk:'Netted value is the positive balance after eligible trade offsets, before margin. Future exposure comes from a separate verified portfolio calculation.',
-    credit_links:'Each row connects two records. The recorded date shows when the bank learned about that relationship.'
-   }
-   put('description',(def?.formula||notes[plan.source])+(keys.includes('membership_effect_minor')?' Membership effect holds current balances fixed and compares the previous month’s group with today’s.':''))
- }
- if(plan?.source==='groups'&&plan.measures?.share_pct?.[0]==='book_share'){
-   put('heading','Share of the corporate book')
-   const row=d.rows[0]
-   put('description',row?.share_pct==null?'A share cannot be confirmed with the available records.':'The selected groups account for '+row.share_pct+'% of total exposure across the corporate book.')
- }
- if(plan?.source==='allocations'){
-   put('heading','Branch allocation')
-   put('description','Each branch receives its actual drawn balance plus its approved share of unused credit. A weight of 7,000 basis points means 70%.')
- }
- if(plan?.source==='protection'&&plan.subject_scope==='provider'){
-   put('heading','Guarantees provided by the selection')
-   put('description','Each row applies a single cap across the borrowers shown. Contractual cover is the most protection at risk under that cap. The guarantor’s failure alone does not establish a loss.')
- }
- if(reports[plan?.source]&&d.total>0){
-   const filter=JSON.stringify(plan.where), n=d.total.toLocaleString('en-US')
-   const findings=[
-    ['$prior_members_minor','Group limits crossed after changes of control','With balances and limits held fixed, '+n+' limits went from within limit to over limit when group membership changed.'],
-    ['$cycle','Circular guarantees',n+' borrower and guarantee links form part of a circle. Choose Explain to trace the return path.'],
-    ['$trading','Collateral used by both desks',n+' assets are used by Lending and Trading. The bank withholds the allocation to avoid double counting.'],
-    ['$liability','Joint borrowing',n+' obligations have joint liability. Each appears once, even when several borrowers are selected.'],
-    ['$offset_minor','Offsetting trades',n+' portfolios have verified offsets. The table shows exposure before and after netting.'],
-    ['$syndicated','Syndicated facilities',n+' facilities have more than one lender. Bank share shows Harbor’s part of the commitment.'],
-    ['$recognized_minor','Recognized guarantees',n+' agreements provide verified protection after collateral has been applied.']
-   ]
-   const finding=findings.find(([field])=>filter.includes(field))
-   const guided=Array.from(el('questions').children).some(b=>b.textContent===plan.interpretation.split(' · ')[0])
-   if(finding&&guided){
-     put('heading',finding[1]);put('description',finding[2])
-   }
- }
- if(plan?.reduction_pct!=null){
-   const cols='name gross_usd limit_usd headroom_usd undrawn_usd reduction_usd hypothetical_usd projected_headroom_usd projected_breach country grade members'.split(' ')
-   keys.sort((a,b)=>(cols.indexOf(a)+1||99)-(cols.indexOf(b)+1||99))
-   put('heading','Group exposure · '+plan.reduction_pct+'% reduction in unused commitments')
-   put('description','The approved limit stays unchanged. Negative headroom means the group is over its limit. All amounts are in USD.')
-   el('pct').value=plan.reduction_pct
-   if(d.rows.length===1){
-    const r=d.rows[0], usd=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
-    const room=v=>v==null?'with no verified decision':v<0?usd(-v)+' over the limit':v===0?'at the limit':usd(v)+' below the limit'
-    if(r.gross_usd!=null&&r.hypothetical_usd!=null)put('description',r.name+' has '+usd(r.gross_usd)+' in exposure, '+room(r.headroom_usd)+'. The proposed reduction brings exposure to '+usd(r.hypothetical_usd)+', '+room(r.projected_headroom_usd)+'.')
-   }
- }
- for(const button of el('reports').children)button.setAttribute('aria-pressed',String(button.id==='view-'+plan?.source))
- options('amount',keys.filter(k=>plan?.measures&&(!Object.keys(plan.measures).length&&['$known_usd','$gross_usd','$drawn_usd','$undrawn_usd'].includes(plan.select[k]))))
- for(let k of ['all','screen','amount'])el(k).disabled=!value('amount')
- let table=document.createElement('table');let header=table.createTHead().insertRow()
- for(let title of [...(rights.includes('explain')?['Evidence']:[]),...keys]){let th=document.createElement('th');th.textContent=(monetary(plan,title)?title.replace(/_minor$/,''):title).replaceAll('_',' ');header.append(th)}
- const body=table.createTBody();d.rows.forEach((r,i)=>{let tr=body.insertRow();let b=document.createElement('button');b.textContent='Explain';b.onclick=()=>detail('explain',{index:i}).catch(e=>notify(e.message,true));if(rights.includes('explain'))tr.insertCell().append(b)
- keys.forEach(k=>{tr.insertCell().textContent=cellText(r[k],k,plan)})})
- if(def&&['balances','membership'].includes(def.measure)&&Object.hasOwn(plan.select,'attribution_basis')){
-  put('heading',plan.interpretation)
-  put('description',def.formula)
- }
- put('description',[el('description').textContent,statement,meaning].filter(Boolean).join(' · '))
- el('results').replaceChildren(table)
- el('answer').scrollIntoView({block:'start'})
- hide('policy',!rights.includes('scenario')||!['groups','parties'].includes(plan?.source)||!!Object.keys(plan?.measures||{}).length||!d.rows.length)
- if(!d.rows.length)put('results',d.summary?.status==='empty'?'No matching records.':'No confirmed matches. Check coverage.')
- if(d.summary?.status==='partial'&&reports[plan?.source])notify('Some values could not be verified. These are marked Unknown. Check each row’s status and evidence.')
- else if(d.summary?.status==='partial')notify('Partial result. '+d.summary.predicate_unknown+' starting rows have uncertain membership. Review missing values and coverage before drawing conclusions.')
-}
-async function poll(){
- const id=++runId;hide('stop',false);hide('resume',false)
- while(id===runId){
-  let s
-  try{s=await call('status',{ticket})}catch(e){
-   if(id!==runId||!ticket)return
-   hide('stop');hide('answer');put('state','Status unavailable')
-   notify('The service did not return a job status. Resume this job when the service is available.',true);return
-  }
-  if(id!==runId)return
-  if(s.state==='failed'){
-   hide('stop');hide('answer');hide('side');el('results').replaceChildren()
-   put('summary','');put('state','failed');notify(s.error||'Job failed before verified completion.',true);return
-  }
-  if(s.state==='completed'){hide('stop');hide('resume');stack=[];await show();return}
-  put('state',s.state==='queued'?'Waiting to run…':'Checking source records…')
-  if(!['queued','running'].includes(s.state)){hide('stop');return}
-  await new Promise(r=>setTimeout(r,1250))
- }
-}
-function handle(d){
- if(d.clarification){notify(d.clarification);put('state','Clarification needed');return}
- if(!d.ticket){hide('side',false);put('side',pretty(d));put('state','Confirmed');return}
- ticket=d.ticket;page='';sessionStorage.setItem('hcTicket',ticket);hide('answer');if(d.plan)el('plan').value=pretty(d.plan);return poll()
-}
-act('run',async()=>{let p=JSON.parse(value('plan'));if(p.release!==value('release')||p.as_of!==value('day'))throw Error('Match the plan release and date to the current view.');return handle(await call('query',{plan:p,idempotency_key:crypto.randomUUID()}))})
-act('ask',async()=>{if(!value('q').trim())return;put('heading','Previous results');put('state','Interpreting the question…');let s=scope();return handle(await call('ask',{question:value('q'),day:s.as_of,release:s.release,subjects:s.subjects,previous:plan,ticket,cursor:page}))})
-act('resume',poll);act('stop',async()=>{
- const id=++runId,key=ticket
- const result=await call('cancel',{ticket:key})
- if(id!==runId||key!==ticket)return
- if(result.state==='cancelled'){clearResult();notify('Cancelled.');return}
- hide('stop')
- if(result.state==='completed'){
-   stack=[];await show()
-   if(id===runId&&key===ticket){hide('resume');notify('Completed before cancellation.')}
- }else put('state',result.state)
-})
-act('next',()=>{stack.push(page);return show(next)});act('back',()=>show(stack.pop()))
-function explainCredit(d){
- const r=d.result, s=d.support, p=d.plan
- const money=k=>r[k]==null?'unknown':(r.currency||'')+' '+cellText(r[k],k,p)
- let note=''
- switch(p.source){
- case 'asset_claims':
-   note=r.asset+' has '+r.claims+' claims against a single valuation of '+money('valuation_minor')+'. '+(r.trading?'Trading also uses this asset. The lending allocation is withheld.':'Allocated collateral is '+money('allocated_minor')+'.')
-   break
- case 'business_dependencies':
-   note=r.dependent+' reports '+r.numerator+' of '+r.denominator+' in '+r.basis+' linked to '+r.supplier+'. '+(r.connected?'Risk approved a connected group.':'No approved connection was established.')
-   break
- case 'guarantee_network':
-   note=r.provider+' backs '+r.borrower+' under agreement '+r.agreement+'. The trigger is '+r.trigger+'. '+(r.cycle?'A return path runs through '+s.cycle.join(' → ')+'.':'No return path was verified.')
-   break
- case 'facility_capacity':
-   note='Of '+money('commitment_minor')+' committed, '+money('drawn_minor')+' is drawn and '+money('reserved_minor')+' is reserved. Available credit is '+money('available_minor')+'.'
-   break
- case 'group_decisions':
-   note='The '+r.mode+' limit is '+money('cap_minor')+'. Exposure is '+money('observed_minor')+'. The decision is '+r.status+'.'+(r.discrepancy?' Credit Risk must review the group membership.':'')
-   break
- case 'protection':
-   note=(r.provider||'Unverified provider')+' · '+s.obligations?.length+' covered obligations. Contractual cover is '+money('contractual_minor')+'. Security covers '+money('security_minor')+'. The remaining cap is '+money('remaining_minor')+'. '+(r.recognized_minor==null?'Recognized protection could not be established.':'Recognized guarantee cover is '+money('recognized_minor')+'.')
-   break
- case 'credit_obligations':
-   note='This obligation belongs to facility '+r.facility+'. Outstanding principal is '+money('principal_minor')+'.'
-   break
- case 'counterparty_risk':
-   note=r.trade_count+' trades have a gross positive value of '+money('positive_minor')+'. After offsets, '+money('netted_minor')+' remains before margin. Current signed value is '+money('signed_minor')+'. '+(r.future_minor==null?'No verified future exposure is available.':'The '+r.horizon+'-day future exposure is '+money('future_minor')+'.')
-   break
- case 'credit_links':
-   note=r.source+' record '+r.record+' links to '+r.target_id+' through '+r.relationship.replaceAll('_',' ')+'.'
- }
- if(p.source==='group_decisions'&&r.prior_members_minor!=null)note+=' With the previous group membership and current commitments, exposure would be '+money('prior_members_minor')+'.'
- const fields=reports[p.source][1].split(' ')
- if(!fields.every(k=>p.select[k]==='$'+k))note=p.interpretation
- put('side',note+'\nReported '+p.as_of+' · Information through '+(p.known_at||p.as_of))
- const more=document.createElement('details'),title=document.createElement('summary'),raw=document.createElement('pre')
- title.textContent='Source records and query details';raw.textContent=pretty(d);more.append(title,raw);el('side').append(more)
-}
-async function detail(op,args){
- const current=ticket, cursor=page, d=await call(op,{ticket,cursor,...args})
- if(current!==ticket||cursor!==page)return
- hide('side',false)
- if(op==='explain'&&reports[d.plan?.source])explainCredit(d)
- else put('side',pretty(d))
- el('side').scrollIntoView({block:'nearest'})
-}
-for(let op of ['scenario','assess'])act(op,()=>detail(op,{index:Number(value('index'))-1,reduce_undrawn_pct:Number(value('pct'))}))
-for(let [k,scope] of [['all','all'],['screen','page']])act(k,()=>detail('total',{scope,field:value('amount')}))
-async function init(){let d=await call('discover');rights=d.operations;hide('directory',!rights.includes('find'));hide('assess',!rights.includes('assess'));hide('policy',!rights.includes('scenario'));hide('navigation',!rights.includes('total'));options('release',d.releases);options('source',d.sources);options('day',d.months);el('day').value=d.months.at(-1);el('release').value=d.credit_releases?.[0]||d.releases.find(n=>d.populations?.[n]==='corporate')||d.releases[0]
- for(let opt of el('release').options)opt.textContent=(d.populations?.[opt.value]||'Bank')+' · '+opt.value;el('source').value='groups'
- for(let k of ['customers','borrowers','subjects','counterparties','accounts','lines','trades','sureties'])el('kind').add(new Option(k,k))
- if(d.credit_releases?.length){
-  el('day').value=d.months.at(-2)
-  for(const opt of el('release').options)if(d.credit_releases.includes(opt.value))opt.textContent='Corporate credit · 2.0'
-  for(const opt of el('release').options)if(opt.value==='h16worked')opt.textContent='Five-source example · Alba'
- }
- creditMenu(d);hide('resume',!ticket);await guide()}
-init().catch(e=>notify(e.message,true))
-</script></html>
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Harbor Credit · Analyst</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f7fa;
+      color: #152c42;
+      font:
+        15px/1.5 -apple-system,
+        BlinkMacSystemFont,
+        Arial,
+        sans-serif;
+    }
+    header {
+      background: var(--navy);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 19px max(4vw, 24px);
+    }
+    header strong {
+      font-size: 20px;
+      letter-spacing: -0.4px;
+    }
+    header span {
+      font-size: 13px;
+      color: #c8dce6;
+    }
+    header em {
+      font-style: normal;
+      color: #76ddce;
+    }
+    main {
+      max-width: 1250px;
+      margin: 35px auto;
+      padding: 0 4vw 75px;
+    }
+    h1 {
+      letter-spacing: -1px;
+      font-size: 32px;
+      margin: 0 0 22px;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0;
+    }
+    label,
+    summary {
+      font-size: 13px;
+      color: #526778;
+      font-weight: 600;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .row {
+      display: flex;
+      align-items: end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .grow {
+      flex: 1;
+      min-width: 200px;
+    }
+    input,
+    select,
+    textarea,
+    button {
+      font: inherit;
+      background: white;
+      border: 1px solid #c7d4df;
+      border-radius: 7px;
+      color: inherit;
+      padding: 9px 12px;
+    }
+    textarea {
+      resize: vertical;
+      width: 100%;
+      display: block;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #e9f4fb;
+    }
+    button.primary {
+      background: var(--blue);
+      color: white;
+      border-color: var(--blue);
+    }
+    button.primary:hover {
+      background: #103751;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: auto;
+    }
+    section {
+      background: white;
+      border: 1px solid #dde5ec;
+      padding: 22px;
+      border-radius: 12px;
+      margin: 18px 0;
+      box-shadow: 0 2px 6px #182f4405;
+    }
+    small,
+    .muted {
+      color: #5a7185;
+    }
+    #scope {
+      background: #e6f0fc;
+      color: #194d80;
+      border-radius: 6px;
+      padding: 7px 12px;
+    }
+    #results {
+      overflow: auto;
+      margin: 12px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th,
+    td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8ef;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    th {
+      background: #edf3f8;
+      font-size: 12px;
+      color: #3a5a70;
+    }
+    tr:hover {
+      background: #f4f8fd;
+    }
+    #q {
+      font-size: 18px;
+      margin: 9px 0 14px;
+      padding: 14px;
+    }
+    pre,
+    #plan {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font:
+        13px/1.5 ui-monospace,
+        monospace;
+      background: #f4f7fb;
+      padding: 16px;
+      border-radius: 8px;
+    }
+    details {
+      margin-top: 16px;
+    }
+    summary {
+      padding: 4px 0;
+    }
+    #notice {
+      margin: 16px 0;
+      line-height: 1.55;
+    }
+    #findings {
+      max-height: 240px;
+      overflow: auto;
+      display: grid;
+      gap: 4px;
+    }
+    #findings button {
+      text-align: left;
+      font-weight: 400;
+    }
+    #notice.error {
+      color: #a43728;
+    }
+    #state {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--blue);
+    }
+    #side {
+      max-height: 440px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #f3f7fc;
+      border-left: 4px solid var(--blue);
+      padding: 16px;
+      margin-top: 14px;
+    }
+    #side details {
+      margin: 8px 0 0;
+    }
+    #answer {
+      scroll-margin: 16px;
+    }
+    #reports button[aria-pressed='true'] {
+      color: white;
+      background: var(--blue);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #guide {
+      line-height: 1.7;
+      font-size: 14px;
+    }
+    :root {
+      --navy: #0c273e;
+      --blue: #1b548e;
+    }
+    body {
+      background: #f3f6fa;
+      color: #132e45;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    }
+    header {
+      display: block;
+      padding: 0;
+      background: var(--navy);
+    }
+    .bar,
+    main {
+      max-width: 1376px;
+      padding: 0 4%;
+      margin: auto;
+    }
+    .bar,
+    header strong,
+    nav,
+    .center {
+      display: flex;
+      align-items: center;
+    }
+    .bar {
+      gap: 5%;
+      min-height: 74px;
+    }
+    header strong {
+      white-space: nowrap;
+      font-size: 23px;
+      gap: 5px;
+    }
+    header svg {
+      margin-right: 7px;
+    }
+    nav {
+      align-self: stretch;
+      gap: 8px;
+    }
+    nav button {
+      font-size: 15px;
+      color: #c3d3e0;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      border-bottom: 3px solid transparent;
+      align-self: stretch;
+      padding: 4px 18px 0;
+    }
+    nav button:hover,
+    nav button[aria-current] {
+      background: #173950;
+      color: white;
+      border-color: #93c6ff;
+    }
+    .readOnly {
+      margin-left: auto;
+      color: #c6dfeb;
+    }
+    .readOnly:before {
+      content: '●';
+      color: #93c6ff;
+      margin-right: 9px;
+    }
+    main {
+      padding-bottom: 52px;
+    }
+    .context {
+      margin: 32px 0 24px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.65px;
+      font-weight: 700;
+      color: #365f87;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: clamp(26px, 2.5vw, 34px);
+      margin: 0;
+      line-height: 1.2;
+    }
+    h2 {
+      letter-spacing: -0.4px;
+      font-size: 20px;
+    }
+    label {
+      font-size: 12px;
+      letter-spacing: 0.1px;
+    }
+    input,
+    select,
+    button {
+      min-height: 40px;
+      font-size: 14px;
+    }
+    input,
+    select {
+      color: #1c384f;
+      max-width: 100%;
+      font-weight: 500;
+    }
+    button {
+      transition:
+        background 0.16s,
+        color 0.16s;
+    }
+    :focus-visible {
+      outline: 3px solid #278bc4;
+      outline-offset: 3px;
+    }
+    section,
+    .card {
+      border: 1px solid #dce5ee;
+      box-shadow: 0 2px 5px #132e4505;
+      border-radius: 14px;
+      background: white;
+      margin: 0 0 20px;
+      padding: 24px;
+    }
+    .cards,
+    .split {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .card {
+      padding: 20px 22px;
+    }
+    .card:first-child {
+      border-top: 3px solid var(--blue);
+      padding-top: 18px;
+    }
+    .card span {
+      font-weight: 600;
+      font-size: 14px;
+      color: #496378;
+    }
+    .card b {
+      display: block;
+      letter-spacing: -1px;
+      font-size: clamp(25px, 2.3vw, 34px);
+      font-variant-numeric: tabular-nums;
+      margin: 5px 0;
+    }
+    .card:first-child b,
+    .link {
+      color: var(--blue);
+    }
+    .split {
+      grid-template-columns: minmax(0, 2.1fr) minmax(290px, 1fr);
+      align-items: start;
+    }
+    .link {
+      border: 0;
+      background: transparent;
+      padding: 6px;
+    }
+    .muted {
+      font-size: 14px;
+      margin: 10px 0 14px;
+    }
+    .feature {
+      background: linear-gradient(125deg, var(--navy), #204d78);
+      color: white;
+      position: relative;
+      overflow: hidden;
+      border: none;
+    }
+    .feature:after {
+      content: '';
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      right: -146px;
+      bottom: -100px;
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 16px #a2cfff18,
+        0 0 0 33px #a2cfff18,
+        0 0 0 52px #a2cfff18;
+      pointer-events: none;
+    }
+    .feature .eyebrow {
+      color: #bcdcff;
+    }
+    .feature p {
+      color: #deebfa;
+      font-size: 14px;
+      max-width: 280px;
+      margin: 6px 0 17px;
+    }
+    .feature button {
+      color: var(--navy);
+      border: 0;
+    }
+    #shortcuts button,
+    .rankRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      border: none;
+      border-top: 1px solid #e7eef3;
+      border-radius: 0;
+      padding: 15px 0;
+      text-align: left;
+      gap: 14px;
+    }
+    #shortcuts,
+    #suggest,
+    #directory,
+    #paging {
+      margin-top: 15px;
+    }
+    #shortcuts button:after,
+    .rankRow:after {
+      content: '›';
+      font-size: 21px;
+      color: var(--blue);
+    }
+    #shortcuts button:last-child {
+      padding-bottom: 0;
+    }
+    .rankRow .grow {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .rankRow b {
+      font-size: 15px;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      min-width: 39px;
+      height: 39px;
+      border-radius: 10px;
+      color: #265887;
+      background: #e6f0fc;
+      font-weight: 700;
+    }
+    .track {
+      display: block;
+      background: #edf3f7;
+      border-radius: 10px;
+      height: 6px;
+      margin: 8px 0 2px;
+      max-width: 92%;
+    }
+    .track i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: #3974b3;
+    }
+    #coverage {
+      display: block;
+      margin-top: 12px;
+    }
+    #coverage:not(:empty),
+    #error:not(:empty) {
+      background: #fff5dd;
+      color: #76521d;
+      padding: 10px 13px;
+      border-radius: 8px;
+    }
+    #error {
+      margin-bottom: 18px;
+    }
+    #filters {
+      border-bottom: 1px solid #dee6ee;
+      margin-bottom: 18px;
+      gap: 4px;
+    }
+    #filters button {
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      border-radius: 0;
+      padding: 10px 15px;
+    }
+    #filters button[aria-pressed='true'] {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: #edf5ff;
+    }
+    #filters button:hover {
+      background: #edf6fa;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    th {
+      padding: 13px 12px;
+    }
+    td {
+      padding: 12px;
+    }
+    td:first-child {
+      font-weight: 600;
+    }
+    #paging {
+      text-align: center;
+      font-size: 13px;
+      color: #556c80;
+    }
+    #suggest button {
+      font-size: 13px;
+      color: #245989;
+      background: #f2f7fd;
+      border-color: #cedff0;
+    }
+    #suggest button:hover {
+      background: #dceafa;
+    }
+    #tools:has(#credit[hidden]):has(#exposure[hidden]) {
+      display: none;
+    }
+    #scope {
+      overflow-wrap: anywhere;
+    }
+    #advanced,
+    #finder {
+      border-top: 1px solid #e5edf5;
+      padding-top: 10px;
+    }
+    #reports {
+      gap: 8px;
+    }
+    #reports button {
+      font-size: 13px;
+    }
+    #notice:empty {
+      margin: 0;
+    }
+    .wait {
+      padding: 26px 0;
+      color: #496378;
+    }
+    .wait:before {
+      content: '';
+      display: inline-block;
+      vertical-align: middle;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #cedff0;
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: turn 0.8s linear infinite;
+      margin-right: 10px;
+    }
+    @keyframes turn {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    @media (max-width: 980px) {
+      .cards {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .card {
+        margin: 0;
+      }
+      .split {
+        grid-template-columns: 1fr;
+      }
+      .context .grow {
+        flex-basis: 100%;
+      }
+      .bar {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 14px;
+      }
+      nav {
+        order: 3;
+        flex-basis: 100%;
+        justify-content: space-between;
+      }
+      nav button {
+        padding: 10px 6px;
+        font-size: 14px;
+      }
+    }
+    @media (max-width: 610px) {
+      section,
+      .card {
+        padding: 14px;
+      }
+      .card:first-child {
+        padding-top: 12px;
+      }
+      .card span {
+        font-size: 12px;
+      }
+      .card b {
+        font-size: 23px;
+      }
+      .context {
+        gap: 8px;
+        margin: 20px 0;
+      }
+      .context label {
+        flex: auto;
+        min-width: 0;
+      }
+      .context select {
+        padding: 7px;
+        font-size: 13px;
+      }
+      .mark {
+        display: none;
+      }
+      .rankRow {
+        gap: 6px;
+        font-size: 12px;
+      }
+      .rankRow b {
+        font-size: 13px;
+      }
+      .row .grow {
+        min-width: 0;
+      }
+      #lookup label,
+      #directory label {
+        flex-basis: 100%;
+      }
+      nav {
+        gap: 0;
+      }
+      nav button {
+        font-size: 13px;
+        padding: 10px 3px;
+      }
+      #filters button {
+        padding: 8px;
+      }
+      .card small {
+        font-size: 11px;
+      }
+      #reports button {
+        flex: auto;
+      }
+      .bar,
+      main {
+        padding-inline: 12px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      #paging .grow {
+        min-width: 0;
+      }
+    }
+
+    #analyst.offline #suggest,
+    #analyst.offline #q,
+    #analyst.offline #ask,
+    #analyst.offline #promptTitle {
+      display: none;
+    }
+    #analyst.offline #advanced {
+      margin-top: 0;
+      border-top: none;
+      padding-top: 0;
+    }
+    #analyst.offline #askPanel {
+      padding: 14px 24px;
+    }
+    #analyst.offline #askPanel .row:has(#state:empty):has(#stop[hidden]):has(#resume[hidden]) {
+      display: none;
+    }
+    #askNote {
+      font-size: 13px;
+      color: #496378;
+      margin: 0 0 10px;
+    }
+    #tools h2 {
+      border-top: 1px solid #dde5ec;
+      padding-top: 18px;
+    }
+    #tools:has(#exposure[hidden]) h2 {
+      border-top: 0;
+      padding: 0;
+    }
+    #book td:last-child {
+      white-space: nowrap;
+    }
+    #book td:last-child button {
+      margin-right: 6px;
+    }
+    #count {
+      margin-top: 18px;
+    }
+    #description {
+      color: #274665;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    #results th {
+      text-transform: capitalize;
+    }
+    #groupFilter {
+      color: #184775;
+      background: #eaf3ff;
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+    @media (max-width: 800px) {
+      #book table,
+      #book tbody,
+      #book tr {
+        display: block;
+      }
+      #book thead {
+        display: none;
+      }
+      #book tr {
+        padding: 12px 0;
+        border-top: 1px solid #dce5ee;
+      }
+      #book td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 0;
+        border: 0;
+        white-space: normal;
+        text-align: right;
+        overflow-wrap: anywhere;
+      }
+      #book td:before {
+        content: attr(data-label);
+        color: #526778;
+        font-size: 12px;
+        font-weight: 500;
+        text-align: left;
+        flex-shrink: 0;
+      }
+      #book td:last-child {
+        justify-content: flex-end;
+      }
+      #book td:last-child:before {
+        display: none;
+      }
+      #book td:last-child button {
+        padding: 6px 12px;
+        background: #eef5ff;
+      }
+    }
+  </style>
+  <header>
+    <div class="bar">
+      <strong
+        ><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="#76ddce" d="M18 1v23H2z" />
+          <path fill="#fff" d="M21 7v17h12zM1 27h34l-6 6H8z" /></svg
+        >Harbor <em>Credit</em></strong
+      >
+      <nav aria-label="Workspace">
+        <button data-view="dashboard">Dashboard</button><button data-view="customers">Customers</button
+        ><button data-view="products">Products</button><button data-view="analyst">AI Analyst</button>
+      </nav>
+      <span class="readOnly">Read only</span>
+    </div>
+  </header>
+  <main>
+    <div class="row context">
+      <div class="grow">
+        <div class="eyebrow">Credit workspace</div>
+        <h1 id="title">Portfolio overview</h1>
+      </div>
+      <label>Population<select id="release"></select></label
+      ><label>Reporting date<select id="day"></select></label
+      ><label
+        >Interface<select id="channel">
+          <option>REST</option>
+          <option>MCP</option>
+        </select></label
+      >
+      <button id="refresh">Refresh</button>
+    </div>
+    <div id="error" role="alert" hidden></div>
+    <div id="dashboard">
+      <div class="cards" id="metrics"></div>
+      <div class="split">
+        <section>
+          <div class="row center">
+            <h2 class="grow">Largest exposures</h2>
+            <button class="link" id="groups">View groups →</button>
+          </div>
+          <p class="muted">Corporate groups ranked by gross exposure in USD</p>
+          <div id="rank" aria-live="polite"></div>
+          <small id="coverage"></small>
+        </section>
+        <aside>
+          <section class="feature">
+            <div class="eyebrow">AI Analyst</div>
+            <h2>Explore the portfolio</h2>
+            <p><span id="intro">Choose a customer or ask a question across the book.</span></p>
+            <button id="start">Open analyst →</button>
+          </section>
+          <section>
+            <h2>Quick reports</h2>
+            <div id="shortcuts"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+    <div id="browse" hidden>
+      <section>
+        <div id="filters" class="row center"></div>
+        <p id="groupFilter" hidden></p>
+        <form class="row" id="lookup">
+          <label class="grow"
+            ><span id="searchLabel">Search customers</span
+            ><input type="search" id="term" autocomplete="off" /></label
+          ><button class="primary">Search</button><button type="button" id="allRecords">Show all</button>
+        </form>
+        <p id="count" class="muted" role="status"></p>
+        <div class="scroll" id="book"></div>
+        <div class="row center" id="paging">
+          <button id="prevPage">Previous</button><span class="grow" id="range"></span
+          ><button id="nextPage">Next</button>
+        </div>
+      </section>
+    </div>
+    <div id="analyst" hidden>
+      <section>
+        <div class="row center">
+          <h2 class="grow">Analysis scope</h2>
+          <button id="reset">New analysis</button>
+        </div>
+        <div class="row center" style="margin: 14px 0">
+          <span id="scope"></span><button id="clear" hidden>Clear selection</button
+          ><button id="pick" class="link">Browse customers →</button>
+        </div>
+        <details id="finder">
+          <summary>Find by name, alias, or identifier</summary>
+          <div id="directory" class="row">
+            <label
+              >Directory<select id="kind">
+                <option value="parties">Legal parties</option>
+                <option value="">All authorized sources</option>
+              </select></label
+            ><label class="grow"
+              >Find a customer or product<input
+                id="search"
+                placeholder="Name, alias, registration or local identifier" /></label
+            ><button id="find">Search</button><button hidden id="more">More</button>
+          </div>
+          <div id="findings"></div>
+        </details>
+      </section>
+      <section id="askPanel">
+        <p id="askNote" hidden></p>
+        <div id="promptTitle" class="row center">
+          <h2 class="grow">Ask the analyst</h2>
+          <small><!--model--></small>
+        </div>
+        <div id="suggest" class="row"></div>
+
+        <textarea
+          id="q"
+          aria-label="Ask the analyst"
+          rows="3"
+          placeholder="Ask a question about your selection or the portfolio. Specify the measure and the comparison you want."
+        ></textarea>
+        <div class="row">
+          <button class="primary" id="ask">Ask analyst</button><button id="stop" hidden>Cancel job</button
+          ><button id="resume" hidden>Resume</button><span id="state" role="status"></span>
+        </div>
+        <details id="advanced">
+          <summary>Inspect or compose a query</summary>
+          <div class="row">
+            <label>Source<select id="source"></select></label><button id="compose">Create plan</button>
+          </div>
+          <p id="guide"></p>
+          <textarea id="plan" rows="10" spellcheck="false"></textarea><br /><button id="run" class="primary">
+            Run plan
+          </button>
+        </details>
+
+        <div id="notice" role="alert"></div>
+      </section>
+      <section id="tools">
+        <div id="exposure" class="row" hidden style="margin: 0 0 20px">
+          <label
+            >Reduce unused commitments by (%)<input
+              id="change"
+              type="number"
+              value="10"
+              min="0"
+              max="100"
+              required
+          /></label>
+          <button class="primary" id="stress">Check group exposure and limit</button>
+          <button id="branches">Branch allocation</button>
+          <button id="share">Share of total exposure</button>
+        </div>
+        <div id="credit" hidden>
+          <h2>Credit reports</h2>
+          <p class="muted">
+            Run a report for your selection or the whole bank. Amounts use the currency shown. Choose Explain
+            for the records behind each answer.
+          </p>
+          <div class="row" id="reports"></div>
+          <details>
+            <summary>Explore specific questions</summary>
+            <button id="failure">If the selected guarantor fails</button>
+            <div class="row" id="questions" style="margin: 12px 0"></div>
+          </details>
+          <p>
+            <label
+              >Include corrections recorded through<input id="cut" type="date" style="max-width: 220px"
+            /></label>
+          </p>
+        </div>
+      </section>
+      <section hidden id="answer">
+        <div class="row">
+          <h2 id="heading" class="grow">Query results</h2>
+          <span id="pageinfo" class="muted"></span>
+        </div>
+        <p id="description"></p>
+        <div id="results"></div>
+        <div id="navigation" class="row">
+          <button id="back">Previous</button><button id="next">Next</button>
+          <div class="grow"></div>
+          <label>Additive field<select id="amount"></select></label><button id="all">Total all</button
+          ><button id="screen">Total page</button>
+        </div>
+        <details id="policy">
+          <summary>Scenario and credit policy</summary>
+          <div class="row">
+            <label>Displayed row<input type="number" id="index" min="1" value="1" /></label
+            ><label
+              >Undrawn reduction (%)<input
+                type="number"
+                id="pct"
+                min="0"
+                max="100"
+                step="1"
+                value="10" /></label
+            ><button id="scenario">Project</button><button id="assess">Check limit</button>
+          </div>
+        </details>
+        <div id="side" hidden></div>
+        <details>
+          <summary>Scope, input dates and coverage</summary>
+          <pre id="summary"></pre>
+        </details>
+      </section>
+    </div>
+    <small
+      >Read-only synthetic data. Amounts ending in USD are whole dollars. Native ledger entries are signed
+      minor units. An unknown value is never a zero.</small
+    >
+  </main>
+  <script>
+    const el = (k) => document.getElementById(k),
+      value = (k) => el(k).value,
+      pretty = (x) => JSON.stringify(x, null, 2),
+      put = (k, v) => (el(k).textContent = v),
+      hide = (k, b = true) => (el(k).hidden = b)
+    let session = sessionStorage.getItem('hcSession') || crypto.randomUUID()
+    sessionStorage.setItem('hcSession', session)
+    let rights = [],
+      selection = [],
+      plan = null,
+      ticket = sessionStorage.getItem('hcTicket') || '',
+      page = '',
+      next = '',
+      stack = [],
+      offset = 0,
+      runId = 0
+    function notify(text, bad = false) {
+      put('notice', text)
+      el('notice').className = bad ? 'error' : ''
+    }
+    function options(k, list) {
+      el(k).replaceChildren(...list.map((x) => new Option(x, x)))
+    }
+    async function call(op, args = {}) {
+      let res = await fetch('/call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session, channel: value('channel'), op, args }),
+      })
+      let d = await res.json()
+      if (op === 'status' && d.state === 'failed') return d
+      if (d.error) {
+        if (/denied|expired|access changed/i.test(d.error) && (!args.ticket || args.ticket === ticket)) {
+          invalidate()
+          reset()
+          el('results').replaceChildren()
+          put('summary', '')
+          put('side', '')
+          notify(d.error, true)
+        }
+        throw Error(d.error)
+      }
+      return d
+    }
+    function act(id, fn) {
+      el(id).onclick = () => {
+        notify('')
+        Promise.resolve()
+          .then(fn)
+          .catch((e) => {
+            notify(e.message, true)
+            put('state', '')
+          })
+      }
+    }
+    function scope() {
+      return { release: value('release'), as_of: value('day'), subjects: selection.map((r) => r.id) }
+    }
+    function clearResult() {
+      ++runId
+      ticket = ''
+      sessionStorage.removeItem('hcTicket')
+      plan = null
+      stack = []
+      page = ''
+      hide('answer')
+      hide('stop')
+      hide('resume')
+      put('state', '')
+      el('plan').value = ''
+      hide('side')
+    }
+    function redraw() {
+      const suggestions = selection.length
+        ? ['What is the group’s gross exposure and approved limit?', 'Which companies belong to this group?']
+        : ['Which groups have the highest gross exposure?', 'Which groups are over their limits?']
+      el('suggest').replaceChildren(
+        ...suggestions.map((s) =>
+          action(s, () => {
+            el('q').value = s
+            el('q').focus()
+          }),
+        ),
+      )
+      put(
+        'scope',
+        selection.length
+          ? selection.map((x) => x.name + ' · ' + x.id).join(' / ')
+          : 'Whole authorized population',
+      )
+      hide('clear', !selection.length)
+    }
+    function reset() {
+      clearResult()
+      for (const b of el('reports').children) b.removeAttribute('aria-pressed')
+      selection = []
+      redraw()
+      el('findings').replaceChildren()
+      hide('more')
+      notify('')
+    }
+    el('day').onchange = el('release').onchange = reset
+    act('reset', () => {
+      reset()
+      el('q').value = ''
+      session = crypto.randomUUID()
+      sessionStorage.setItem('hcSession', session)
+    })
+    act('clear', reset)
+    async function search(skip = 0) {
+      let d = await call('find', {
+        name: value('release'),
+        q: value('search'),
+        kind: value('kind'),
+        as_of: value('day'),
+        offset: skip,
+      })
+      offset = d.next_offset
+      hide('more', offset == null)
+      el('findings').replaceChildren(
+        ...d.rows.map((r) => {
+          let a = document.createElement('button')
+          a.textContent = r.name + ' · ' + r.source + ' · ' + r.id
+          a.onclick = () => {
+            clearResult()
+            if (!selection.some((x) => x.id === r.id)) selection.push(r)
+            redraw()
+            el('findings').replaceChildren()
+            hide('more')
+          }
+          return a
+        }),
+      )
+      if (!d.rows.length) notify('No visible matches.')
+    }
+    act('find', () => search())
+    act('more', () => search(offset))
+    async function guide() {
+      const source = value('source'),
+        as_of = value('day'),
+        r = await call('discover', { source, as_of })
+      if (source !== value('source') || as_of !== value('day')) return
+      const lines = ['Available fields · ' + r.fields.join(', ')]
+      if (Object.keys(r.relations).length) lines.push('Relations · ' + Object.keys(r.relations).join(', '))
+      for (const [name, definition] of Object.entries({ ...r.definitions, ...r.relationship_meanings }))
+        lines.push(name + ' · ' + definition)
+      if (r.aggregate_contract) {
+        lines.push(r.aggregate_contract.filter)
+        for (const [field, values] of Object.entries(r.aggregate_contract.dimensions))
+          lines.push(
+            field +
+              ' · ' +
+              Object.entries(values)
+                .map(([k, v]) => (k === v ? k : v + ' (' + k + ')'))
+                .join(', '),
+          )
+      }
+      el('guide').style.whiteSpace = 'pre-line'
+      put('guide', lines.join('\n'))
+    }
+    el('day').addEventListener('change', () => guide().catch((e) => notify(e.message, true)))
+    el('source').onchange = () => guide().catch((e) => notify(e.message, true))
+    act('compose', async () => {
+      await guide()
+      let p = {
+        ...scope(),
+        source: value('source'),
+        interpretation: value('q') || 'Show records in the selected scope',
+        page_size: 10,
+      }
+      if (!rights.includes('find') && value('source') === 'groups') p.select = { gross: '$gross_usd' }
+      if (!rights.includes('find') && (await call('discover')).operators.includes('sum'))
+        p.measures = { gross: ['sum', 'gross'] }
+      el('plan').value = pretty(p)
+    })
+    const reports = {
+      asset_claims: [
+        'Collateral',
+        'asset currency valuation_minor allocated_minor claims trading status obligations',
+      ],
+      guarantee_network: [
+        'Guarantee network',
+        'provider country subsidiary parent borrower trigger cycle agreement obligation currency remaining_minor status',
+      ],
+      business_dependencies: [
+        'Economic dependence',
+        'dependent supplier basis concentration_pct replaceable common_control connected status numerator denominator',
+      ],
+      facility_capacity: [
+        'Available credit',
+        'company currency available_minor commitment_minor drawn_minor reserved_minor bank_share_minor bank_drawn_minor bank_reserved_minor retained_minor syndicated excess_minor facility status',
+      ],
+      credit_obligations: [
+        'Outstanding loans',
+        'company co_borrowers liability currency principal_minor bank_principal_minor obligation facility creditor status',
+      ],
+      protection: [
+        'Guarantees',
+        'provider borrowers currency covered_minor contractual_minor remaining_minor security_minor recognized_minor residual_minor status agreement',
+      ],
+      group_decisions: [
+        'Group limits',
+        'company mode members currency cap_minor observed_minor headroom_minor status excess_minor discrepancy escalation parent_limit scope_id',
+      ],
+      counterparty_risk: [
+        'Trading exposure',
+        'company trade_count currency positive_minor offset_minor netted_minor signed_minor variation_minor future_minor horizon model status netting',
+      ],
+      credit_links: ['Relationships', 'source record relationship target_id valid_from valid_until recorded'],
+    }
+    async function runReport(source, select, label, extra = {}) {
+      const p = {
+        ...scope(),
+        source,
+        select: Object.fromEntries(select.split(' ').map((k) => [k, '$' + k])),
+        interpretation: label,
+        page_size: 10,
+        ...extra,
+      }
+      if (!el('credit').hidden && value('cut') && value('cut') !== p.as_of) p.known_at = value('cut')
+      const serial = ++runId
+      hide('answer')
+      put('state', 'Checking records…')
+      const reply = await call('query', { plan: p, idempotency_key: crypto.randomUUID() })
+      if (serial === runId) return handle(reply)
+    }
+    act('stress', () => {
+      if (!el('change').reportValidity()) return
+      return runReport(
+        'groups',
+        'name country grade members gross_usd undrawn_usd limit_usd headroom_usd',
+        'Group gross exposure and approved limit',
+        { reduction_pct: Number(value('change')) },
+      )
+    })
+    act('branches', () =>
+      runReport(
+        'allocations',
+        'facility branch drawn_usd allocated_usd weight_bp',
+        'Group branch commitments and servicing balances',
+        selection.length ? { subject_scope: 'group_members' } : {},
+      ),
+    )
+    act('share', () => {
+      if (!selection.length)
+        return notify('Select a company to compare its group with the whole corporate book.')
+      return runReport('groups', 'gross_usd', 'Selected groups as a percentage of total exposure', {
+        measures: { exposure_usd: ['sum', 'gross_usd'], share_pct: ['book_share', 'gross_usd'] },
+      })
+    })
+    act('failure', () => {
+      if (!selection.length) return notify('Select the company providing the guarantee.')
+      if (el('cut').reportValidity())
+        return runReport(
+          'protection',
+          reports.protection[1],
+          'Protection at risk if the selected guarantor fails',
+          { subject_scope: 'provider' },
+        )
+    })
+    function creditMenu(d) {
+      const questions = /*credit-questions*/[]
+      if (d.business_policy?.measures) {
+        for (const [key, source, title, fields] of [
+          [
+            'balances',
+            'parties',
+            'Facility utilization',
+            'name attribution_basis commitment_usd drawn_usd undrawn_usd utilization_pct busiest_product busiest_pct primary_utilization_pct liable_utilization_pct',
+          ],
+          [
+            'membership',
+            'groups',
+            'New group members',
+            'name members acquired_members acquired_drawn_usd drawn_usd acquired_share_pct attribution_basis',
+          ],
+        ]) {
+          if (!d.business_policy.measures[key]) continue
+          const b = document.createElement('button')
+          b.id = 'measure-' + key
+          b.textContent = title
+          el('reports').append(b)
+          act(b.id, () => runReport(source, fields, title))
+        }
+      }
+      for (const [i, [label, source, where]] of questions.entries()) {
+        if (!d.credit_views?.[source]) continue
+        const button = document.createElement('button')
+        button.textContent = label
+        button.id = 'question-' + i
+        el('questions').append(button)
+        act(button.id, () => {
+          if (!el('cut').reportValidity()) return
+          let fields = reports[source][1]
+          if (source === 'group_decisions') fields += ' prior_members_minor membership_effect_minor'
+          return runReport(source, fields, label, { where })
+        })
+      }
+      const refresh = () => {
+        const enabled = d.credit_releases?.includes(value('release'))
+        hide('credit', !enabled)
+        hide(
+          'exposure',
+          !rights.includes('assess') ||
+            !rights.includes('find') ||
+            d.populations?.[value('release')] !== 'corporate',
+        )
+        for (const opt of el('source').options) if (reports[opt.value]) opt.disabled = !enabled
+        if (!enabled && reports[value('source')]) el('source').value = 'groups'
+        el('cut').min = value('day')
+        el('cut').max = d.months.at(-1)
+        el('cut').value = value('day')
+      }
+      for (const [source, [label, fields]] of Object.entries(reports)) {
+        if (!d.credit_views?.[source]) continue
+        let button = document.createElement('button')
+        button.textContent = label
+        button.id = 'view-' + source
+        el('reports').append(button)
+        act(button.id, async () => {
+          if (!el('cut').reportValidity()) return
+          return runReport(source, fields, label)
+        })
+      }
+      for (const k of ['release', 'day']) el(k).addEventListener('change', refresh)
+      refresh()
+    }
+    function monetary(p, k) {
+      return (
+        reports[p?.source] &&
+        p.select?.[k]?.toString().endsWith('_minor') &&
+        !Object.hasOwn(p.measures || {}, k)
+      )
+    }
+    function cellText(v, k, p) {
+      if (typeof v === 'number' && monetary(p, k))
+        return (v / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      if (k.endsWith('_pct') && typeof v === 'number') return v.toFixed(2) + '%'
+      if (k === 'attribution_basis')
+        return { primary: 'Primary borrower', liable: 'Including joint liability' }[v] || v
+      if (k === 'co_borrowers' && v === '') return 'None'
+      if (typeof v === 'boolean') return v ? 'Yes' : 'No'
+      if (v != null)
+        return typeof v === 'number' ? v.toLocaleString('en-US', { maximumFractionDigits: 8 }) : String(v)
+      const direct = !Object.hasOwn(p?.measures || {}, k) && !Object.hasOwn(p?.derive || {}, k)
+      return direct && ['$grade_issue', '$ownership_issue', '$attribution_issue'].includes(p?.select?.[k])
+        ? 'None reported'
+        : 'Unknown'
+    }
+    async function show(cursor = '') {
+      const key = ticket,
+        d = await call('page', { ticket, cursor })
+      if (key !== ticket) return
+      page = cursor
+      next = d.next || ''
+      plan = d.plan
+      hide('answer', false)
+      hide('side')
+      put(
+        'pageinfo',
+        d.total == null
+          ? 'Approved aggregate'
+          : (d.rows.length ? d.offset + 1 : 0) + '–' + (d.offset + d.rows.length) + ' of ' + d.total,
+      )
+      const def = d.summary?.definition,
+        portfolio = d.summary?.portfolio
+      const statement = portfolio?.population
+        ? [
+            portfolio.reportable +
+              ' of ' +
+              portfolio.population +
+              ' reportable (' +
+              portfolio.coverage_pct +
+              '%)',
+            portfolio.unverified + ' offsets unverified',
+            portfolio.unavailable + ' other results unavailable',
+          ].join(' · ')
+        : ''
+      const basis = { primary: 'Primary borrower', liable: 'Including joint liability' }[def?.basis]
+      const meaning = def ? [basis, def.edition].filter(Boolean).join(' · ') : ''
+      put('description', d.summary?.intent || '')
+      put('summary', pretty(d.summary))
+      put('heading', reports[plan?.source]?.[0] || 'Query results')
+      put('state', d.summary?.status || 'Completed')
+      el('description').title =
+        'The status reflects data coverage for this plan. Check whether the plan addresses each part of the question.'
+      if (plan) {
+        el('plan').value = pretty(plan)
+        el('release').value = plan.release
+        el('day').value = plan.as_of
+        el('source').value = plan.source
+        selection = plan.subjects.map((id) => selection.find((x) => x.id === id) || { name: 'Selected', id })
+        redraw()
+      }
+      el('next').disabled = !next
+      el('back').disabled = !stack.length
+      const keys = Object.keys(d.rows[0] || {})
+      if (reports[plan?.source]) {
+        const fields = reports[plan.source][1].split(' ')
+        const filter = JSON.stringify(plan.where || {})
+        if (plan.source === 'group_decisions' && filter?.includes('$prior_members_minor'))
+          fields.unshift(
+            'company',
+            'currency',
+            'cap_minor',
+            'prior_members_minor',
+            'observed_minor',
+            'excess_minor',
+          )
+        keys.sort((a, b) => (fields.indexOf(a) + 1 || 99) - (fields.indexOf(b) + 1 || 99))
+        const notes = {
+          asset_claims:
+            'One row per asset. Claims follow legal priority. When Trading also relies on the asset, allocation is withheld pending reconciliation.',
+          guarantee_network:
+            'Follow the provider to the borrower. A cap may cover several obligations and must only be counted once. Cycles show documented support relationships.',
+          business_dependencies:
+            'The sales percentage shows the reliance of one company on another. Only Risk can approve a connected group.',
+          facility_capacity:
+            'Available credit is the amount left after draws and reservations. Excess shows how far a facility is over its commitment.',
+          credit_obligations:
+            'Each row is one obligation. A single credit line may have several obligations.',
+          protection:
+            'The provider guarantees payment up to the remaining cap. Contractual cover alone does not reduce reported exposure.',
+          group_decisions:
+            'Each limit covers Harbor’s share of the commitments in its own group. A loan may fall under several limits. Do not add these rows.',
+          counterparty_risk:
+            'Netted value is the positive balance after eligible trade offsets, before margin. Future exposure comes from a separate verified portfolio calculation.',
+          credit_links:
+            'Each row connects two records. The recorded date shows when the bank learned about that relationship.',
+        }
+        put(
+          'description',
+          (def?.formula || notes[plan.source]) +
+            (keys.includes('membership_effect_minor')
+              ? ' Membership effect holds current balances fixed and compares the previous month’s group with today’s.'
+              : ''),
+        )
+      }
+      if (plan?.source === 'groups' && plan.measures?.share_pct?.[0] === 'book_share') {
+        put('heading', 'Share of the corporate book')
+        const row = d.rows[0]
+        put(
+          'description',
+          row?.share_pct == null
+            ? 'A share cannot be confirmed with the available records.'
+            : 'The selected groups account for ' +
+                row.share_pct +
+                '% of total exposure across the corporate book.',
+        )
+      }
+      if (plan?.source === 'allocations') {
+        put('heading', 'Branch allocation')
+        put(
+          'description',
+          'Each branch receives its actual drawn balance plus its approved share of unused credit. A weight of 7,000 basis points means 70%.',
+        )
+      }
+      if (plan?.source === 'protection' && plan.subject_scope === 'provider') {
+        put('heading', 'Guarantees provided by the selection')
+        put(
+          'description',
+          'Each row applies a single cap across the borrowers shown. Contractual cover is the most protection at risk under that cap. The guarantor’s failure alone does not establish a loss.',
+        )
+      }
+      if (reports[plan?.source] && d.total > 0) {
+        const filter = JSON.stringify(plan.where),
+          n = d.total.toLocaleString('en-US')
+        const findings = [
+          [
+            '$prior_members_minor',
+            'Group limits crossed after changes of control',
+            'With balances and limits held fixed, ' +
+              n +
+              ' limits went from within limit to over limit when group membership changed.',
+          ],
+          [
+            '$cycle',
+            'Circular guarantees',
+            n +
+              ' borrower and guarantee links form part of a circle. Choose Explain to trace the return path.',
+          ],
+          [
+            '$trading',
+            'Collateral used by both desks',
+            n +
+              ' assets are used by Lending and Trading. The bank withholds the allocation to avoid double counting.',
+          ],
+          [
+            '$liability',
+            'Joint borrowing',
+            n +
+              ' obligations have joint liability. Each appears once, even when several borrowers are selected.',
+          ],
+          [
+            '$offset_minor',
+            'Offsetting trades',
+            n + ' portfolios have verified offsets. The table shows exposure before and after netting.',
+          ],
+          [
+            '$syndicated',
+            'Syndicated facilities',
+            n + ' facilities have more than one lender. Bank share shows Harbor’s part of the commitment.',
+          ],
+          [
+            '$recognized_minor',
+            'Recognized guarantees',
+            n + ' agreements provide verified protection after collateral has been applied.',
+          ],
+        ]
+        const finding = findings.find(([field]) => filter.includes(field))
+        const guided = Array.from(el('questions').children).some(
+          (b) => b.textContent === plan.interpretation.split(' · ')[0],
+        )
+        if (finding && guided) {
+          put('heading', finding[1])
+          put('description', finding[2])
+        }
+      }
+      if (plan?.reduction_pct != null) {
+        const cols =
+          'name gross_usd limit_usd headroom_usd undrawn_usd reduction_usd hypothetical_usd projected_headroom_usd projected_breach country grade members'.split(
+            ' ',
+          )
+        keys.sort((a, b) => (cols.indexOf(a) + 1 || 99) - (cols.indexOf(b) + 1 || 99))
+        put('heading', 'Group exposure · ' + plan.reduction_pct + '% reduction in unused commitments')
+        put(
+          'description',
+          'The approved limit stays unchanged. Negative headroom means the group is over its limit. All amounts are in USD.',
+        )
+        el('pct').value = plan.reduction_pct
+        if (d.rows.length === 1) {
+          const r = d.rows[0],
+            usd = (v) =>
+              v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+          const room = (v) =>
+            v == null
+              ? 'with no verified decision'
+              : v < 0
+                ? usd(-v) + ' over the limit'
+                : v === 0
+                  ? 'at the limit'
+                  : usd(v) + ' below the limit'
+          if (r.gross_usd != null && r.hypothetical_usd != null)
+            put(
+              'description',
+              r.name +
+                ' has ' +
+                usd(r.gross_usd) +
+                ' in exposure, ' +
+                room(r.headroom_usd) +
+                '. The proposed reduction brings exposure to ' +
+                usd(r.hypothetical_usd) +
+                ', ' +
+                room(r.projected_headroom_usd) +
+                '.',
+            )
+        }
+      }
+      for (const button of el('reports').children)
+        button.setAttribute('aria-pressed', String(button.id === 'view-' + plan?.source))
+      options(
+        'amount',
+        keys.filter(
+          (k) =>
+            plan?.measures &&
+            !Object.keys(plan.measures).length &&
+            ['$known_usd', '$gross_usd', '$drawn_usd', '$undrawn_usd'].includes(plan.select[k]),
+        ),
+      )
+      for (let k of ['all', 'screen', 'amount']) el(k).disabled = !value('amount')
+      let table = document.createElement('table')
+      let header = table.createTHead().insertRow()
+      for (let title of [...(rights.includes('explain') ? ['Evidence'] : []), ...keys]) {
+        let th = document.createElement('th')
+        th.textContent = (monetary(plan, title) ? title.replace(/_minor$/, '') : title).replaceAll('_', ' ')
+        header.append(th)
+      }
+      const body = table.createTBody()
+      d.rows.forEach((r, i) => {
+        let tr = body.insertRow()
+        let b = document.createElement('button')
+        b.textContent = 'Explain'
+        b.onclick = () => detail('explain', { index: i }).catch((e) => notify(e.message, true))
+        if (rights.includes('explain')) tr.insertCell().append(b)
+        keys.forEach((k) => {
+          tr.insertCell().textContent = cellText(r[k], k, plan)
+        })
+      })
+      if (
+        def &&
+        ['balances', 'membership'].includes(def.measure) &&
+        Object.hasOwn(plan.select, 'attribution_basis')
+      ) {
+        put('heading', plan.interpretation)
+        put('description', def.formula)
+      }
+      put('description', [el('description').textContent, statement, meaning].filter(Boolean).join(' · '))
+      el('results').replaceChildren(table)
+      el('answer').scrollIntoView({ block: 'start' })
+      hide(
+        'policy',
+        !rights.includes('scenario') ||
+          !['groups', 'parties'].includes(plan?.source) ||
+          !!Object.keys(plan?.measures || {}).length ||
+          !d.rows.length,
+      )
+      if (!d.rows.length)
+        put(
+          'results',
+          d.summary?.status === 'empty' ? 'No matching records.' : 'No confirmed matches. Check coverage.',
+        )
+      if (d.summary?.status === 'partial' && reports[plan?.source])
+        notify(
+          'Some values could not be verified. These are marked Unknown. Check each row’s status and evidence.',
+        )
+      else if (d.summary?.status === 'partial')
+        notify(
+          'Partial result. ' +
+            d.summary.predicate_unknown +
+            ' starting rows have uncertain membership. Review missing values and coverage before drawing conclusions.',
+        )
+    }
+    async function poll() {
+      const id = ++runId
+      hide('stop', false)
+      hide('resume', false)
+      while (id === runId) {
+        let s
+        try {
+          s = await call('status', { ticket })
+        } catch (e) {
+          if (id !== runId || !ticket) return
+          hide('stop')
+          hide('answer')
+          put('state', 'Status unavailable')
+          notify(
+            'The service did not return a job status. Resume this job when the service is available.',
+            true,
+          )
+          return
+        }
+        if (id !== runId) return
+        if (s.state === 'failed') {
+          hide('stop')
+          hide('answer')
+          hide('side')
+          el('results').replaceChildren()
+          put('summary', '')
+          put('state', 'failed')
+          notify(s.error || 'Job failed before verified completion.', true)
+          return
+        }
+        if (s.state === 'completed') {
+          hide('stop')
+          hide('resume')
+          stack = []
+          await show()
+          return
+        }
+        put('state', s.state === 'queued' ? 'Waiting to run…' : 'Checking source records…')
+        if (!['queued', 'running'].includes(s.state)) {
+          hide('stop')
+          return
+        }
+        await new Promise((r) => setTimeout(r, 1250))
+      }
+    }
+    function handle(d) {
+      if (d.clarification) {
+        notify(d.clarification)
+        put('state', 'Clarification needed')
+        return
+      }
+      if (!d.ticket) {
+        hide('side', false)
+        put('side', pretty(d))
+        put('state', 'Confirmed')
+        return
+      }
+      ticket = d.ticket
+      page = ''
+      sessionStorage.setItem('hcTicket', ticket)
+      hide('answer')
+      if (d.plan) el('plan').value = pretty(d.plan)
+      return poll()
+    }
+    act('run', async () => {
+      let p = JSON.parse(value('plan'))
+      if (p.release !== value('release') || p.as_of !== value('day'))
+        throw Error('Match the plan release and date to the current view.')
+      return handle(await call('query', { plan: p, idempotency_key: crypto.randomUUID() }))
+    })
+    act('ask', async () => {
+      if (!value('q').trim()) return
+      put('heading', 'Previous results')
+      put('state', 'Interpreting the question…')
+      let s = scope()
+      return handle(
+        await call('ask', {
+          question: value('q'),
+          day: s.as_of,
+          release: s.release,
+          subjects: s.subjects,
+          previous: plan,
+          ticket,
+          cursor: page,
+        }),
+      )
+    })
+    act('resume', poll)
+    act('stop', async () => {
+      const id = ++runId,
+        key = ticket
+      const result = await call('cancel', { ticket: key })
+      if (id !== runId || key !== ticket) return
+      if (result.state === 'cancelled') {
+        clearResult()
+        notify('Cancelled.')
+        return
+      }
+      hide('stop')
+      if (result.state === 'completed') {
+        stack = []
+        await show()
+        if (id === runId && key === ticket) {
+          hide('resume')
+          notify('Completed before cancellation.')
+        }
+      } else put('state', result.state)
+    })
+    act('next', () => {
+      stack.push(page)
+      return show(next)
+    })
+    act('back', () => show(stack.pop()))
+    function explainCredit(d) {
+      const r = d.result,
+        s = d.support,
+        p = d.plan
+      const money = (k) => (r[k] == null ? 'unknown' : (r.currency || '') + ' ' + cellText(r[k], k, p))
+      let note = ''
+      switch (p.source) {
+        case 'asset_claims':
+          note =
+            r.asset +
+            ' has ' +
+            r.claims +
+            ' claims against a single valuation of ' +
+            money('valuation_minor') +
+            '. ' +
+            (r.trading
+              ? 'Trading also uses this asset. The lending allocation is withheld.'
+              : 'Allocated collateral is ' + money('allocated_minor') + '.')
+          break
+        case 'business_dependencies':
+          note =
+            r.dependent +
+            ' reports ' +
+            r.numerator +
+            ' of ' +
+            r.denominator +
+            ' in ' +
+            r.basis +
+            ' linked to ' +
+            r.supplier +
+            '. ' +
+            (r.connected ? 'Risk approved a connected group.' : 'No approved connection was established.')
+          break
+        case 'guarantee_network':
+          note =
+            r.provider +
+            ' backs ' +
+            r.borrower +
+            ' under agreement ' +
+            r.agreement +
+            '. The trigger is ' +
+            r.trigger +
+            '. ' +
+            (r.cycle
+              ? 'A return path runs through ' + s.cycle.join(' → ') + '.'
+              : 'No return path was verified.')
+          break
+        case 'facility_capacity':
+          note =
+            'Of ' +
+            money('commitment_minor') +
+            ' committed, ' +
+            money('drawn_minor') +
+            ' is drawn and ' +
+            money('reserved_minor') +
+            ' is reserved. Available credit is ' +
+            money('available_minor') +
+            '.'
+          break
+        case 'group_decisions':
+          note =
+            'The ' +
+            r.mode +
+            ' limit is ' +
+            money('cap_minor') +
+            '. Exposure is ' +
+            money('observed_minor') +
+            '. The decision is ' +
+            r.status +
+            '.' +
+            (r.discrepancy ? ' Credit Risk must review the group membership.' : '')
+          break
+        case 'protection':
+          note =
+            (r.provider || 'Unverified provider') +
+            ' · ' +
+            s.obligations?.length +
+            ' covered obligations. Contractual cover is ' +
+            money('contractual_minor') +
+            '. Security covers ' +
+            money('security_minor') +
+            '. The remaining cap is ' +
+            money('remaining_minor') +
+            '. ' +
+            (r.recognized_minor == null
+              ? 'Recognized protection could not be established.'
+              : 'Recognized guarantee cover is ' + money('recognized_minor') + '.')
+          break
+        case 'credit_obligations':
+          note =
+            'This obligation belongs to facility ' +
+            r.facility +
+            '. Outstanding principal is ' +
+            money('principal_minor') +
+            '.'
+          break
+        case 'counterparty_risk':
+          note =
+            r.trade_count +
+            ' trades have a gross positive value of ' +
+            money('positive_minor') +
+            '. After offsets, ' +
+            money('netted_minor') +
+            ' remains before margin. Current signed value is ' +
+            money('signed_minor') +
+            '. ' +
+            (r.future_minor == null
+              ? 'No verified future exposure is available.'
+              : 'The ' + r.horizon + '-day future exposure is ' + money('future_minor') + '.')
+          break
+        case 'credit_links':
+          note =
+            r.source +
+            ' record ' +
+            r.record +
+            ' links to ' +
+            r.target_id +
+            ' through ' +
+            r.relationship.replaceAll('_', ' ') +
+            '.'
+      }
+      if (p.source === 'group_decisions' && r.prior_members_minor != null)
+        note +=
+          ' With the previous group membership and current commitments, exposure would be ' +
+          money('prior_members_minor') +
+          '.'
+      const fields = reports[p.source][1].split(' ')
+      if (!fields.every((k) => p.select[k] === '$' + k)) note = p.interpretation
+      put('side', note + '\nReported ' + p.as_of + ' · Information through ' + (p.known_at || p.as_of))
+      const more = document.createElement('details'),
+        title = document.createElement('summary'),
+        raw = document.createElement('pre')
+      title.textContent = 'Source records and query details'
+      raw.textContent = pretty(d)
+      more.append(title, raw)
+      el('side').append(more)
+    }
+    async function detail(op, args) {
+      const current = ticket,
+        cursor = page,
+        d = await call(op, { ticket, cursor, ...args })
+      if (current !== ticket || cursor !== page) return
+      hide('side', false)
+      if (op === 'explain' && reports[d.plan?.source]) explainCredit(d)
+      else put('side', pretty(d))
+      el('side').scrollIntoView({ block: 'nearest' })
+    }
+    for (let op of ['scenario', 'assess'])
+      act(op, () =>
+        detail(op, { index: Number(value('index')) - 1, reduce_undrawn_pct: Number(value('pct')) }),
+      )
+    for (let [k, scope] of [
+      ['all', 'all'],
+      ['screen', 'page'],
+    ])
+      act(k, () => detail('total', { scope, field: value('amount') }))
+    // Each directory is a paged semantic query. Retain only job handles, never a second portfolio.
+    const views = {
+      dashboard: 'Portfolio overview',
+      customers: 'Customers',
+      products: 'Products',
+      analyst: 'AI Analyst',
+    }
+    const directories = {
+      groups: ['Corporate groups', 'name country members grade gross_usd limit_usd party'],
+      parties: ['Companies', 'name country root_name grade party'],
+      lines: ['Credit facilities', 'name product commitment_usd drawn_usd maturity facility'],
+      accounts: ['Accounts', 'name product balance_usd currency account'],
+      trades: ['Trades', 'name product gross_usd currency trade'],
+      sureties: ['Guarantees', 'name form gross_usd expires guarantee'],
+    }
+    const labels = {
+      name: 'Customer',
+      country: 'Country',
+      members: 'Members',
+      grade: 'Rating',
+      gross_usd: 'Gross exposure',
+      limit_usd: 'Group limit',
+      root_name: 'Parent group',
+      party: 'Customer ID',
+      product: 'Product',
+      commitment_usd: 'Commitment',
+      drawn_usd: 'Drawn',
+      maturity: 'Maturity',
+      facility: 'Facility ID',
+      balance_usd: 'Balance',
+      currency: 'Currency',
+      account: 'Account ID',
+      trade: 'Trade ID',
+      form: 'Type',
+      expires: 'Expiry',
+      guarantee: 'Guarantee ID',
+    }
+    const fmt = (n, compact = false) =>
+      n == null
+        ? 'Unknown'
+        : n.toLocaleString('en-US', {
+            style: 'currency',
+            currency: 'USD',
+            notation: compact ? 'compact' : 'standard',
+            minimumFractionDigits: compact ? 2 : 0,
+            maximumFractionDigits: compact ? 2 : 0,
+          })
+    const node = (tag, text, cls = '') => {
+      const n = document.createElement(tag)
+      n.textContent = text
+      n.className = cls
+      return n
+    }
+    function action(label, fn, cls = '') {
+      const b = node('button', label, cls)
+      b.onclick = fn
+      return b
+    }
+    let view = 'dashboard',
+      catalog,
+      sourceKey = 'groups',
+      version = 0,
+      epoch = 0,
+      historyPages = [],
+      cursor = '',
+      filterText = ''
+    const jobs = new Map()
+    let linkedCustomer = null
+    const locations = new Map()
+    function invalidate() {
+      epoch++
+      version++
+      locations.clear()
+      linkedCustomer = null
+      jobs.clear()
+      cursor = ''
+      historyPages = []
+      filterText = ''
+      el('term').value = ''
+      for (const k of ['metrics', 'rank', 'coverage', 'book', 'count', 'range', 'error']) put(k, '')
+    }
+    function problem(e) {
+      hide('error', false)
+      put('error', e.message + ' ')
+      el('error').append(action('Try again', () => location.reload(), 'link'))
+    }
+    function directoryPlan(source, term) {
+      const keys = directories[source][1].split(' ')
+      const select = Object.fromEntries(keys.map((k) => [k, '$' + k]))
+      const product = !keys.includes('party')
+      if (product) {
+        select.owner = '$owner'
+        select.name = ['first', 'company', 'c', '$c.name']
+      }
+      if (source === 'groups') Object.assign(select, { drawn_usd: '$drawn_usd', undrawn_usd: '$undrawn_usd' })
+      const fields = product
+        ? ['name', 'product', 'form', 'owner', keys.at(-1)]
+        : ['name', 'party', 'root_name', 'country']
+      const conditions = fields.filter((k) => select[k]).map((k) => ['contains', select[k], term])
+      let where = term ? conditions.reduce((a, b) => ['or', a, b]) : true
+      if (product && linkedCustomer) {
+        const match = ['eq', '$owner', linkedCustomer.party]
+        where = term ? ['and', match, where] : match
+      }
+      return {
+        release: value('release'),
+        as_of: value('day'),
+        source,
+        select,
+        where,
+        order: source === 'groups' ? ['-gross_usd', 'name'] : ['name', keys.at(-1)],
+        page_size: 12,
+        interpretation: 'Browse ' + directories[source][0].toLowerCase(),
+      }
+    }
+    async function prepareJob(p, stamp) {
+      const job = await call('query', { plan: p, idempotency_key: crypto.randomUUID() })
+      while (stamp === epoch) {
+        const status = await call('status', { ticket: job.ticket })
+        if (status.state === 'completed') return job.ticket
+        if (!['queued', 'running'].includes(status.state))
+          throw Error(status.error || 'Query ' + status.state)
+        await new Promise((resolve) => setTimeout(resolve, 900))
+      }
+    }
+    function ticketFor(p) {
+      const key = JSON.stringify(p)
+      if (!jobs.has(key)) {
+        if (jobs.size >= 10) jobs.delete(jobs.keys().next().value)
+        jobs.set(key, prepareJob(p, epoch))
+      }
+      return jobs.get(key)
+    }
+    function choose(row) {
+      reset()
+      el('q').value = ''
+      selection = [{ name: row.name || 'Customer', id: row.party || row.owner }]
+      redraw()
+      changeView('analyst')
+    }
+    function metrics(values = {}) {
+      el('metrics').replaceChildren(
+        ...[
+          ['Gross exposure', 'gross_usd', 'Across corporate groups'],
+          ['Drawn credit', 'drawn_usd', 'Funds in use'],
+          ['Undrawn credit', 'undrawn_usd', 'Unused commitments'],
+          ['Corporate groups', 'total', 'Consolidated groups'],
+        ].map(([label, key, note]) => {
+          const card = node('div', '', 'card'),
+            num = values[key]
+          card.append(
+            node('span', label),
+            node('b', num === undefined ? '—' : key === 'total' ? num.toLocaleString() : fmt(num, true)),
+            node('small', note),
+          )
+          if (num != null && key !== 'total') card.title = fmt(num)
+          return card
+        }),
+      )
+    }
+    function dashboardRows(data, values) {
+      metrics({ ...values, total: data.total })
+      put(
+        'coverage',
+        data.summary?.status === 'partial'
+          ? 'Partial coverage · Some fields could not be verified. Unknown values are not zero.'
+          : '',
+      )
+      const rows = data.rows.filter((r) => r.gross_usd != null).slice(0, 5)
+      put('rank', '')
+      if (!rows.length) put('rank', 'No verified group exposures for this date.')
+      for (const row of rows) {
+        const link = action('', () => choose(row), 'rankRow')
+        const body = node('span', row.name, 'grow'),
+          track = node('span', '', 'track'),
+          bar = node('i', '')
+        bar.style.width = (rows[0].gross_usd ? (100 * row.gross_usd) / rows[0].gross_usd : 0) + '%'
+        track.append(bar)
+        body.append(track)
+        link.append(node('span', row.country || '—', 'mark'), body, node('b', fmt(row.gross_usd)))
+        el('rank').append(link)
+      }
+    }
+    function listRows(d) {
+      const keys = directories[sourceKey][1].split(' ')
+      const table = node('table', ''),
+        head = table.createTHead().insertRow()
+      for (const k of keys) head.append(node('th', labels[k]))
+      head.append(node('th', 'Action'))
+      const body = table.createTBody()
+      for (const row of d.rows) {
+        const tr = body.insertRow()
+        for (const k of keys) {
+          const v = row[k],
+            cell = tr.insertCell()
+          cell.textContent = k.endsWith('_usd') ? fmt(v) : (v ?? 'Unknown')
+          cell.dataset.label = labels[k]
+          if (k === 'product' || k === 'form') cell.style.textTransform = 'capitalize'
+        }
+        const cell = tr.insertCell()
+        if (row.owner || row.party) {
+          if (sourceKey === 'parties')
+            cell.append(action('Products', () => changeView('products', 'lines', row), 'link'))
+          cell.append(action('Analyze →', () => choose(row), 'link'))
+        } else cell.textContent = 'Unresolved'
+      }
+      put(
+        'count',
+        d.total.toLocaleString() +
+          ' records' +
+          (keys.some((k) => k.endsWith('_usd')) ? ' · Amounts in USD' : '') +
+          (d.summary?.status === 'partial' ? ' · Partial coverage' : '') +
+          (view === 'products' ? ' · Analyze opens the linked customer' : ''),
+      )
+      el('book').replaceChildren(
+        d.rows.length ? table : node('p', 'No matches. Try another name or select Show all.'),
+      )
+      hide('paging', !d.rows.length)
+      put('range', d.offset + 1 + '–' + (d.offset + d.rows.length) + ' of ' + d.total.toLocaleString())
+      el('nextPage').disabled = !d.next
+      el('prevPage').disabled = !historyPages.length
+      el('nextPage').onclick = () => {
+        historyPages.push(cursor)
+        cursor = d.next
+        loadView()
+      }
+      el('prevPage').onclick = () => {
+        cursor = historyPages.pop()
+        loadView()
+      }
+    }
+    async function loadView() {
+      const current = ++version,
+        home = view === 'dashboard'
+      hide('error')
+      if (view === 'analyst' || !catalog) return
+      if (!rights.includes('find') || !rights.includes('query') || !rights.includes('page')) return
+      const host = el(home ? 'rank' : 'book')
+      hide('paging')
+      put('count', '')
+      if (home) {
+        metrics()
+        put('coverage', '')
+      }
+      host.replaceChildren(
+        node('div', 'Reading ' + directories[sourceKey][0].toLowerCase() + ' from Harbor…', 'wait'),
+      )
+      try {
+        const job = await ticketFor(directoryPlan(sourceKey, filterText))
+        if (current !== version) return
+        const d = await call('page', { ticket: job, cursor })
+        if (current !== version) return
+        if (!home) {
+          listRows(d)
+          return
+        }
+        const amounts = {}
+        for (const field of ['gross_usd', 'drawn_usd', 'undrawn_usd']) {
+          const result = await call('total', { ticket: job, field, scope: 'all' })
+          if (current !== version) return
+          amounts[field] = result.value
+        }
+        dashboardRows(d, amounts)
+      } catch (e) {
+        if (current !== version) return
+        jobs.clear()
+        host.replaceChildren()
+        problem(e)
+      }
+    }
+    function changeView(nextView, key, customer = null) {
+      if (view === 'customers' || view === 'products')
+        locations.set(view, { sourceKey, filterText, cursor, historyPages, linkedCustomer })
+      const saved = !key && locations.get(nextView)
+      linkedCustomer = saved?.linkedCustomer || customer
+      view = nextView
+      for (const b of document.querySelectorAll('nav button')) {
+        if (b.dataset.view === view) b.setAttribute('aria-current', 'page')
+        else b.removeAttribute('aria-current')
+      }
+      put('title', views[view])
+      const browse = ['customers', 'products'].includes(view)
+      hide('browse', !browse)
+      hide('analyst', view !== 'analyst')
+      hide('dashboard', view !== 'dashboard')
+      hide('refresh', view === 'analyst')
+      sourceKey =
+        saved?.sourceKey ||
+        key ||
+        (view === 'products' ? 'lines' : view === 'customers' ? 'parties' : 'groups')
+      cursor = saved?.cursor || ''
+      historyPages = saved?.historyPages || []
+      filterText = saved?.filterText || ''
+      el('term').value = filterText
+      hide('groupFilter', !linkedCustomer)
+      if (linkedCustomer)
+        put(
+          'groupFilter',
+          'Products for ' + linkedCustomer.name + ' · Choose Show all to remove this filter.',
+        )
+      if (browse) {
+        const types =
+          view === 'products' ? ['lines', 'accounts', 'trades', 'sureties'] : ['parties', 'groups']
+        el('filters').replaceChildren(
+          ...types
+            .filter((k) => catalog.sources.includes(k))
+            .map((k) => {
+              const b = action(directories[k][0], () => changeView(view, k, linkedCustomer))
+              b.setAttribute('aria-pressed', String(k === sourceKey))
+              return b
+            }),
+        )
+        put('searchLabel', 'Search ' + directories[sourceKey][0].toLowerCase())
+        el('term').placeholder =
+          view === 'products'
+            ? 'Customer name, product type, or identifier'
+            : 'Name, customer ID, or country code'
+      }
+      loadView()
+      window.scrollTo(0, 0)
+    }
+    function setupWorkspace(d) {
+      catalog = d
+      for (const b of document.querySelectorAll('nav button')) b.onclick = () => changeView(b.dataset.view)
+      el('lookup').onsubmit = (e) => {
+        e.preventDefault()
+        filterText = value('term').trim()
+        cursor = ''
+        historyPages = []
+        loadView()
+      }
+      el('allRecords').onclick = () => changeView(view, sourceKey)
+      el('refresh').onclick = () => {
+        jobs.clear()
+        cursor = ''
+        historyPages = []
+        loadView()
+      }
+      el('pick').onclick = () => changeView('customers')
+      el('groups').onclick = () => changeView('customers', 'groups')
+      el('start').onclick = () => changeView('analyst')
+      if (el('ask').disabled) {
+        el('analyst').classList.add('offline')
+        put('intro', 'Run a credit report, review the evidence, or model a change in exposure.')
+        put(
+          'askNote',
+          el('ask').textContent.split(' · ')[0] + '. You can run reports and scenarios without a model.',
+        )
+        hide('askNote', false)
+        el('tools').after(el('askPanel'))
+      }
+      const update = () => {
+        invalidate()
+        const canBrowse = rights.includes('find') && rights.includes('query') && rights.includes('page')
+        const portfolio =
+          canBrowse &&
+          rights.includes('total') &&
+          d.populations[value('release')] === 'corporate' &&
+          d.sources.includes('groups')
+        for (const b of document.querySelectorAll('nav button'))
+          b.hidden = b.dataset.view === 'dashboard' ? !portfolio : b.dataset.view !== 'analyst' && !canBrowse
+        hide('pick', !canBrowse)
+        hide('finder', !rights.includes('find'))
+        el('shortcuts').replaceChildren()
+        for (const id of ['stress', 'view-group_decisions', 'view-facility_capacity', 'branches']) {
+          const target = el(id)
+          if (
+            !target ||
+            target.closest('[hidden]')?.id === 'credit' ||
+            target.closest('[hidden]')?.id === 'exposure'
+          )
+            continue
+          el('shortcuts').append(
+            action(target.textContent, () => {
+              reset()
+              el('q').value = ''
+              el('cut').value = value('day')
+              el('change').value = 0
+              changeView('analyst')
+              target.click()
+            }),
+          )
+        }
+        changeView(!canBrowse || (view === 'dashboard' && !portfolio) ? 'analyst' : view, sourceKey)
+      }
+      for (const k of ['release', 'day', 'channel'])
+        el(k).addEventListener('change', () => {
+          reset()
+          el('q').value = ''
+          update()
+        })
+      el('reset').addEventListener('click', () => {
+        invalidate()
+        el('change').value = 10
+        el('cut').value = value('day')
+      })
+      update()
+    }
+
+    async function init() {
+      let d = await call('discover')
+      rights = d.operations
+      hide('directory', !rights.includes('find'))
+      hide('assess', !rights.includes('assess'))
+      hide('policy', !rights.includes('scenario'))
+      hide('navigation', !rights.includes('total'))
+      options('release', d.releases)
+      options('source', d.sources)
+      options('day', d.months)
+      el('day').value = d.months.at(-1)
+      el('release').value =
+        d.credit_releases?.[0] || d.releases.find((n) => d.populations?.[n] === 'corporate') || d.releases[0]
+      for (let opt of el('release').options)
+        opt.textContent = (d.populations?.[opt.value] || 'Bank') + ' · ' + opt.value
+      el('source').value = 'groups'
+      for (let k of [
+        'customers',
+        'borrowers',
+        'subjects',
+        'counterparties',
+        'accounts',
+        'lines',
+        'trades',
+        'sureties',
+      ])
+        el('kind').add(new Option(k, k))
+      if (d.credit_releases?.length) {
+        el('day').value = d.months.at(-2)
+        for (const opt of el('release').options)
+          if (d.credit_releases.includes(opt.value)) opt.textContent = 'Corporate credit · 2.0'
+        for (const opt of el('release').options)
+          if (opt.value === 'h16worked') opt.textContent = 'Five-source example · Alba'
+      }
+      creditMenu(d)
+      hide('resume', !ticket)
+      setupWorkspace(d)
+      redraw()
+      await guide()
+    }
+    init().catch(problem)
+  </script>
+</html>
