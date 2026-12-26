@@ -67,6 +67,19 @@ def validate_definitions(graph):
         ),
         "ambiguous security interest",
     )
+    rule_type = URIRef(base + "BusinessRule")
+    applies = URIRef(base + "appliesRule")
+    require(
+        set(graph.subjects(RDF.type, rule_type))
+        == {URIRef(base + "rule." + s) for s in catalog.RULES["rules"]},
+        "incomplete business rules",
+    )
+    for name, measure in catalog.RULES["measures"].items():
+        expected = {URIRef(base + "rule." + s) for s in measure["applies"].split()}
+        require(
+            set(graph.objects(URIRef(base + "measure." + name), applies)) == expected,
+            "incomplete measure scope",
+        )
     for s, p, o in graph:
         for node in (s, p, o):
             if isinstance(node, URIRef) and str(node).startswith(base):

@@ -39,7 +39,7 @@ def factor(key):
     return 1 + 2 * (gross // 2000)
 
 
-def packet(key):
+def packet(key, *, directory_name=None):
     family, variant = key.split(".")
     d = observations(family, variant)
     parent, _ = anchor(key)
@@ -59,7 +59,7 @@ def packet(key):
                     "short_name",
                 ):
                     if r.get(field) == "Aurora P":
-                        r[field] = parent[1]
+                        r[field] = directory_name or parent[1]
                 for field in (
                     "registration",
                     "company_no",
@@ -104,9 +104,31 @@ def inventory():
     return {k: v for k, v in q.items() if not k.startswith("U") and v["release"]}
 
 
-def variant(k):
+def variant(k, *, published=False):
     d, gaps = packet(k)
-    return "h16b" + digest(d)[:10], d, gaps
+    name = "h16b" + digest(d)[:10]
+    if not published:
+        return name, d, gaps
+
+    # Historical boundary publications predate directory display-name changes.
+    # Recompute the complete packet with only the old name, never alter the book.
+    from scripts.credit_bank import COMPANY_NAMES, originate
+
+    path = root() / "bundles" / "credit2_boundary" / "manifest.json"
+    releases = json.loads(path.read_text())["releases"]
+    if name in releases:
+        return name, d, gaps
+    party = anchor(k)[0]
+    if party[0] in COMPANY_NAMES and "h16v5port" in releases:
+        for start in (0, 125):
+            original = originate(start, 125, SEED, "corporate", release="h16v5port")
+            for row in original["parties"]:
+                if (row[0], row[4]) == (party[0], party[4]):
+                    prior, gaps = packet(k, directory_name=row[1])
+                    archived = "h16b" + digest(prior)[:10]
+                    if archived in releases:
+                        return archived, prior, gaps
+    raise ValueError(f"No published boundary packet for {k} ({name})")
 
 
 def prepare(dry):

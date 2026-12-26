@@ -356,3 +356,12 @@ c:SignedWaiver a owl:Class ; rdfs:comment "Expiry alone is insufficient. Require
 c:hasPrimaryBorrower a owl:ObjectProperty ; rdfs:domain c:CreditFacility ; rdfs:range c:PrimaryBorrower .
 c:hasCoBorrower a owl:ObjectProperty ; rdfs:domain c:Obligation ; rdfs:range c:CoBorrower .
 c:measures a owl:ObjectProperty ; rdfs:domain c:BusinessMeasure .
+
+<urn:harbor:credit:BusinessRule> a <http://www.w3.org/2002/07/owl#Class> .
+<urn:harbor:credit:appliesRule> a <http://www.w3.org/2002/07/owl#ObjectProperty> ;
+    <http://www.w3.org/2000/01/rdf-schema#domain> <urn:harbor:credit:BusinessMeasure> ;
+    <http://www.w3.org/2000/01/rdf-schema#range> <urn:harbor:credit:BusinessRule> .
+<urn:harbor:credit:scheduledEnd> a <http://www.w3.org/2002/07/owl#DatatypeProperty> ;
+    <http://www.w3.org/2000/01/rdf-schema#comment> "Scheduled maturity of the registered instrument. Use early termination instead when present. Cancellation takes precedence. Apply the calendar rule independently to contract and record validity." .
+<urn:harbor:credit:earlyEnd> a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
+<urn:harbor:credit:recordEnd> a <http://www.w3.org/2002/07/owl#DatatypeProperty> .

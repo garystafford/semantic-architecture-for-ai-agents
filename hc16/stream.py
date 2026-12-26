@@ -1,6 +1,7 @@
 """Constant space per bucket for additive native metrics. Keep every packet digest."""
 
 from .contract import require
+from .edition import current
 
 
 class Stream:
@@ -62,7 +63,14 @@ class Stream:
             for alias, m in self.plan.measures.items():
                 if m[0] == "avg" and b.get(alias) is not None:
                     b[alias] /= b["_count"]
-                b.setdefault(alias, 0 if m[0] in ("count", "sum") else None)
+                b.setdefault(
+                    alias,
+                    current["rules"]["aggregate"]["emptySum"]
+                    if m[0] == "sum"
+                    else 0
+                    if m[0] == "count"
+                    else None,
+                )
         return list(self.buckets.values())
 
     @staticmethod

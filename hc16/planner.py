@@ -15,32 +15,14 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import credit_catalog
 from .contract import DIRS, FIELDS, MONTHS, START, canonical, require
+from .edition import current as policy_settings
 from .native import check_name
 from .semantics import unique
 from .stream import Stream
 from .vocabulary import check_identifiers, code
 
-NATIVE = {
-    "balance",
-    "amount",
-    "opening",
-    "credit",
-    "debit",
-    "delta",
-    "face",
-    "committed",
-    "allocated_balance",
-    "movement_minor",
-    "group_movement_minor",
-    "inflow_minor",
-    "outflow_minor",
-}
-NATIVE.update(
-    f
-    for fields_ in credit_catalog.VIEWS.values()
-    for f in fields_.split()
-    if f.endswith("_minor")
-)
+NATIVE = set(credit_catalog.BINDINGS["units"]["native"])
+REPORTING = set(credit_catalog.BINDINGS["units"]["reporting"])
 FACTS = set(FIELDS) | set(credit_catalog.VIEWS) | {"groups", "allocations", "movements"}
 PROTECTED = {
     "bounds",
@@ -503,7 +485,7 @@ def total(op, vs):
     if op == "distinct":
         return len(set(map(canonical, vs)))
     if op == "sum":
-        return sum(vs)
+        return sum(vs) if vs else policy_settings["rules"]["aggregate"]["emptySum"]
     if not vs:
         return None
     if op == "first":
@@ -657,11 +639,7 @@ class Evaluation:
                 c = b[v].get("currency")
                 require(c is not None, "currency metadata absent")
                 return {c}
-            return (
-                {"USD-reporting"}
-                if f.endswith("_usd") or f in ("usd", "cap")
-                else set()
-            )
+            return {"USD-reporting"} if f in REPORTING else set()
         if not isinstance(x, list):
             return set()
         op, *args = x
@@ -767,11 +745,18 @@ def aggregate(plan, items, book, unknown):
                     s = sorted(values)
                     i = (len(s) - 1) * m[2]
                     lo = int(i)
-                    v = s[lo] + (s[min(lo + 1, len(s) - 1)] - s[lo]) * (i - lo)
+                    v = (
+                        s[lo]
+                        if policy_settings["rules"]["aggregate"]["percentile"]
+                        == "lower"
+                        else s[lo] + (s[min(lo + 1, len(s) - 1)] - s[lo]) * (i - lo)
+                    )
             elif op in ("book_share", "peer_share"):
                 require(
-                    plan.select[m[1]] == "$gross_usd"
-                    and plan.source in ("groups", "parties"),
+                    plan.select[m[1]]
+                    == policy_settings["rules"]["aggregate"]["bookField"]
+                    and plan.source
+                    in policy_settings["rules"]["aggregate"]["shareSources"],
                     "share requires gross",
                 )
                 denom = (
@@ -783,7 +768,10 @@ def aggregate(plan, items, book, unknown):
                 v = (
                     None
                     if unknown or not denom or num is None
-                    else round(100 * num / denom, 6)
+                    else round(
+                        100 * num / denom,
+                        policy_settings["rules"]["aggregate"]["precision"],
+                    )
                 )
             else:
                 v = total(op, values)

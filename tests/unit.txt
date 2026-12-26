@@ -260,3 +260,4 @@ evals/three_way/test_study.py::test_grading_traps
 tests/test_credit2.py
 tests/test_portfolio_sol.py
 tests/test_policy_release.py
+tests/test_governed_rules.py

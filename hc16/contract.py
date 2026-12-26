@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from esi.enterprise.schema import PARTIES
 
 from .edition import REFERENCE as DATA
-from .edition import current, rounded
+from .edition import current, rounded, within
 
 
 def canonical(value):
@@ -242,7 +242,10 @@ def reference(day, cut=None):
 
 def active(r, day, cut):
     return (
-        r.get("valid_from", START) <= day <= r.get("valid_until", OPEN)
+        r.get("valid_from", START) <= day
+        and within(
+            day, r.get("valid_until", OPEN), current["rules"]["calendar"]["recordEnd"]
+        )
         and r.get("recorded", "")[:10] <= cut
     )
 
@@ -261,7 +264,7 @@ def effective(rows, day, cut, keys=()):
 
 
 def stamp(day):
-    return day + "T20:00:00Z"
+    return day + "T" + current["rules"]["calendar"]["timestamp"]
 
 
 def amount(n, rate):
@@ -275,11 +278,15 @@ def amount(n, rate):
 def status(r, day):
     return (
         "cancelled"
-        if r["state"] == "cancelled"
+        if r["state"] == current["rules"]["calendar"]["cancelled"]
         else "future"
         if day < r["start"]
         else "expired"
-        if day > (r["early"] or r["end"])
+        if not within(
+            day,
+            r["early"] or r["end"],
+            current["rules"]["calendar"]["earlyEnd" if r["early"] else "scheduledEnd"],
+        )
         else "active"
     )
 

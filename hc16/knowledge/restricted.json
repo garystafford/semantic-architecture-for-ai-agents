@@ -1,0 +1,113 @@
+{
+  "version": "harbor-controls-1",
+  "disclosure": {
+    "minimum": 5,
+    "overlap": "identical membership measure and version",
+    "audience": "corporate-summary",
+    "source": "groups",
+    "select": {
+      "gross": "$gross_usd"
+    },
+    "measures": {
+      "gross": [
+        "sum",
+        "gross"
+      ]
+    },
+    "dimensions": [
+      "$country",
+      "$region",
+      "$activity",
+      "$band"
+    ],
+    "creditRoles": [
+      "analyst",
+      "combined"
+    ],
+    "relationshipFields": [
+      "$gross_usd",
+      "$name",
+      "$known_usd",
+      "$party",
+      "$country",
+      "$grade"
+    ],
+    "scenarioSources": [
+      "groups",
+      "parties"
+    ],
+    "scenarioDenied": [
+      "limits",
+      "limit_usd",
+      "headroom_usd",
+      "$cap",
+      ".cap",
+      "breach",
+      "utilization"
+    ],
+    "memberSources": [
+      "parties",
+      "allocations"
+    ]
+  },
+  "resolution": {
+    "near": 0.86,
+    "rename": 0.58,
+    "prefix": 12,
+    "margin": 15,
+    "identifier": 80,
+    "name": 70,
+    "maxAge": 730,
+    "weights": {
+      "registration": 60,
+      "tax": 60,
+      "name_or_alias": 40,
+      "near_name": 33,
+      "possible_rename": 10,
+      "truncated": 20,
+      "postal": 15,
+      "city": 7,
+      "incorporation": 30
+    },
+    "expand": {
+      "hldgs": "holdings",
+      "svcs": "services",
+      "intl": "international",
+      "corp": "corporation",
+      "logix": "logistics"
+    },
+    "suffixes": [
+      "ag",
+      "bv",
+      "gmbh",
+      "inc",
+      "limited",
+      "ltd",
+      "plc",
+      "pte",
+      "pty",
+      "sas",
+      "sl"
+    ],
+    "required": [
+      "registration",
+      "tax",
+      "name_or_alias",
+      "near_name",
+      "truncated",
+      "possible_rename"
+    ],
+    "strong": [
+      "registration",
+      "tax"
+    ],
+    "support": [
+      "postal",
+      "city"
+    ],
+    "names": [
+      "name_or_alias",
+      "near_name"
+    ]
+  }
+}

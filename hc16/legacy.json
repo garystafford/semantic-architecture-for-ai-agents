@@ -74,5 +74,215 @@
   "scenario": {
     "base": "primary_undrawn_usd",
     "rounding": "after summing whole USD"
+  },
+  "rules": {
+    "calendar": {
+      "recordEnd": "inclusive",
+      "scheduledEnd": "inclusive",
+      "earlyEnd": "inclusive",
+      "start": "inclusive",
+      "cancelled": "cancelled",
+      "cutoff": "recorded calendar day inclusive",
+      "timestamp": "20:00:00Z",
+      "version": "latest recorded, reject conflicting ties",
+      "instrument": "Cancellation takes precedence. Include start date. Use early end when present, otherwise scheduled maturity. Test contract end and record validity independently.",
+      "appliesTo": [
+        "facility register",
+        "account register",
+        "guarantee register",
+        "trade register"
+      ]
+    },
+    "control": {
+      "includeAnchor": true,
+      "history": "preceding close at current amounts",
+      "invalid": "quarantine affected hierarchy",
+      "relationship": "controlsDirectly",
+      "exclude": [
+        "economic dependence",
+        "guarantee",
+        "minority interest"
+      ],
+      "issues": [
+        "control cycle",
+        "missing or conflicting control declaration"
+      ],
+      "reviewRequired": true,
+      "priorCloses": 1,
+      "disputedHandling": "withhold",
+      "deny": [
+        "cycle",
+        "declaration",
+        "incomplete",
+        "disputed",
+        "multiple",
+        "missing"
+      ],
+      "propagate": "ancestors",
+      "emptyDeclaration": "none"
+    },
+    "review": {
+      "maxAgeEnd": "inclusive",
+      "designation": "primary",
+      "replacement": "approved",
+      "priority": [
+        "effective"
+      ],
+      "ties": "withhold",
+      "siteRole": "site",
+      "withdrawal": "withhold",
+      "subjectIssue": "withhold",
+      "requireApprovedReplacement": true,
+      "revisionKey": "review",
+      "supersedes": "replaces",
+      "dateField": "effective",
+      "knownField": "recorded",
+      "withdrawalReason": "withdrawn"
+    },
+    "ledger": {
+      "reconstruction": true,
+      "precedence": "reconciled statement",
+      "cutoff": "booked",
+      "sign": "signed opening plus posted deltas",
+      "sequenceStart": 1,
+      "overdraft": [
+        "positive",
+        [
+          "sub",
+          0,
+          "balance"
+        ]
+      ],
+      "depositProduct": "deposit",
+      "firstSource": "statement",
+      "requireReconciliation": false
+    },
+    "allocation": {
+      "obligationTie": "ascending",
+      "branchTie": "ascending",
+      "unit": 10000,
+      "bridge": "cumulative converted differences",
+      "authority": "required",
+      "missing": "withhold",
+      "accountOrder": "ascending",
+      "bridgeMode": "cumulative"
+    },
+    "attribution": {
+      "uniqueBy": "facility",
+      "liability": "sole or joint and several",
+      "proportional": "withhold without shares",
+      "holderRole": "owner",
+      "requiredComponents": [
+        "funded",
+        "standby"
+      ],
+      "allowedRoles": [
+        "sole",
+        "jointBasis"
+      ]
+    },
+    "fx": {
+      "quotePerUnit": 10000,
+      "minorPerMajor": 100,
+      "valued": "exact close",
+      "stage": "per instrument",
+      "missing": "withhold"
+    },
+    "exposure": {
+      "guarantee": "issued face",
+      "marks": "exact close",
+      "partial": "Withhold incomplete exposure. showKnownWhenIncomplete controls separate known amounts.",
+      "deductCollateral": false,
+      "inputs": {
+        "commitment": "committed",
+        "guaranteeFace": "face",
+        "closingMark": "amount"
+      },
+      "requireAssignedBook": false,
+      "showKnownWhenIncomplete": true
+    },
+    "balances": {
+      "utilization": [
+        "percent",
+        "drawn",
+        "committed"
+      ],
+      "undrawn": [
+        "sub",
+        "committed",
+        "drawn"
+      ],
+      "busiestTie": "descending",
+      "zero": "unavailable",
+      "branchContribution": [
+        "add",
+        "drawn",
+        "allocated"
+      ]
+    },
+    "limits": {
+      "generalMinimum": 1,
+      "groupMinimum": 0,
+      "authority": "required",
+      "parent": "must exist and ancestry must be acyclic, no inferred rollup",
+      "overlap": "count once on any liable party",
+      "uncertainty": "possible group only",
+      "headroom": [
+        "sub",
+        "cap",
+        "observed"
+      ],
+      "excess": [
+        "positive",
+        [
+          "sub",
+          "observed",
+          "cap"
+        ]
+      ],
+      "waiverEnd": "inclusive",
+      "waiver": "review without signed authority",
+      "escalateOnDisagreement": true,
+      "unbounded": "block",
+      "missingAuthority": "review",
+      "previous": "immediately preceding close",
+      "change": [
+        "sub",
+        "observed",
+        "prior"
+      ],
+      "missingBorrower": "possible"
+    },
+    "scenario": {
+      "minimum": 0,
+      "maximum": 100,
+      "reduction": [
+        "sharePercent",
+        "base",
+        "percent"
+      ],
+      "result": [
+        "sub",
+        "gross",
+        "reduction"
+      ],
+      "missingBase": "withhold nonzero reduction when selected base is unavailable",
+      "fallback": "undrawn_usd"
+    },
+    "aggregate": {
+      "emptySum": 0,
+      "missing": "propagate",
+      "precision": 6,
+      "percentile": "linear",
+      "collateral": "once per asset",
+      "book": "entire book gross",
+      "peer": "selected gross",
+      "bookField": "$gross_usd",
+      "shareSources": [
+        "groups",
+        "parties"
+      ],
+      "assetKey": "pledge"
+    }
   }
 }

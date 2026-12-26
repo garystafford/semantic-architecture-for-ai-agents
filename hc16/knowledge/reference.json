@@ -84,7 +84,7 @@
       "HK": "Hong Kong",
       "SG": "Singapore",
       "JP": "Japan",
-      "TR": "Türkiye",
+      "TR": "T\u00fcrkiye",
       "CA": "Canada",
       "US": "United States",
       "BR": "Brazil",
@@ -140,5 +140,31 @@
     "descendants": "All distinct controlled descendants, including indirect subsidiaries. Bind each predicate about the same subsidiary to that variable.",
     "children": "Directly controlled subsidiaries only.",
     "members": "The parent plus all controlled descendants."
-  }
+  },
+  "dimensions": {
+    "country": [
+      "region",
+      "keys"
+    ],
+    "region": [
+      "region",
+      "values"
+    ],
+    "band": [
+      "band",
+      "values"
+    ],
+    "activity": [
+      "section",
+      "keys"
+    ]
+  },
+  "digits": {
+    "region": 3,
+    "activity": 2
+  },
+  "kinds": [
+    "person",
+    "company"
+  ]
 }

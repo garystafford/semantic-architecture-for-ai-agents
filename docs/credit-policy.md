@@ -2,6 +2,8 @@
 
 In the analyst workspace, **Facility utilization** shows both the primary borrower's balance and the balance including joint liability. **New group members** compares membership at two closes while keeping the financial amounts at the reporting date. **Trading exposure** reports the number of eligible future exposure results across the portfolio. Choose **Explain** to inspect the source evidence, calculation, exclusions and edition.
 
+[Verification grid for the 40 findings](harbor-rule-verification.md)
+
 ## What the release contains
 
 | Reviewed file | Purpose |
@@ -10,6 +12,7 @@ In the analyst workspace, **Facility utilization** shows both the primary borrow
 | [Business policies](../hc16/knowledge/policy.json) | Measure definitions, sources, inclusion rules, rounding, time limits, thresholds and decision tables. |
 | [Credit terms](../hc16/knowledge/terms.ttl) | Bank, component, role names, model parameters and other contract terms. |
 | [Reference data](../hc16/knowledge/reference.json) | Closing calendar, dated classifications, rating grades, labels and definitions. |
+| [Restricted controls](../hc16/knowledge/restricted.json) | Matching thresholds, role projections and disclosure safeguards. These are excluded from the public ontology and discovery payload. |
 | [Private bindings](../hc16/knowledge/bindings.json) | Native projections and authorized paths for the planner and credit reports. |
 | [Publication checks](../scripts/credit-measures.ttl) | Required fields and cardinalities for definitions and editions. |
 
@@ -19,7 +22,9 @@ The service loads the approved release once. It checks its binding against the p
 
 ## Publish a supported change
 
-Copy the five files in `hc16/knowledge` to a review directory. For a joint-liability report, change only `attribution` from `primary` to `liable` in `policy.json`. For a stricter rating cutoff, change `rating.days`. For a different required run, change `derivatives.scenario`. Always keep evaluation answers outside that directory.
+Edition 4 requires a full initial publication of the credit population. Existing installations must keep their previous image and manifest together. The candidate combines verified credit packets at query time. A change to the cover version, matching policy, control context, ontology or private mapping requires a fresh publication.
+
+Copy all six files in `hc16/knowledge` to a review directory. A facility counts on its maturity date when `rules.calendar.scheduledEnd` is `inclusive`. Record validity and early termination are separate checks. For a joint-liability report, change only `attribution` from `primary` to `liable` in `policy.json`. For a stricter rating cutoff, change `rating.days`. For a different required run, change `derivatives.scenario`. Always keep evaluation answers outside that directory.
 
 From the repository root, supply the reviewed directory, the installed bundle path, a **new** destination under a separate candidate root, and the trusted original manifest hash. The destination name must start with `credit2_`.
 
@@ -32,7 +37,7 @@ The command verifies the base, validates definitions and mappings, replaces only
 
 ## Verify a candidate
 
-Run `python -m pytest -q tests/test_policy_release.py tests/test_credit2.py` for local policy checks. For live verification, set `HC16_HOME` to the authorized client credentials directory and `HC16_PORT` to the isolated semantic service port. The client uses the combined role, a fresh interaction and no model. Supply a read-only baseline trace containing the original groups and their gross balances from every page.
+Run `python -m pytest -q tests/test_policy_release.py tests/test_credit2.py tests/test_governed_rules.py` for local policy checks. For live verification, set `HC16_HOME` to the authorized client credentials directory and `HC16_PORT` to the isolated semantic service port. The client uses the combined role, a fresh interaction and no model. Supply a read-only baseline trace containing the original groups and their gross balances from every page.
 
 ```sh
 python -m scripts.check_policy primary "$baseline_trace" "$evidence/primary.json"

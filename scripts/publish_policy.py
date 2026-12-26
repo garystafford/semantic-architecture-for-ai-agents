@@ -44,24 +44,26 @@ def publish(base, target, expected):
     validate_definitions(definitions)
     # Changing source bindings, reference partitions or control contexts requires full publication.
     original = meta.get("knowledge")
-    if original:
-        require(
-            all(
-                original[f] == catalog.KNOWLEDGE[f]
-                for f in ("bindings.json", "reference.json")
-            )
-            and json.loads(original["policy.json"])["control"]
-            == catalog.RULES["control"],
-            "full publication required",
+    require(
+        meta.get("cover_version") == catalog.COVER_VERSION
+        and original
+        and "restricted.json" in original,
+        "full publication required",
+    )
+    require(
+        all(
+            original[f] == catalog.KNOWLEDGE[f]
+            for f in ("bindings.json", "reference.json", "bank.ttl", "terms.ttl")
         )
-    else:
-        require(
-            meta["credit_catalog"] == catalog.INVENTORY
-            and catalog.RULES["control"] == {"right": "control", "disputed": False}
-            and digest(catalog.REFERENCE)
-            == "057f19b12b32d5ca8d4e1cfb03fb165e998500711c0d8e3a28e915b345c435f8",
-            "full publication required",
+        and json.loads(original["restricted.json"])["resolution"]
+        == json.loads(catalog.KNOWLEDGE["restricted.json"])["resolution"]
+        and all(
+            json.loads(original["policy.json"])["rules"][s] == catalog.RULES["rules"][s]
+            for s in ("identity", "control")
         )
+        and json.loads(original["policy.json"])["control"] == catalog.RULES["control"],
+        "full publication required",
+    )
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         folder = Path(temp) / target.name
         folder.mkdir()

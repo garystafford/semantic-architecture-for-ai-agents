@@ -515,7 +515,11 @@ def company_source(question):
     return None
 
 
-def check_meaning(question, plan):
+class ClarificationRequired(ValueError):
+    pass
+
+
+def check_meaning(question, plan, reports=None):
     """Ask for a revised plan on a clear field/relationship conflict. Never supply a result."""
     fields = set()
     links = {plan.source}
@@ -536,28 +540,24 @@ def check_meaning(question, plan):
     for expr in [plan.where, *plan.select.values()]:
         visit(expr)
     q = question.casefold()
-    if plan.subjects and company_source(q) == "parties":
-        require(
-            plan.source == "parties" and plan.subject_scope == "exact",
-            "Use the selected legal party itself for company registration.",
+    if (
+        plan.subjects
+        and company_source(q) == "parties"
+        and (plan.source != "parties" or plan.subject_scope != "exact")
+    ):
+        raise ClarificationRequired(
+            "Do you mean the selected legal party itself or its group?"
         )
     if plan.release.startswith("h16v5"):
-        if "legal name" in q:
-            require(
-                bool(fields & {"name", "legal_name"}),
-                "Include the requested legal name using parties.name.",
-            )
-        if "country of registration" in q or "registered country" in q:
-            require(
-                "country" in fields, "Use parties.country for registration country."
-            )
-        if re.search(r"\b(available credit|credit available|remaining credit)\b", q):
-            require(
-                plan.source == "facility_capacity"
-                and "available_minor" in fields
-                and "currency" in fields,
-                "Use facility_capacity with available_minor and currency.",
-            )
+        for intent in (reports or credit_questions.POLICY["reports"])["intents"]:
+            if not any(phrase in q for phrase in intent["phrases"]):
+                continue
+            if (
+                intent.get("source", plan.source) != plan.source
+                or not set(intent.get("all", ())) <= fields
+                or ("any" in intent and not fields.intersection(intent["any"]))
+            ):
+                raise ClarificationRequired(intent["clarify"])
     if (
         plan.subjects
         and re.search(
@@ -814,7 +814,9 @@ async def ask(
         try:
             bound = Plan.model_validate(proposal)
             check_calculation(question, bound)
-            check_meaning(question, bound)
+            check_meaning(
+                question, bound, available.get("business_policy", {}).get("reports")
+            )
         except ValueError as exc:
             return {"clarification": str(exc)[:360]}, replies
         result = await client.call(
@@ -929,7 +931,12 @@ async def ask(
             )
         else:
             projection = await credit_questions.choose(
-                question, catalogs, bool(subjects), credit, model
+                question,
+                catalogs,
+                bool(subjects),
+                credit,
+                model,
+                available.get("business_policy", {}).get("reports"),
             )
             if not projection and subjects and (target or (credit and not previous)):
                 projection = await local_projection(
@@ -1026,7 +1033,9 @@ async def ask(
             if restricted:
                 bound = summary_plan(bound)
             check_calculation(question, bound)
-            check_meaning(question, bound)
+            check_meaning(
+                question, bound, available.get("business_policy", {}).get("reports")
+            )
             out = await client.call(
                 "query", plan=bound.model_dump(), idempotency_key=secrets.token_hex(20)
             )
@@ -1039,6 +1048,8 @@ async def ask(
                     "lookup": evidence,
                 }, responses
             message = out.get("error", "check the plan")
+        except ClarificationRequired as exc:
+            return {"clarification": str(exc)}, responses
         except (ValueError, KeyError, TypeError, IndexError) as exc:
             message = str(exc)[:420]
         messages.append(

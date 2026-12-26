@@ -522,5 +522,104 @@
   "rolesRdf": {
     "primary": "hasPrimaryBorrower",
     "joint": "hasCoBorrower"
+  },
+  "roleEndpoints": {
+    "primary": [
+      "CreditFacility",
+      "PrimaryBorrower"
+    ],
+    "joint": [
+      "Obligation",
+      "CoBorrower"
+    ]
+  },
+  "revisionKeys": {
+    "statements": [
+      "account",
+      "close_day"
+    ],
+    "fx": [
+      "currency",
+      "quote",
+      "valued",
+      "rate_type"
+    ],
+    "pledges": [
+      "pledge",
+      "valued"
+    ],
+    "postings": [
+      "account",
+      "seq"
+    ]
+  },
+  "units": {
+    "native": [
+      "allocated_balance",
+      "allocated_minor",
+      "amount",
+      "available_minor",
+      "balance",
+      "bank_drawn_minor",
+      "bank_principal_minor",
+      "bank_reserved_minor",
+      "bank_share_minor",
+      "cap_minor",
+      "commitment_minor",
+      "committed",
+      "contractual_minor",
+      "covered_minor",
+      "credit",
+      "debit",
+      "delta",
+      "drawn_minor",
+      "excess_minor",
+      "face",
+      "future_minor",
+      "group_movement_minor",
+      "headroom_minor",
+      "inflow_minor",
+      "membership_effect_minor",
+      "movement_minor",
+      "netted_minor",
+      "observed_minor",
+      "offset_minor",
+      "opening",
+      "outflow_minor",
+      "positive_minor",
+      "principal_minor",
+      "prior_members_minor",
+      "recognized_minor",
+      "remaining_minor",
+      "reserved_minor",
+      "residual_minor",
+      "retained_minor",
+      "security_minor",
+      "signed_minor",
+      "valuation_minor",
+      "variation_minor"
+    ],
+    "reporting": [
+      "acquired_drawn_usd",
+      "allocated_usd",
+      "balance_usd",
+      "cap",
+      "collateral_usd",
+      "commitment_usd",
+      "constant_usd",
+      "drawn_usd",
+      "gross_usd",
+      "headroom_usd",
+      "historical_usd",
+      "known_usd",
+      "liable_commitment_usd",
+      "liable_drawn_usd",
+      "limit_usd",
+      "primary_commitment_usd",
+      "primary_drawn_usd",
+      "primary_undrawn_usd",
+      "undrawn_usd",
+      "usd"
+    ]
   }
 }

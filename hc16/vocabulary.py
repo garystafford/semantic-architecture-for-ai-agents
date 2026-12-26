@@ -1,7 +1,7 @@
 """Public business definitions and typed identifiers shared by discovery and plan validation."""
 
 from .contract import reference, require
-from .edition import BINDINGS, REFERENCE
+from .edition import BINDINGS, REFERENCE, RESTRICTED
 
 LABELS = REFERENCE["labels"]
 ALIASES = REFERENCE["aliases"]
@@ -10,10 +10,10 @@ ALIASES = REFERENCE["aliases"]
 def dimensions(day):
     ref = reference(day)
     return {
-        "country": sorted(ref["region"]),
-        "region": sorted(set(ref["region"].values())),
-        "band": sorted(set(ref["band"].values())),
-        "activity": sorted(ref["section"]),
+        name: sorted(
+            set(ref[table].values() if mode == "values" else ref[table].keys())
+        )
+        for name, (table, mode) in REFERENCE["dimensions"].items()
     }
 
 
@@ -25,11 +25,11 @@ def vocabulary(day):
 
 
 def code(field, value, day):
-    codes = ["person", "company"] if field == "kind" else dimensions(day)[field]
+    codes = REFERENCE["kinds"] if field == "kind" else dimensions(day)[field]
     require(type(value) in (str, int), "classification code or public label required")
     label = " ".join(str(value).strip().casefold().replace("-", " ").split())
-    if label.isdecimal() and field in ("activity", "region"):
-        label = label.zfill(3 if field == "region" else 2)
+    if label.isdecimal() and field in REFERENCE["digits"]:
+        label = label.zfill(REFERENCE["digits"][field])
     for c in codes:
         if (
             label in (c.casefold(), LABELS.get(field, {}).get(c, c).casefold())
@@ -44,12 +44,17 @@ def code(field, value, day):
 
 
 def aggregate_contract(day):
+    controls = RESTRICTED["disclosure"]
     return {
-        "source": "groups",
-        "select": {"gross": "$gross_usd"},
-        "measures": {"gross": ["sum", "gross"]},
+        "source": controls["source"],
+        "select": controls["select"],
+        "measures": controls["measures"],
         "filter": "Optional single equality on one public dimension. Use text codes. No group_by, identifiers, individual details, ranking or additional expressions.",
-        "dimensions": vocabulary(day),
+        "dimensions": {
+            k: v
+            for k, v in vocabulary(day).items()
+            if "$" + k in controls["dimensions"]
+        },
     }
 
 

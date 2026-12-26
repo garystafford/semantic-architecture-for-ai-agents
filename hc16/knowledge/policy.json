@@ -1,11 +1,11 @@
 {
-  "id": "harbor-credit-3.0",
+  "id": "harbor-credit-4.0",
   "approval": "approved",
   "owner": "Harbor Credit Risk",
   "effective": "2024-12-31",
   "until": "2026-01-31",
   "recorded": "2024-12-31",
-  "supersedes": "credit-2.1",
+  "supersedes": "harbor-credit-3.0",
   "measures": {
     "balances": {
       "term": "CreditFacility",
@@ -19,11 +19,12 @@
         "Core",
         "KYC",
         "Trading"
-      ]
+      ],
+      "applies": "calendar identity aggregate ledger allocation attribution fx balances"
     },
     "gross": {
       "term": "CreditFacility",
-      "scope": "primary owner or controlled group",
+      "scope": "attributed owner or controlled group",
       "unit": "whole USD",
       "formula": "Add the selected active components once at close after converting each instrument.",
       "example": "An issued guarantee contributes face value.",
@@ -33,25 +34,27 @@
         "Lending",
         "Core",
         "Trading"
-      ]
+      ],
+      "applies": "calendar identity aggregate exposure fx attribution limits"
     },
     "ratings": {
       "term": "RatingReview",
       "scope": "party",
       "unit": "grade",
-      "formula": "Latest unreplaced effective review known at cutoff within the maximum age inclusive.",
+      "formula": "Use the published review priority and tie rule among unreplaced effective reviews known at cutoff. Apply the published age boundary.",
       "example": "A later withdrawal cancels the current rating.",
-      "exclude": "Ties, unknown scales and unresolved reviews are unavailable.",
+      "exclude": "Unresolved ties, unknown scales and unresolved reviews are unavailable.",
       "sources": [
         "Risk",
         "KYC"
-      ]
+      ],
+      "applies": "calendar identity aggregate review"
     },
     "membership": {
       "term": "CreditGroup",
       "scope": "party at each close",
       "unit": "distinct party",
-      "formula": "Use direct and transitive control with complete declarations. Compare current members with the prior close using current amounts.",
+      "formula": "Use direct and transitive control with complete declarations. Compare membership against the configured earlier close using current amounts.",
       "example": "A controlled subsidiary brings its controlled children.",
       "exclude": "Minority ownership and economic dependence alone do not imply control.",
       "sources": [
@@ -59,20 +62,22 @@
         "Lending",
         "Core",
         "Trading"
-      ]
+      ],
+      "applies": "calendar identity aggregate control"
     },
     "credit_obligations": {
       "term": "Obligation",
       "scope": "obligation",
       "unit": "minor currency units",
-      "formula": "Allocate account balances by documented weights, largest remainder then obligation key.",
+      "formula": "Allocate account balances by documented weights and largest remainder using the published obligation tie direction.",
       "example": "Two obligors on one claim count once.",
       "exclude": "Withhold incomplete or undocumented allocations.",
       "sources": [
         "core",
         "kyc",
         "lending"
-      ]
+      ],
+      "applies": "calendar identity aggregate ledger allocation attribution participation"
     },
     "facility_capacity": {
       "term": "CapacityPool",
@@ -85,7 +90,8 @@
         "core",
         "kyc",
         "lending"
-      ]
+      ],
+      "applies": "calendar identity aggregate allocation capacity participation"
     },
     "group_decisions": {
       "term": "LimitDecision",
@@ -100,7 +106,8 @@
         "lending",
         "risk",
         "trading"
-      ]
+      ],
+      "applies": "calendar identity aggregate control attribution participation fx limits"
     },
     "asset_claims": {
       "term": "SecurityInterest",
@@ -115,7 +122,8 @@
         "lending",
         "risk",
         "trading"
-      ]
+      ],
+      "applies": "calendar identity aggregate collateral"
     },
     "protection": {
       "term": "Coverage",
@@ -130,7 +138,8 @@
         "lending",
         "risk",
         "trading"
-      ]
+      ],
+      "applies": "calendar identity aggregate collateral protection"
     },
     "guarantee_network": {
       "term": "Guarantee",
@@ -142,7 +151,8 @@
       "sources": [
         "kyc",
         "lending"
-      ]
+      ],
+      "applies": "calendar identity aggregate support review protection control location"
     },
     "business_dependencies": {
       "term": "EconomicDependency",
@@ -154,7 +164,8 @@
       "sources": [
         "kyc",
         "risk"
-      ]
+      ],
+      "applies": "calendar identity aggregate dependency control"
     },
     "counterparty_risk": {
       "term": "NettingSet",
@@ -167,7 +178,8 @@
         "kyc",
         "risk",
         "trading"
-      ]
+      ],
+      "applies": "calendar identity aggregate netting snapshot coverage"
     },
     "credit_links": {
       "term": "LiabilityAssignment",
@@ -182,13 +194,14 @@
         "lending",
         "risk",
         "trading"
-      ]
+      ],
+      "applies": "calendar identity aggregate control attribution"
     },
     "scenario": {
       "term": "CreditFacility",
       "scope": "unchanged gross limit",
       "unit": "whole USD",
-      "formula": "Reduce gross by the specified percentage of primary undrawn balances, rounded once after summing.",
+      "formula": "Reduce gross using the published reduction formula on the selected undrawn base after summing.",
       "example": "Zero reduction leaves gross unchanged.",
       "exclude": "No changes to bookings or limits.",
       "sources": [
@@ -197,7 +210,8 @@
         "Core",
         "Trading",
         "Risk"
-      ]
+      ],
+      "applies": "calendar identity aggregate scenario limits balances exposure fx"
     }
   },
   "attribution": "primary",
@@ -479,5 +493,911 @@
   "liability": {
     "proportional": "proportional",
     "missingShare": "withhold"
+  },
+  "rules": {
+    "calendar": {
+      "recordEnd": "inclusive",
+      "scheduledEnd": "inclusive",
+      "earlyEnd": "inclusive",
+      "start": "inclusive",
+      "cancelled": "cancelled",
+      "cutoff": "recorded calendar day inclusive",
+      "timestamp": "20:00:00Z",
+      "version": "latest recorded, reject conflicting ties",
+      "instrument": "Cancellation takes precedence. Include start date. Use early end when present, otherwise scheduled maturity. Test contract end and record validity independently.",
+      "appliesTo": [
+        "facility register",
+        "account register",
+        "guarantee register",
+        "trade register"
+      ]
+    },
+    "identity": {
+      "accept": "matched",
+      "authority": "Registry",
+      "unresolved": "Apply limits.missingBorrower when evaluating possible groups.",
+      "conflicts": "review"
+    },
+    "control": {
+      "includeAnchor": true,
+      "history": "configured earlier close at current amounts",
+      "invalid": "quarantine affected hierarchy",
+      "relationship": "controlsDirectly",
+      "exclude": [
+        "economic dependence",
+        "guarantee",
+        "minority interest"
+      ],
+      "issues": [
+        "control cycle",
+        "missing or conflicting control declaration"
+      ],
+      "reviewRequired": true,
+      "priorCloses": 1,
+      "disputedHandling": "withhold",
+      "deny": [
+        "cycle",
+        "declaration",
+        "incomplete",
+        "disputed",
+        "multiple",
+        "missing"
+      ],
+      "propagate": "ancestors",
+      "emptyDeclaration": "none"
+    },
+    "review": {
+      "maxAgeEnd": "inclusive",
+      "designation": "primary",
+      "replacement": "approved",
+      "priority": [
+        "effective"
+      ],
+      "ties": "withhold",
+      "siteRole": "site",
+      "withdrawal": "withhold",
+      "subjectIssue": "withhold",
+      "requireApprovedReplacement": true,
+      "revisionKey": "review",
+      "supersedes": "replaces",
+      "dateField": "effective",
+      "knownField": "recorded",
+      "withdrawalReason": "withdrawn"
+    },
+    "ledger": {
+      "reconstruction": true,
+      "precedence": "reconciled statement",
+      "cutoff": "booked",
+      "sign": "signed opening plus posted deltas",
+      "sequenceStart": 1,
+      "overdraft": [
+        "positive",
+        [
+          "sub",
+          0,
+          "balance"
+        ]
+      ],
+      "depositProduct": "deposit",
+      "firstSource": "statement",
+      "requireReconciliation": false
+    },
+    "allocation": {
+      "obligationTie": "ascending",
+      "branchTie": "ascending",
+      "unit": 10000,
+      "authority": "required",
+      "missing": "withhold",
+      "accountOrder": "ascending",
+      "bridgeMode": "cumulative"
+    },
+    "attribution": {
+      "uniqueBy": "facility",
+      "liability": "sole or joint and several",
+      "proportional": "withhold without shares",
+      "holderRole": "owner",
+      "requiredComponents": [
+        "funded",
+        "standby"
+      ],
+      "allowedRoles": [
+        "sole",
+        "jointBasis"
+      ]
+    },
+    "capacity": {
+      "maxPools": 1,
+      "reserved": "reserved",
+      "available": [
+        "positive",
+        [
+          "sub",
+          [
+            "sub",
+            "commitment",
+            "drawn"
+          ],
+          "reserved"
+        ]
+      ],
+      "excess": [
+        "positive",
+        [
+          "sub",
+          [
+            "add",
+            "drawn",
+            "reserved"
+          ],
+          "commitment"
+        ]
+      ],
+      "extraReservedUses": []
+    },
+    "participation": {
+      "shareUnit": 10000,
+      "gross": [
+        "share",
+        "amount",
+        "share_bp"
+      ],
+      "retained": [
+        "share",
+        "amount",
+        "retained_bp"
+      ],
+      "reconcile": "component and lender"
+    },
+    "fx": {
+      "quotePerUnit": 10000,
+      "minorPerMajor": 100,
+      "valued": "exact close",
+      "stage": "per instrument",
+      "missing": "withhold"
+    },
+    "exposure": {
+      "guarantee": "issued face",
+      "marks": "exact close",
+      "partial": "Withhold incomplete exposure. showKnownWhenIncomplete controls separate known amounts.",
+      "deductCollateral": false,
+      "inputs": {
+        "commitment": "committed",
+        "guaranteeFace": "face",
+        "closingMark": "amount"
+      },
+      "requireAssignedBook": false,
+      "showKnownWhenIncomplete": true
+    },
+    "balances": {
+      "utilization": [
+        "percent",
+        "drawn",
+        "committed"
+      ],
+      "undrawn": [
+        "sub",
+        "committed",
+        "drawn"
+      ],
+      "busiestTie": "descending",
+      "zero": "unavailable",
+      "branchContribution": [
+        "add",
+        "drawn",
+        "allocated"
+      ]
+    },
+    "limits": {
+      "generalMinimum": 1,
+      "groupMinimum": 0,
+      "authority": "required",
+      "parent": "must exist and ancestry must be acyclic, no inferred rollup",
+      "overlap": "count once on any liable party",
+      "uncertainty": "Apply missingBorrower to unresolved borrowers.",
+      "headroom": [
+        "sub",
+        "cap",
+        "observed"
+      ],
+      "excess": [
+        "positive",
+        [
+          "sub",
+          "observed",
+          "cap"
+        ]
+      ],
+      "waiverEnd": "inclusive",
+      "waiver": "review without signed authority",
+      "escalateOnDisagreement": true,
+      "unbounded": "block",
+      "missingAuthority": "review",
+      "previous": "control.priorCloses",
+      "change": [
+        "sub",
+        "observed",
+        "prior"
+      ],
+      "missingBorrower": "possible"
+    },
+    "scenario": {
+      "minimum": 0,
+      "maximum": 100,
+      "reduction": [
+        "sharePercent",
+        "base",
+        "percent"
+      ],
+      "result": [
+        "sub",
+        "gross",
+        "reduction"
+      ],
+      "missingBase": "withhold nonzero reduction when selected base is unavailable",
+      "fallback": "undrawn_usd"
+    },
+    "collateral": {
+      "appraisal": "exact close",
+      "duplicatePriority": "withhold",
+      "competingMargin": "withhold",
+      "haircut": [
+        "floorShare",
+        "value",
+        [
+          "sub",
+          10000,
+          "haircut"
+        ]
+      ],
+      "portion": [
+        "min",
+        "remaining",
+        "ceiling",
+        "uncovered"
+      ],
+      "minPriority": 1,
+      "onePledgor": true,
+      "required": [
+        "valuation",
+        "nonnegative",
+        "noMargin",
+        "distinctRanks",
+        "distinctDebts"
+      ],
+      "maxHaircutBP": 10000,
+      "priorityTie": "withhold"
+    },
+    "protection": {
+      "movementOrder": [
+        "valid_from",
+        "recorded",
+        "event"
+      ],
+      "transfer": [
+        "min",
+        "guarantee",
+        [
+          "sub",
+          "principal",
+          "assigned"
+        ]
+      ],
+      "remaining": [
+        "sub",
+        [
+          "sub",
+          "principal",
+          "assigned"
+        ],
+        "transferred"
+      ],
+      "missing": "withhold",
+      "eligibility": "contractual and eligible amounts separate",
+      "eligibleShare": [
+        "floorShare",
+        "principal",
+        "percent_bp"
+      ]
+    },
+    "support": {
+      "direction": "provider to liable borrower",
+      "self": false,
+      "witness": "shortest then agreement ID",
+      "parallel": "preserve",
+      "unresolved": "exclude",
+      "countryRole": "registration",
+      "excludeUnconfirmed": true
+    },
+    "dependency": {
+      "minDenominator": 1,
+      "maximumShare": 1,
+      "approval": "both parties in approved scope",
+      "impliesControl": false,
+      "percentage": [
+        "ratio",
+        "numerator",
+        "denominator"
+      ],
+      "connection": "both"
+    },
+    "netting": {
+      "positive": [
+        "positive",
+        "mark"
+      ],
+      "net": [
+        "positive",
+        "signed"
+      ],
+      "offset": [
+        "sub",
+        "positive",
+        "netted"
+      ],
+      "variation": "separate",
+      "eligibility": "one opinion, margin, matching terms and all closing marks",
+      "required": [
+        "terms",
+        "marks",
+        "opinion",
+        "margin"
+      ]
+    },
+    "snapshot": {
+      "version": 1,
+      "orderBy": "trade",
+      "components": [
+        {
+          "name": "trade_terms",
+          "fields": [
+            "event",
+            "trade",
+            "master",
+            "netting",
+            "margin",
+            "bank",
+            "jurisdiction",
+            "notional",
+            "currency"
+          ]
+        },
+        {
+          "name": "margin_state",
+          "fields": [
+            "event",
+            "netting",
+            "asset",
+            "currency",
+            "variation",
+            "initial",
+            "disputed"
+          ]
+        },
+        {
+          "name": "fair_values",
+          "fields": [
+            "event",
+            "trade",
+            "valued",
+            "currency",
+            "signed"
+          ]
+        }
+      ],
+      "encoding": "SHA-256 hex of compact ASCII escaped JSON arrays without whitespace. Sort terms and marks by trade independently. Margin is one row. Exclude temporal fields.",
+      "example": "For trades B and A, encode [[A terms,B terms],margin fields,[A mark,B mark]] using the field sequences below. Each row is a JSON array of typed values."
+    },
+    "coverage": {
+      "numerator": [
+        "offset_verified",
+        "reportable"
+      ],
+      "denominator": "netting",
+      "approved": "unreplaced approvals counted separately",
+      "verifiedField": "offset_verified",
+      "approvedField": "approved_runs",
+      "eligibility": [
+        "offset",
+        "run"
+      ],
+      "coveragePct": [
+        "percent",
+        "eligible",
+        "population"
+      ]
+    },
+    "aggregate": {
+      "emptySum": 0,
+      "missing": "propagate",
+      "precision": 6,
+      "percentile": "linear",
+      "collateral": "once per asset",
+      "book": "entire book gross",
+      "peer": "selected gross",
+      "bookField": "$gross_usd",
+      "shareSources": [
+        "groups",
+        "parties"
+      ],
+      "assetKey": "pledge"
+    },
+    "report": {
+      "balances": [
+        "drawn_usd",
+        "undrawn_usd",
+        "commitment_usd",
+        "utilization_pct",
+        "busiest_pct",
+        "busiest_facility",
+        "busiest_product",
+        "attribution_basis",
+        "primary_*",
+        "liable_*",
+        "allocated_usd"
+      ],
+      "membership": [
+        "root",
+        "root_name",
+        "ownership_issue",
+        "acquired_*",
+        "member_count",
+        "control_path",
+        "members",
+        "historical_root",
+        "reporting_root",
+        "root_id"
+      ],
+      "ratings": [
+        "grade",
+        "grade_issue",
+        "grade_order",
+        "band"
+      ],
+      "gross": [
+        "gross_usd",
+        "limit_usd",
+        "headroom_usd",
+        "excess_usd",
+        "breach",
+        "known_gross_usd",
+        "book_share",
+        "peer_share",
+        "known_usd"
+      ],
+      "ledger": [
+        "balance",
+        "balance_usd",
+        "overdraft",
+        "basis",
+        "allocated_balance",
+        "movement_minor",
+        "group_movement_minor"
+      ],
+      "location": [
+        "country",
+        "region",
+        "headquarters",
+        "activity",
+        "risk_country",
+        "sites"
+      ],
+      "collateral": [
+        "collateral_usd"
+      ],
+      "attribution": [
+        "identity",
+        "owner",
+        "attribution_issue",
+        "attributed"
+      ],
+      "fx": [
+        "usd",
+        "constant_usd",
+        "rate"
+      ],
+      "aggregate": [
+        "book_share",
+        "peer_share"
+      ],
+      "calendar": [
+        "status",
+        "start",
+        "end",
+        "early",
+        "valid_until"
+      ]
+    },
+    "location": {
+      "designation": "primary",
+      "roles": {
+        "registration": "country",
+        "headquarters": "headquarters",
+        "activity": "activity",
+        "risk_country": "risk_country"
+      }
+    }
+  },
+  "reports": {
+    "credit": {
+      "Shared loans": [
+        "credit_obligations",
+        [
+          "eq",
+          "$liability",
+          "joint and several"
+        ]
+      ],
+      "Syndicated facilities": [
+        "facility_capacity",
+        "$syndicated"
+      ],
+      "Recognized guarantees": [
+        "protection",
+        [
+          "gt",
+          "$recognized_minor",
+          0
+        ]
+      ],
+      "Shared across desks": [
+        "asset_claims",
+        "$trading"
+      ],
+      "Canadian subsidiary guarantors": [
+        "guarantee_network",
+        [
+          "and",
+          [
+            "eq",
+            "$country",
+            "CA"
+          ],
+          "$subsidiary"
+        ]
+      ],
+      "Circular guarantees": [
+        "guarantee_network",
+        "$cycle"
+      ],
+      "Independent companies": [
+        "business_dependencies",
+        [
+          "eq",
+          "$common_control",
+          false
+        ]
+      ],
+      "Limit breaches": [
+        "group_decisions",
+        [
+          "eq",
+          "$status",
+          "breach"
+        ]
+      ],
+      "Changes in control": [
+        "group_decisions",
+        [
+          "and",
+          [
+            "eq",
+            "$mode",
+            "control"
+          ],
+          [
+            "or",
+            [
+              "gt",
+              "$membership_effect_minor",
+              0
+            ],
+            [
+              "lt",
+              "$membership_effect_minor",
+              0
+            ]
+          ]
+        ]
+      ],
+      "Breaches from changed control": [
+        "group_decisions",
+        [
+          "and",
+          [
+            "eq",
+            "$mode",
+            "control"
+          ],
+          [
+            "le",
+            "$prior_members_minor",
+            "$cap_minor"
+          ],
+          [
+            "gt",
+            "$observed_minor",
+            "$cap_minor"
+          ],
+          [
+            "eq",
+            "$status",
+            "breach"
+          ]
+        ]
+      ],
+      "Offsetting trades": [
+        "counterparty_risk",
+        [
+          "gt",
+          "$offset_minor",
+          0
+        ]
+      ]
+    },
+    "standard": {
+      "Individual gross exposure and attribution": [
+        "parties",
+        "gross_usd attribution_issue"
+      ],
+      "Drawn exposure of a legal party": [
+        "parties",
+        "drawn_usd"
+      ],
+      "Legal name and registration identifier": [
+        "parties",
+        "legal_name registration country"
+      ],
+      "Registration and exposure at onboarding": [
+        "parties",
+        "registration country gross_usd"
+      ],
+      "Registration headquarters and risk countries": [
+        "parties",
+        "country headquarters risk_country"
+      ],
+      "Registration country": [
+        "parties",
+        "country"
+      ],
+      "Operating site countries": [
+        "parties",
+        "sites"
+      ],
+      "Primary industry activity and section": [
+        "parties",
+        "activity section"
+      ],
+      "Registered parties by country and industry": [
+        "parties",
+        "party activity section"
+      ],
+      "Group members and individual activities": [
+        "parties",
+        "party activity"
+      ],
+      "Population party identifiers and types": [
+        "parties",
+        "party kind"
+      ],
+      "Ultimate controlling parent and root identifier at the requested date, with ownership issues": [
+        "parties",
+        "root ownership_issue attribution_issue"
+      ],
+      "Standalone status and own exposure": [
+        "parties",
+        "root descendant_count standalone gross_usd"
+      ],
+      "Parent alone versus consolidated exposure": [
+        "parties",
+        "gross_usd"
+      ],
+      "Effective credit grade band and uncertainty": [
+        "parties",
+        "grade band grade_issue"
+      ],
+      "Personal limit and exposure": [
+        "parties",
+        "limit_usd gross_usd"
+      ],
+      "Borrower IDs and legal owner resolution": [
+        "borrowers",
+        "borrower_id owner identity"
+      ],
+      "Guarantee count per borrower": [
+        "borrowers",
+        "borrower_id owner identity"
+      ],
+      "Active facility count per borrower": [
+        "borrowers",
+        "borrower_id owner identity"
+      ],
+      "Core customer IDs and owner resolution": [
+        "customers",
+        "cif owner identity"
+      ],
+      "Risk subject legal owner resolution": [
+        "subjects",
+        "subject_id owner identity"
+      ],
+      "Business appointments": [
+        "roles",
+        "company role"
+      ],
+      "Group size and distinct descendants": [
+        "groups",
+        "members descendant_count"
+      ],
+      "Guarantee existence across the group": [
+        "groups",
+        ""
+      ],
+      "Guarantees by controlled descendants registered in a country": [
+        "groups",
+        ""
+      ],
+      "Threshold number of direct subsidiaries with guarantees": [
+        "groups",
+        ""
+      ],
+      "Every direct subsidiary has guarantees": [
+        "groups",
+        ""
+      ],
+      "Group exposure and distinct collateral": [
+        "groups",
+        "gross_usd collateral_usd"
+      ],
+      "Consolidated exposure unused and approved limit": [
+        "groups",
+        "gross_usd undrawn_usd limit_usd"
+      ],
+      "Group exposure and unused only for simulation": [
+        "groups",
+        "gross_usd undrawn_usd"
+      ],
+      "Signed ledger postings": [
+        "postings",
+        "account seq delta currency booked value_day event_type reversal"
+      ],
+      "Purpose recorded for an account entry by account and sequence number": [
+        "postings",
+        "account seq purpose"
+      ],
+      "Counterparty recorded for an account entry by account and sequence number": [
+        "postings",
+        "account seq counterparty"
+      ],
+      "Historical or regrouped ownership of postings": [
+        "postings",
+        "account seq delta currency"
+      ],
+      "Negative servicing movement and same currency maturity": [
+        "movements",
+        "currency movement_minor group_movement_minor"
+      ],
+      "Active facilities and maturities": [
+        "lines",
+        "facility maturity"
+      ],
+      "Facility drawn and committed once": [
+        "lines",
+        "facility drawn_usd commitment_usd"
+      ],
+      "Facility borrower and joint servicing attribution": [
+        "lines",
+        "facility borrower_id joint_owner attributed"
+      ],
+      "Commitments allocated to branches": [
+        "allocations",
+        "facility branch allocated_usd"
+      ],
+      "Co-borrower relationships": [
+        "co_borrowers",
+        "facility borrower_id role"
+      ],
+      "Trade marks by valuation date": [
+        "marks",
+        "trade valued currency amount usd"
+      ],
+      "Gross USD exposure by trade": [
+        "trades",
+        "trade gross_usd"
+      ],
+      "Account holders shares and allocated balance": [
+        "holders",
+        "account cif owner share_bp allocated_balance currency"
+      ],
+      "Account servicing branch and balance": [
+        "accounts",
+        "account facility branch balance currency"
+      ],
+      "Account balances and dates": [
+        "accounts",
+        "account balance currency product opened closed"
+      ],
+      "Overdraft and account balance": [
+        "accounts",
+        "account currency balance overdraft"
+      ]
+    },
+    "meanings": {
+      "Shared loans": "joint and several obligations, co-borrowers",
+      "Shared across desks": "same collateral used in lending and trading",
+      "Canadian subsidiary guarantors": "the guarantor is a subsidiary registered in Canada",
+      "Independent companies": "economic dependence without common control",
+      "Changes in control": "effect of acquisitions on commitment limits, keeping current positions fixed",
+      "Breaches from changed control": "did a change in ownership or acquisition create a breach at current balances and limits",
+      "Offsetting trades": "portfolios with a positive reduction from netting",
+      "Guarantor failure": "which borrowers are affected if the selected company cannot honor its guarantees, and contractual protection at risk",
+      "Guarantee providers": "who backs a borrower on default, contractual and recognized protection",
+      "Group scenario": "gross exposure and approved limit after reducing unused commitments",
+      "Branch allocation": "breakdown of group facilities by servicing branch"
+    },
+    "countries": {
+      "Canada": "CA",
+      "Brazil": "BR",
+      "Germany": "DE",
+      "Japan": "JP",
+      "France": "FR",
+      "Switzerland": "CH",
+      "Australia": "AU",
+      "Ireland": "IE",
+      "United Kingdom": "GB",
+      "United States": "US"
+    },
+    "scenarioColumns": [
+      "name",
+      "country",
+      "grade",
+      "members",
+      "gross_usd",
+      "undrawn_usd",
+      "limit_usd",
+      "headroom_usd"
+    ],
+    "overrides": [
+      [
+        "Changes in control",
+        "Limit breaches"
+      ],
+      "Breaches from changed control",
+      "Guarantee providers",
+      "Guarantor failure"
+    ],
+    "intents": [
+      {
+        "phrases": [
+          "legal name"
+        ],
+        "any": [
+          "name",
+          "legal_name"
+        ],
+        "clarify": "Do you want the registered legal name of the selected entity?"
+      },
+      {
+        "phrases": [
+          "country of registration",
+          "registered country"
+        ],
+        "any": [
+          "country"
+        ],
+        "clarify": "Do you want the registration country rather than a headquarters or risk country?"
+      },
+      {
+        "phrases": [
+          "available credit",
+          "credit available",
+          "remaining credit"
+        ],
+        "source": "facility_capacity",
+        "all": [
+          "available_minor",
+          "currency"
+        ],
+        "clarify": "Do you mean available borrowing capacity or remaining headroom under the approved limit?"
+      }
+    ]
   }
 }

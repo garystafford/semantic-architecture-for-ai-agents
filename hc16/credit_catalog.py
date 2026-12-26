@@ -15,6 +15,7 @@ POLICY = KNOWLEDGE["terms.ttl"]
 INVENTORY = BINDINGS["inventory"]
 VERSION = digest(KNOWLEDGE)
 BASE = "urn:harbor:credit:"
+COVER_VERSION = "global-credit-v1"
 
 
 def expanded(name):
@@ -64,10 +65,7 @@ def definitions(g):
     def iri(k):
         return URIRef(BASE + k)
 
-    roles = {
-        "primary": ("CreditFacility", "PrimaryBorrower"),
-        "joint": ("Obligation", "CoBorrower"),
-    }
+    roles = BINDINGS["roleEndpoints"]
     for key, name in BINDINGS["rolesRdf"].items():
         domain, target = roles[key]
         require(
@@ -84,16 +82,32 @@ def definitions(g):
             and set(g.objects(prop, RDFS.range)) == {iri(target)},
             "missing or conflicting relationship",
         )
+    for section, settings in RULES["rules"].items():
+        node = iri("rule." + section)
+        g.add((node, RDF.type, iri("BusinessRule")))
+        g.add((node, iri("governedBy"), iri("edition")))
+        for key, value in settings.items():
+            g.add(
+                (
+                    node,
+                    iri("parameter." + key),
+                    Literal(
+                        canonical(value) if isinstance(value, (list, dict)) else value
+                    ),
+                )
+            )
     for key, m in RULES["measures"].items():
         node = iri("measure." + key)
         require((iri(m["term"]), RDF.type, OWL.Class) in g, "undefined business term")
         g.add((node, RDF.type, iri("BusinessMeasure")))
         g.add((node, iri("measures"), iri(m["term"])))
         g.add((node, RDFS.label, Literal(key)))
+        for section in m["applies"].split():
+            g.add((node, iri("appliesRule"), iri("rule." + section)))
         for field, value in m.items():
             g.add((node, iri(field), Literal(value)))
     for key, value in RULES.items():
-        if key != "measures":
+        if key not in ("measures", "rules", "reports"):
             g.add(
                 (
                     iri("edition"),
@@ -155,6 +169,8 @@ def policy_terms():
         }
         and all(rules.values())
         and rules["securityOrder"] == "senior-first"
+        and rules["reservedUse"] == RULES["rules"]["capacity"]["reserved"]
+        and rules["jointBasis"] == RULES["reports"]["credit"]["Shared loans"][1][2]
         and rules["location"] in RULES["location"]
         and set(RULES["limit"]["membership"])
         == {rules[k] for k in ["controlRule", "listRule", "connectedRule"]},

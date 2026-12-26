@@ -3,7 +3,7 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 c:policy a owl:Ontology ;
-    owl:versionInfo "Harbor credit terms 3.0" ;
+    owl:versionInfo "Harbor credit terms 4.0" ;
     c:providerRole "provider" ;
     c:beneficiaryRole "beneficiary" ;
     c:inbound "received" ;
@@ -25,4 +25,4 @@ c:policy a owl:Ontology ;
 
 c:CreditGroup rdfs:comment "Control follows dated corporate control. Named and connected groups require approved signed membership." .
 c:CapacityPool rdfs:comment "Count a draw once and deduct active reservations. An independent standby consumes no pool capacity." .
-c:NettingSet rdfs:comment "Use the whole legally eligible portfolio at one close. Apply the recorded variation margin only once." .
+c:NettingSet rdfs:comment "Use the whole legally eligible portfolio at one close. Report variation separately from the signed net mark." .

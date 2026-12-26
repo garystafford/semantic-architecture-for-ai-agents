@@ -20,7 +20,15 @@ from .contract import (
     require,
     status,
 )
-from .edition import BINDINGS, percent
+from .edition import (
+    BINDINGS,
+    compute,
+    filing_at,
+    identity_at,
+    percent,
+    prior_close,
+    within,
+)
 from .edition import current as P
 from .graph import direct
 
@@ -57,15 +65,20 @@ def distribute(facility, legs, weights):
         )
         bases = {k: facility["undrawn_usd"] * v for k, v in w.items()}
         allocations = {k: n // 10000 for k, n in bases.items()}
-        for k in sorted(w, key=lambda k: (-(bases[k] % 10000), k))[
-            : facility["undrawn_usd"] - sum(allocations.values())
-        ]:
+        for k in sorted(
+            sorted(w, reverse=P["rules"]["allocation"]["branchTie"] == "descending"),
+            key=lambda k: -(bases[k] % 10000),
+        )[: facility["undrawn_usd"] - sum(allocations.values())]:
             allocations[k] += 1
     return [
         {
             "branch": k,
             "drawn_usd": v,
-            "allocated_usd": v + allocations[k] if permitted else None,
+            "allocated_usd": compute(
+                "balances", "branchContribution", drawn=v, allocated=allocations[k]
+            )
+            if permitted
+            else None,
             "weight_bp": w.get(k) if permitted else None,
         }
         for k, v in drawn.items()
@@ -73,32 +86,48 @@ def distribute(facility, legs, weights):
 
 
 def grade(reviews, uncertain, day, cut, kind):
-    rows = [r for r in reviews if r["effective"] <= day and r["recorded"][:10] <= cut]
-    replaced = {r["replaces"] for r in rows}
-    current = [r for r in rows if r["review"] not in replaced]
-    latest = max((r["effective"] for r in current), default="")
-    chosen = [r for r in current if r["effective"] == latest]
+    spec = P["rules"]["review"]
+
+    def eligible(row):
+        return row[spec["dateField"]] <= day and row[spec["knownField"]][:10] <= cut
+
+    def priority(row):
+        return tuple(row[key] for key in spec["priority"])
+
+    rows = [r for r in reviews if eligible(r)]
+    replaced = {r[spec["supersedes"]] for r in rows}
+    current = [r for r in rows if r[spec["revisionKey"]] not in replaced]
+    best = max(map(priority, current), default=())
+    chosen = [r for r in current if priority(r) == best]
     if any(
-        r["effective"] <= day
-        and r["recorded"][:10] <= cut
-        and r["review"] not in replaced
-        and (r["effective"] >= latest or r["replaces"] in {v["review"] for v in chosen})
+        eligible(r)
+        and r[spec["revisionKey"]] not in replaced
+        and (
+            priority(r) >= best
+            or r[spec["supersedes"]] in {v[spec["revisionKey"]] for v in chosen}
+        )
         for r in uncertain
     ):
         return None, "unresolved subject"
     if not chosen:
         return None, "missing review"
     if len(chosen) != 1:
+        require(spec["ties"] == "withhold", "ambiguous rating review")
         return None, "tied reviews"
     r = chosen[0]
+    latest = r[spec["dateField"]]
     rating = P["rating"]
     if r["state"] != rating["state"]:
-        return None, "withdrawn"
+        return None, spec["withdrawalReason"]
     if r["scale"] != rating["scales"].get(kind) or r["grade"] not in (
         rating["personal"] if kind == "person" else GRADES
     ):
         return None, "unknown scale"
-    if (date.fromisoformat(day) - date.fromisoformat(latest)).days > rating["days"]:
+    if not within(
+        (date.fromisoformat(day) - date.fromisoformat(latest)).days,
+        rating["days"],
+        P["rules"]["review"]["maxAgeEnd"],
+    ):
         return None, "stale"
     return r["grade"], None
 
@@ -121,7 +150,7 @@ def policy(rows, scope, day, cut):
         if r["policy"] not in replaced
         and r["decision"] == P["limit"]["decision"]
         and r["authority"]
-        and r["cap"] > 0
+        and r["cap"] >= P["rules"]["limits"]["generalMinimum"]
     ]
     return usable[0]["cap"] if len(usable) == 1 else None
 
@@ -151,27 +180,37 @@ def ownership(people, edges, disclosures, pairs, closure, day, cut):
     issues = defaultdict(set)
     for k in people:
         decls = declarations[k]
-        if k in ancestors[k]:
-            issues[k].add("control cycle")
+        if "cycle" in P["rules"]["control"]["deny"] and k in ancestors[k]:
+            issues[k].add(P["rules"]["control"]["issues"][0])
         if len(decls) != 1 or decls[0]["declared"] not in P["declarations"]:
-            issues[k].add("missing or conflicting control declaration")
+            issues[k].add(P["rules"]["control"]["issues"][1])
         else:
             decl = decls[0]
             actual = {e["edge"] for e in recorded[k]}
             listed = set(filter(None, decl["edges"].split(",")))
             if listed != actual or (
-                decl["declared"] == "none" and (incoming[k] or actual)
+                decl["declared"] == P["rules"]["control"]["emptyDeclaration"]
+                and (incoming[k] or actual)
             ):
                 issues[k].add("incomplete control declaration")
     for e in edges:
-        if e["disputed"] and active(e, day, cut):
+        if (
+            "disputed" in P["rules"]["control"]["deny"]
+            and e["disputed"]
+            and active(e, day, cut)
+        ):
             issues[e["investee"]].add("disputed control")
     roots = {}
     for k in people:
         chain_ = ancestors[k] | {k}
         possible = {x for x in chain_ if not incoming[x]}
-        reasons = {reason for x in chain_ for reason in issues.get(x, ())}
-        if len(possible) > 1:
+        scope = (
+            chain_
+            if P["rules"]["control"]["propagate"] == "ancestors"
+            else chain_ | set().union(*(descendants[x] for x in chain_))
+        )
+        reasons = {reason for x in scope for reason in issues.get(x, ())}
+        if "multiple" in P["rules"]["control"]["deny"] and len(possible) > 1:
             reasons.add("multiple ultimate controllers")
         if not possible and not reasons:
             reasons.add("no confirmed ultimate controller")
@@ -191,7 +230,12 @@ def ownership(people, edges, disclosures, pairs, closure, day, cut):
 
 def evidence_ledger(account, statement, events, day, cut, complete, admit=True):
     rows = sorted(
-        (e for e in events if e["booked"][:10] <= day and e["recorded"][:10] <= cut),
+        (
+            e
+            for e in events
+            if e[P["rules"]["ledger"]["cutoff"]][:10] <= day
+            and e["recorded"][:10] <= cut
+        ),
         key=lambda e: e["seq"],
     )
     reconstructed = None
@@ -199,22 +243,24 @@ def evidence_ledger(account, statement, events, day, cut, complete, admit=True):
         require(
             all(
                 e["seq"] == j and e["currency"] == account["currency"]
-                for j, e in enumerate(rows, 1)
+                for j, e in enumerate(rows, P["rules"]["ledger"]["sequenceStart"])
             ),
             "incomplete sequence",
         )
         reconstructed = account["opening"] + sum(e["delta"] for e in rows)
-    if statement:
+    if statement and P["rules"]["ledger"]["firstSource"] == "statement":
         if reconstructed is not None:
             require(
                 statement["balance"] == reconstructed
                 and statement["entries"] == len(rows),
                 "statement conflict",
             )
+        if reconstructed is None and P["rules"]["ledger"]["requireReconciliation"]:
+            return statement["balance"], None, "unreconciled"
         return statement["balance"], statement["balance"], "statement"
     return (
         reconstructed,
-        reconstructed if admit else None,
+        reconstructed if admit and P["rules"]["ledger"]["reconstruction"] else None,
         "reconstructed" if reconstructed is not None else "missing",
     )
 
@@ -297,15 +343,10 @@ class World:
                 )
 
         def identity(d, i, asof):
-            versions = [v for v in decisions[d, i] if v[0] <= asof <= v[1]]
-            if not versions:
+            selection = identity_at(decisions[d, i], asof, cut)
+            if selection is None:
                 return None, None
-            versions.sort(key=lambda v: v[2])
-            start, _end, recorded, k = versions[-1]
-            require(
-                len(versions) < 2 or versions[-2][2] != recorded,
-                "conflicting historical evidence",
-            )
+            start, _, recorded, k = selection
             return k, (d, i, start, recorded)
 
         for d, i in decisions:
@@ -337,8 +378,7 @@ class World:
             people, data["edges"], data["declarations"], pairs, closure, ownerday, cut
         )
         previous_members = {}
-        if data.get("compare_members") and ownerday in MONTHS[1:]:
-            prior = MONTHS[MONTHS.index(ownerday) - 1]
+        if data.get("compare_members") and (prior := prior_close(ownerday, MONTHS)):
             old_people = {
                 r["party"]: dict(r) for r in data["parties"] if active(r, prior, cut)
             }
@@ -436,22 +476,15 @@ class World:
         for k, p in people.items():
             links = self.links["parties", k]
             filings = links["filings"]
-            replaced = {r["replaces"] for r in filings if r["approved"]}
             for role, output in P["location"].items():
-                valid = [
-                    r
-                    for r in filings
-                    if r["event"] not in replaced
-                    and r["role"] == role
-                    and r["designation"] == "primary"
-                ]
-                p[output] = (
-                    valid[0]["code"]
-                    if len(valid) == 1 and valid[0]["approved"]
-                    else None
-                )
+                chosen = filing_at(filings, role)
+                p[output] = chosen["code"] if chosen else None
             p["sites"] = sorted(
-                {r["code"] for r in filings if r["role"] == "site" and r["approved"]}
+                {
+                    r["code"]
+                    for r in filings
+                    if r["role"] == P["rules"]["review"]["siteRole"] and r["approved"]
+                }
             )
             p["grade"], p["grade_issue"] = grade(
                 links["ratings"],
@@ -473,9 +506,7 @@ class World:
         regs = {}
         for t in ("account", "facility", "guarantee", "trade"):
             regs[t] = {}
-            for r in data[t + "_register"]:
-                if r["recorded"][:10] > cut:
-                    continue
+            for r in effective(data[t + "_register"], day, cut, ("instrument",)):
                 r["status"] = status(r, day)
                 add(t + "_register", r, r["instrument"])
                 if r["status"] == "active":
@@ -492,7 +523,8 @@ class World:
             return {
                 k
                 for h in all_holders[a]
-                if h["role"] == "owner" and active(h, when, cut)
+                if h["role"] == P["rules"]["attribution"]["holderRole"]
+                and active(h, when, cut)
                 if (k := identity("customers", h["cif"], when)[0])
             }
 
@@ -543,15 +575,20 @@ class World:
                 a, watermark, events[i], day, cut, complete, admit
             )
             a["overdraft"] = (
-                a["balance"] < 0
-                if a["balance"] is not None and a["product"] == "deposit"
+                compute("ledger", "overdraft", balance=a["balance"]) > 0
+                if a["balance"] is not None
+                and a["product"] == P["rules"]["ledger"]["depositProduct"]
                 else None
             )
             a["balance_usd"] = exchange(fx, a["currency"], a["balance"])
             k = owned("accounts", a, i, "customers", a["cif"])
             if a["bridge"]:
                 accounts[a["bridge"]].append(a)
-            owners_at_close = [r for r in holder[i] if r["role"] == "owner"]
+            owners_at_close = [
+                r
+                for r in holder[i]
+                if r["role"] == P["rules"]["attribution"]["holderRole"]
+            ]
             complete_shares = (
                 all(0 <= v["share_bp"] <= 10000 for v in owners_at_close)
                 and sum(v["share_bp"] for v in owners_at_close) == 10000
@@ -572,10 +609,14 @@ class World:
                     rel["event"],
                     o,
                 )
-                if o and o != k and rel["role"] == "owner":
+                if (
+                    o
+                    and o != k
+                    and rel["role"] == P["rules"]["attribution"]["holderRole"]
+                ):
                     self.attach(o, a)
                 if (
-                    rel["role"] == "owner"
+                    rel["role"] == P["rules"]["attribution"]["holderRole"]
                     and complete_shares
                     and a["balance"] is not None
                 ):
@@ -614,7 +655,9 @@ class World:
             row["gross_usd"] = val
             row["root"] = people[k]["root"] if k else None
             row["attributed"] = bool(k and row["root"])
-            if val is None:
+            if val is None or (
+                not row["attributed"] and P["rules"]["exposure"]["requireAssignedBook"]
+            ):
                 self.missing += 1
             else:
                 self.book += val
@@ -626,7 +669,11 @@ class World:
             if i not in regs["facility"]:
                 continue
             owner = owned("lines", f, i, "borrowers", f["borrower_id"])
-            legs = sorted(accounts[f["bridge"]], key=lambda r: r["account"])
+            legs = sorted(
+                accounts[f["bridge"]],
+                key=lambda r: r["account"],
+                reverse=P["rules"]["allocation"]["accountOrder"] == "descending",
+            )
             require(
                 legs and all(a["currency"] == f["currency"] for a in legs),
                 "missing servicing bridge",
@@ -635,9 +682,14 @@ class World:
             require(len(known) <= 1, "conflicting servicing owner")
             verified = owner if all(a["owner"] == owner for a in legs) else None
             f["joint_owner"] = verified
-            commit = exchange(fx, f["currency"], f["committed"])
+            commit = exchange(
+                fx, f["currency"], f[P["rules"]["exposure"]["inputs"]["commitment"]]
+            )
             balance = 0
             previous = 0
+            independent = (
+                P["rules"]["allocation"]["bridgeMode"] == "reconciled individual"
+            )
             for leg in legs:
                 leg["facility"] = i
                 if leg["_cert"] is None or previous is None:
@@ -646,14 +698,25 @@ class World:
                 balance += leg["_cert"]
                 value = exchange(fx, f["currency"], balance)
                 leg["drawn_usd"] = value - previous if value is not None else None
+                if independent and value is not None:
+                    leg["drawn_usd"] = exchange(fx, f["currency"], leg["_cert"])
                 previous = value
                 self.links["accounts", leg["account"]]["lines"].append(f)
+            if independent and previous is not None:
+                require(
+                    sum(leg["drawn_usd"] for leg in legs) == previous,
+                    "unreconciled bridge conversion",
+                )
             require(0 <= balance <= f["committed"], "drawn bounds")
             f.update(
                 drawn_usd=previous,
-                undrawn_usd=commit - previous if previous is not None else None,
+                undrawn_usd=compute(
+                    "balances", "undrawn", committed=commit, drawn=previous
+                ),
                 commitment_usd=commit,
-                utilization_pct=percent(previous, commit),
+                utilization_pct=compute(
+                    "balances", "utilization", drawn=previous, committed=commit
+                ),
             )
             contribution(f, verified, commit, "commitment")
             self.links["lines", i]["accounts"] = legs
@@ -685,7 +748,14 @@ class World:
             if r["guarantee"] in regs["guarantee"]:
                 k = owned("sureties", r, r["guarantee"], "borrowers", r["obligor"])
                 contribution(
-                    r, k, exchange(fx, r["currency"], r["face"]), "guaranteeFace"
+                    r,
+                    k,
+                    exchange(
+                        fx,
+                        r["currency"],
+                        r[P["rules"]["exposure"]["inputs"]["guaranteeFace"]],
+                    ),
+                    "guaranteeFace",
                 )
         mark_rows = group(
             effective(data["marks"], day, cut, ("trade", "valued")), "trade"
@@ -701,7 +771,11 @@ class World:
                     :10
                 ] <= cut:
                     m["owner"] = k
-                    m["constant_usd"] = exchange(fx, m["currency"], m["amount"])
+                    m["constant_usd"] = exchange(
+                        fx,
+                        m["currency"],
+                        m[P["rules"]["exposure"]["inputs"]["closingMark"]],
+                    )
                     m["historical_usd"] = amount(
                         m["amount"], rate_history.get((m["currency"], m["valued"]))
                     )
@@ -950,11 +1024,15 @@ class World:
         gross = None if issues or missing else known
         p.update(
             **exposures,
-            known_usd=known,
+            known_usd=known
+            if gross is not None or P["rules"]["exposure"]["showKnownWhenIncomplete"]
+            else None,
             gross_usd=gross,
             scope=scope,
             limit_usd=cap,
-            headroom_usd=cap - gross if cap and gross is not None else None,
+            headroom_usd=compute("limits", "headroom", cap=cap, observed=gross)
+            if cap
+            else None,
             facility_count=None
             if any(self.unknown[k, "lines"] for k in ids)
             else len(rel["lines"]),
@@ -989,7 +1067,9 @@ def balances(roles, unknown):
         values = {
             "drawn_usd": drawn,
             "commitment_usd": committed,
-            "utilization_pct": percent(drawn, committed),
+            "utilization_pct": compute(
+                "balances", "utilization", drawn=drawn, committed=committed
+            ),
         }
         if basis == "primary":
             values["undrawn_usd"] = total("undrawn_usd")
@@ -1001,12 +1081,13 @@ def balances(roles, unknown):
                 if drawn is not None and committed
                 else []
             )
+            candidates.sort(
+                key=lambda r: r["facility"],
+                reverse=P["rules"]["balances"]["busiestTie"] == "descending",
+            )
             busiest = max(
                 candidates,
-                key=lambda r: (
-                    Fraction(r["drawn_usd"], r["commitment_usd"]),
-                    r["facility"],
-                ),
+                key=lambda r: Fraction(r["drawn_usd"], r["commitment_usd"]),
                 default={},
             )
             result.update(
