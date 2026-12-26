@@ -29,7 +29,7 @@ div.content{padding:18px}div.cols{display:grid;grid-template-columns:repeat(2,mi
 @media(max-width:750px){div.cols,article>details>summary{grid-template-columns:1fr}nav{position:static}}
 </style><header><small>Harbor Credit · v1.6 · Local synthetic validation</small>
 <h1>Questions, agent actions and observed answers</h1>
-<b>COUNTS</b><p>GPT-6.2 Sol · medium reasoning · Phase 8 credential source · $5 shared cap</p>
+<b>COUNTS</b><p>GPT-6.2 Sol · medium reasoning · $5 shared cap</p>
 <p>Each row compares two independent attempts at the same task. Open it for the exact question, independent expectation and both traces. REST and MCP label the selected business interface. Page initialization uses REST.</p>
 <p>“Values consistent” means selected fields agree with the independent expectations. Review the actual plan before drawing conclusions about intent, permissions or completeness. This is a diagnostic sample, with no formal accuracy score. A scripted follow-up is a UI action performed by the test harness.</p></header>
 <nav><input id="search" type="search" placeholder="Find a question or scenario…" aria-label="Find a question or scenario">

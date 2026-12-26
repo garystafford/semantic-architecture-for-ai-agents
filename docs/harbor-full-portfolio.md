@@ -2,7 +2,7 @@
 
 This historical record describes the earlier service. See [the original deployment instructions](https://github.com/garystafford/semantic-architecture-for-ai-agents/blob/73ad1f761e18810d30234c0a1738a0ee6b3aca87/docs/harbor-full-portfolio.md) or [run the current application](harbor.md#run-and-recover).
 
-Phase 7 covers the separate `hc_full1` synthetic snapshot at the December 31, 2025 close. The December 22, 2026 authorization covers local implementation, reconciliation, independent review and validation. The [original bank](harbor-credit.md) and the [four-parent example](harbor-portfolio.md) have separate data, resolution indexes, graphs and release histories. The requested segment consists of European manufacturing parents rated below investment grade and their worldwide controlled subsidiaries.
+Phase 7 covers the separate `hc_full1` synthetic snapshot at the December 31, 2025 close. The [original bank](harbor-credit.md) and the [four-parent example](harbor-portfolio.md) have separate data, resolution indexes, graphs and release histories. The requested segment consists of European manufacturing parents rated below investment grade and their worldwide controlled subsidiaries.
 
 ## What can be reported
 

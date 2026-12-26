@@ -243,8 +243,10 @@ def attempt(folder, i, entry, permit, ledger, expected):
 
 def main():
     os.umask(0o077)
+    if sys.argv[2:] != ["--approved-usd", "12"]:
+        raise Halt("Explicit spending approval required: --approved-usd 12")
     m = locked()
-    if sys.argv[1:] != [digest(m)]:
+    if sys.argv[1] != digest(m):
         raise Halt("manifest mismatch")
     F.mkdir(mode=0o700, exist_ok=False)
     save(
@@ -252,12 +254,7 @@ def main():
         "freeze.json",
         dict(
             manifest=m,
-            approval=dict(
-                at=now(),
-                id="call_d8779747f96f4d96a8f08f7d9645878f",
-                decision="Approve Draft 4.1 with the missing synthetic facts and capabilities, then run the nine exploratory checks",
-                micro_usd=CAP,
-            ),
+            budget_micro_usd=CAP,
         ),
     )
     permit = _Permit(ORDER)

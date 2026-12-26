@@ -1,6 +1,5 @@
 {
   "api_calls": 0,
-  "approval": "implementation and offline checks only",
   "bank_manifest": {
     "counts": {
       "accounts": 266978,

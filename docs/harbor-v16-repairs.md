@@ -4,7 +4,7 @@
 
 The revised agent and service produced the intended outcome in 42 hosted checks. Independent review found no discrepancies in the selected fields or controls. The sample comprises 19 scenarios flagged in the [original run](harbor-v16-half-results.md), one empty result that used the wrong field, and one preflight. Each ran over REST and MCP. These cases were known during development. This run does not establish performance on unseen questions or complete acceptance across the 231 scenarios.
 
-The [question and action viewer](../output/v16/repair1/report.html) and [verification receipt](../output/v16/repair1/receipt.json) are local, excluded from Git and separate from the first run. The viewer shows the actual model action, executed plan and permitted result on each channel. The four-group amount remains private.
+The question and action viewer and verification receipt are local, excluded from Git and separate from the first run. The viewer shows the actual model action, executed plan and permitted result on each channel. The four-group amount remains private.
 
 ## What changed
 
@@ -37,7 +37,7 @@ The independent reviewer checked 38 displayed results, including two correct emp
 
 ## Evidence and scope
 
-The user authorized 42 hosted checks using the Phase 8 key, GPT-6.2 Sol at medium reasoning and the approved synthetic scope within the original cumulative $5 ceiling. The original data, dated reference editions, user questions, expected results, interfaces and disclosure rules stayed fixed. The browser used the real Cancel job button. The run used fresh job state and a separate history for the overlapping six-group control. The previous run and the hand-written service checks have separate records. The 45 frozen bindings are identified by `3455810c281b8af44b06a4aa7d04154c9195887613339f11315fbee5969358f5`.
+The 42 hosted checks used GPT-6.2 Sol at medium reasoning effort. The original data, dated reference editions, user questions, expected results, interfaces and disclosure rules stayed fixed. The browser used the real Cancel job button. The run used fresh job state and a separate history for the overlapping six-group control. The previous run and the hand-written service checks have separate records. The 45 frozen bindings are identified by `3455810c281b8af44b06a4aa7d04154c9195887613339f11315fbee5969358f5`.
 
 The preflight on each channel used five parties from KYC, three accounts from Core, three Lending lines, one Risk limit, dated Trading FX and the Fuseki control path. Trading supplied no position in this case. Independent reconciliation matched 42 model responses and sessions, 40 completed job checksums, 1,120 native read fingerprints and 80 Fuseki operations. These were isolated small synthetic releases on the five native services. A separate R2 check verified that both interfaces returned the same row for a dynamically selected corporate customer. That check used a hand-written plan.
 

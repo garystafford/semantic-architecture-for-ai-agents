@@ -4,7 +4,7 @@
 
 The run covered every [scenario ID](harbor-v16-cases.json) in all 30 families on both interfaces. Reviewers found **17 incorrect or incomplete answers across 10 scenarios**, plus one ambiguous request. A plan could run successfully and still omit customers or answer for the wrong date. The five jobs interrupted by the KYC outage returned the expected fields on separate rechecks.
 
-[Browse questions, actions and results](../output/v16/full1/report.html) · [Download all 467 observations](../output/v16/full1/observations.csv) · [Inspect the local run protocol](../output/v16/full1/protocol.md) · [Check the reconciled receipt](../output/v16/full1/receipt.json)
+Local evidence in `output/v16/full1/` (excluded from Git) includes `report.html`, `observations.csv`, `protocol.md`, and `receipt.json`.
 
 These links point to private local evidence excluded from Git. This was an unscored diagnostic. The counts include boundary cases, deliberate faults, repeated questions with different data, access controls and lifecycle tests. They are unsuitable for estimating accuracy on arbitrary banking questions.
 
@@ -62,7 +62,7 @@ The service used the native Docker databases, a separate SQLite identity index a
 
 Docker exhausted memory and stopped KYC MongoDB. Execution paused. The original container restarted with its original volume, all 680 KYC fingerprints matched, and both preflight plans reproduced their values locally. Temporary services were then staggered. Five additional browser sessions had been gated before model admission. They received their first model attempts after recovery.
 
-The five submitted jobs that failed were `C1.separate_roles` and `G3.same_sibling` on both interfaces and `G2.cycle` on MCP. The [originals](../output/v16/full1/verification.json) and [separate rechecks](../output/v16/full1/five/verification.json) remain available. The repeats correctly returned DE, JP and IT for the three country roles, a positive guarantee match on the same descendant, and an unknown ultimate root with a control-cycle explanation. The temporary services were stopped. All five permanent databases were healthy and the original v1.6 R2 endpoint reported ready.
+The five submitted jobs that failed were `C1.separate_roles` and `G3.same_sibling` on both interfaces and `G2.cycle` on MCP. The originals and separate rechecks remain available. The repeats correctly returned DE, JP and IT for the three country roles, a positive guarantee match on the same descendant, and an unknown ultimate root with a control-cycle explanation. The temporary services were stopped. All five permanent databases were healthy and the original v1.6 R2 endpoint reported ready.
 
 ## Cost and review
 
@@ -76,4 +76,4 @@ The five submitted jobs that failed were `C1.separate_roles` and `G3.same_siblin
 
 The full run and repeats added $1.0486725. Recorded usage includes cached inputs and billable reasoning. All requests settled. Pricing every input as uncached would bring the cumulative estimate to $4.650376, below the original $5 ceiling. These are usage-based estimates. No provider invoice was checked.
 
-The independent reviewers reconciled the [customer and group cases](../output/v16/full1/review-results-identity.md), [financial cases](../output/v16/full1/review-results-finance.md) and [controls and spending](../output/v16/full1/review-results-controls.md). The [local validation](harbor-v16-validation.md), [earlier half](harbor-v16-half-results.md) and [targeted repairs](harbor-v16-repairs.md) remain separate historical records.
+The independent reviewers reconciled the customer and group cases, financial cases and controls and spending. The [local validation](harbor-v16-validation.md), [earlier half](harbor-v16-half-results.md) and [targeted repairs](harbor-v16-repairs.md) remain separate historical records.

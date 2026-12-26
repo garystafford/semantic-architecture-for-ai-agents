@@ -1,6 +1,6 @@
 # Harbor Credit adaptation study · Execution notes
 
-The user approved a $0.55 API ceiling for this run. The design README preserves the pre-approval wording.
+The recorded run used a $0.55 API cost ceiling.
 
 ## Implementation choices recorded before ticket work
 

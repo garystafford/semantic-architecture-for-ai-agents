@@ -2,9 +2,9 @@
 
 **December 19, 2026 · Draft 3.2 · Offline checks passed. Paid use remains disabled.**
 
-The user approved enabling MongoDB authentication, configuring five read-only credentials and completing native offline checks while preserving the app and data. This record supersedes the KYC blocker in the [initial offline review](README.md). It confers no approval for model requests, scored runs or changed-data environments.
+Native offline checks used MongoDB authentication and five read-only accounts. This review supersedes the KYC blocker in the [initial offline review](README.md).
 
-[Full test log](../../output/native/auth-001/full.txt) · [Native checks](test_native.py) · [Verification record](native-verification.json) · [Approved design](../../docs/native-query-study-design-draft-3-2.md)
+[Native checks](test_native.py) · [Verification record](native-verification.json) · [Approved design](../../docs/native-query-study-design-draft-3-2.md)
 
 ## Outcome
 
@@ -22,7 +22,7 @@ All bank object names use the `e3_bank_` prefix. At the database boundary, tests
 
 Query checks exercised MongoDB find and aggregation, PostgreSQL joins and a recursive CTE, MySQL joins, ClickHouse aggregation, 100-row continuations on every source, restricted identity lookups, and query correction. The checks verified the SQL timeout settings. MongoDB requests carry a 30-second limit. No deliberately long queries were run to measure physical cancellation. These tests cover the exercised queries and actions, not all possible database behavior.
 
-The [first native check](../../output/native/auth-001/native-first.txt) exposed an error classification mismatch. PyMySQL returned both SQLSTATE and numeric error 1054. The connector now uses the native number for correctable MySQL errors and recognizes the installed ClickHouse exception format. Permission and connection failures remain fatal. The [second native run](../../output/native/auth-001/native-second.txt) passed all 15 checks. A separate reviewer inspected the native implementation and test log and identified no outstanding blocker for this offline scope.
+The first native check exposed an error classification mismatch. PyMySQL returned both SQLSTATE and numeric error 1054. The connector now uses the native number for correctable MySQL errors and recognizes the installed ClickHouse exception format. Permission and connection failures remain fatal. The second native run passed all 15 checks. A separate reviewer inspected the native implementation and test log and identified no outstanding blocker for this offline scope.
 
 ## What the Meridian check establishes
 

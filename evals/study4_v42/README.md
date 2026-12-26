@@ -2,7 +2,7 @@
 
 **December 21, 2026.** The three architectures share 25,000 registered groups, one identity directory and 13 analyst documents. [Validation and preflight findings](results.md) separate the offline software checks from actual agent attempts. The 54 scored conversations are not authorized.
 
-The [approved design](../../../../ChatGPT/Ontology/Harbor-Credit-Study-4.2-research-design.md) and [18 assignments](../../../../ChatGPT/Ontology/Harbor-Credit-Study-4.2-draft-4-assignments.csv) live in the sibling article workspace. [Approval](approval.json) identifies the exact versions and permission. Earlier pilots remain separate.
+The [study contract](contract.py) defines the questions and the 18 assignments. Earlier pilots remain separate.
 
 ## What is built
 
@@ -50,6 +50,6 @@ env POLARS_MAX_THREADS=3 .venv/bin/python -B -m evals.study4_v42.check_practice
 
 [Runner](run.py) defaults to a status display. The approved hash registry is empty. Preflight and scoring have separate spend and execution gates. The revised runner has no conversation deadline or model-request count limit. It still applies a 30-second limit per native database statement, returns 100 preview rows, and disables automatic model retries. The budget reservation applies before every request. MySQL errors 1292 and 1525 return a correctable statement error. Authentication, connection, and unrecognized faults still suspend the release. Local limits include 512 statements, 64 operations per batch, 40 million rows per native result and 3 GB of request-local working storage. Qualification must confirm those settings and the remaining compute and retrieval limits for every configuration.
 
-The independent reviewer examined all 18 offline pairs and the two private practice cases. The implementation team also generated the synthetic data. This overlap and uncertainty about how realistic the generated relationships are limit interpretation. The subsequent authorization covers the unscored practice stage alone. The [original decision](approval.json) remains the historical implementation authorization.
+The independent reviewer examined all 18 offline pairs and the two private practice cases. The implementation team also generated the synthetic data. This overlap and uncertainty about how realistic the generated relationships are limit interpretation. Only unscored practice sessions followed.
 
 [Grading](grading.py) consumes a separately sealed business reference, per-configuration access decisions and independent submission adjudication. A supported policy referral earns judgment credit while the business decision remains incomplete. A referral for an actual missing fact may itself be complete. Independent analysts must produce the reference, assess the six held-out changes and sign off the access decisions. No implementation output is used as its own answer key. The score release also requires measured and audited preflight evidence, a new estimate and separate approval. The practice attempts provide no scored results.

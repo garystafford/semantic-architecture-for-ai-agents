@@ -53,12 +53,11 @@ def main():
     os.umask(0o077)
     outstanding = validate_prior(ROOT)
     check_release()
+    # Historical runs require an explicitly selected credential file.
     os.environ.pop("OPENAI_API_KEY", None)
-    os.environ["ESI_OPENAI_ENV_FILE"] = str(
-        Path.home() / "Documents/projects/neuralvox-openai/.env"
-    )
+    require(os.getenv("ESI_OPENAI_ENV_FILE"), "Set ESI_OPENAI_ENV_FILE for this run")
     key = api_key()
-    require(key and key.startswith("sk-"), "Missing prior credential")
+    require(key and key.startswith("sk-"), "Missing OpenAI credential")
     work = ROOT / "preflight-2"
     work.mkdir()
     write(work / "contract.json", plan())
@@ -70,7 +69,6 @@ def main():
             "prior_unsettled_nanodollars": outstanding,
             "remaining_nanodollars": CAP - outstanding,
             "runner": sha(Path(__file__)),
-            "decision": "User renewed the six-case preflight with the same credential and shared $0.10 ceiling after the first credit rejection. Same authorized synthetic payloads and destination.",
         },
     )
     budget = Budget(work / "usage.jsonl")

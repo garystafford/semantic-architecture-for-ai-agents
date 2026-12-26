@@ -90,8 +90,10 @@ def attest(label):
 
 
 def main():
+    if sys.argv[2:] != ["--approved-usd", "20"]:
+        raise Halt("Explicit spending approval required: --approved-usd 20")
     m = manifest()
-    if sys.argv[1:] != [digest(m)]:
+    if sys.argv[1] != digest(m):
         raise Halt("manifest mismatch")
     F.mkdir(mode=0o700, exist_ok=False)
     cap = 20000000
@@ -99,13 +101,7 @@ def main():
         "freeze.json",
         dict(
             manifest=m,
-            approval=dict(
-                time=now(),
-                id="call_46797ad0449f42d8a47cdb19aecdd9b4",
-                decision="User approved corrected rerun of A, B and E with Sol medium and no token limit, within the original shared $20",
-                scope="fresh Sol medium Meridian only, omit output token ceiling",
-                micro_usd=cap,
-            ),
+            budget_micro_usd=cap,
         ),
     )
     permit = _Permit(ORDER)

@@ -4,7 +4,7 @@ The question for the scored study is whether an agent answers more accurately wh
 
 ## Paid preflight rerun
 
-The user authorized one new unscored conversation per architecture under the same $12 total budget, including the earlier attempts. The shared question covered **all 25,000 registered groups**.
+Each architecture received one additional unscored conversation. The shared question covered **all 25,000 registered groups**.
 
 > For the assigned year-end review portfolio, identify the controlled companies and show their funded balances and undrawn commitments separately. Reconcile foreign-currency derivative valuations and applicable guarantees to group usage in USD. Report the applicable group ceiling and headroom or excess. Identify any decisions that cannot be released and the evidence required to resolve them.
 

@@ -1,6 +1,6 @@
 # Draft 4.0 · Can a credit analyst use business knowledge across five independent systems?
 
-Approved for implementation in conversation December 19 US Eastern, 2026 (“revise Draft 4.0 based on this approach then run it”, “You own it”). Three unscored checks approved separately, up to $10. Scoring requires a separate decision. Prior runs remain unchanged.
+December 19, 2026. Three unscored checks. Scoring requires a separate decision.
 
 ```
 Reference app → entity search, predefined exposure and projection reports → group graph and live stores
