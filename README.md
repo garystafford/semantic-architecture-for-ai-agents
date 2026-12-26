@@ -9,7 +9,7 @@ The [synthetic portfolio](docs/credit2-portfolio.md) covers **258 corporate grou
 
 ## Architecture
 
-[![Harbor Credit 2.0 architecture. The browser opens the containerized AI analyst agent or Graph Explorer. The agent calls OpenAI and the semantic API. The API queries Fuseki and five banking databases.](docs/images/harbor-credit-architecture.png)](docs/images/harbor-credit-architecture.svg)
+[![Harbor Credit 2.0 architecture. The browser opens the containerized AI analyst agent or Graph Explorer. The AI analyst calls OpenAI for inference. The semantic layer queries Fuseki and five banking databases to calculate reports.](docs/images/harbor-credit-architecture.png)](docs/images/harbor-credit-architecture.svg)
 
 [Full-size diagram](docs/images/harbor-credit-architecture.svg) · [`application`](compose.application.yaml) · [`knowledge-platform`](compose.knowledge-platform.yaml) · [`data-sources`](compose.data-sources.yaml)
 
@@ -17,9 +17,9 @@ Docker Compose runs **nine containers** in three projects. The `application` pro
 
 The browser opens two views. The **analyst workspace** runs credit reports. **[Graph Explorer](docs/graph-explorer.md)** shows the bank’s ontology and can read only its definitions. To inspect actual company relationships, choose **Relationships** in the analyst workspace.
 
-1. **Plan the request.** The [AI analyst](demo/analyst.py) serves the workspace on port 8898 and orchestrates tool calls. For a question in plain English, the OpenAI Python SDK inside the container calls the Responses API over HTTPS. The configured model runs in OpenAI Cloud and decides whether to select a report or build a structured query. Report buttons skip the model. Both paths call the [semantic API](hc16/api.py) over REST or Model Context Protocol (MCP).
+1. **Plan the request.** The [AI analyst](demo/analyst.py) serves the workspace on port 8898 and orchestrates tool calls. For a question in plain English, the OpenAI Python SDK inside the container calls the Responses API over HTTPS. The configured model runs in OpenAI Cloud and decides whether to select a report or build a structured query. Report buttons skip the model. Both paths reach the same [semantic layer](hc16/api.py) through its FastAPI REST endpoints or its FastMCP server using the Model Context Protocol (MCP).
 2. **Identify the group.** The API checks access and [queries Fuseki](hc16/graph.py) for the companies the parent controlled on the reporting date. The [ontology](esi/finance.ttl) defines corporate control. A separate [publisher](scripts/h16_publish.py) verifies and links records across systems before the graph is deployed.
-3. **Calculate exposure.** The API [reads the relevant records](hc16/native.py) from the five banking systems, applies the [published credit policies](docs/credit-policy.md) and returns the figures with supporting evidence. Balances, payments and valuations stay in their source databases. The model has no database credentials.
+3. **Calculate exposure.** The API [reads the relevant records](hc16/native.py) from the five banking systems, applies the [published credit policies](docs/credit-policy.md) and returns the figures with supporting evidence. Balances, payments and valuations stay in their source databases. The model has no database credentials. The semantic layer makes no model calls.
 
 ## Check Bennett Motor Group’s credit limit
 
