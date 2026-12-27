@@ -4,6 +4,8 @@ Harbor Credit shows how an AI agent uses an ontology, a knowledge graph, and a s
 
 Browse customers and products, run a credit report, and inspect the evidence for each figure. Reports work without an API key. Natural language questions use the OpenAI Responses API when configured.
 
+[Read the companion article](https://blog.latentthoughts.com/when-ai-agents-need-an-ontology-and-a-semantic-layer) · [Watch the 4K walkthrough on YouTube](https://www.youtube.com/watch?v=a7uGW5RD3uo) (3:44)
+
 ![Harbor Credit dashboard showing portfolio totals, the five largest group exposures, the data coverage notice, and quick reports.](docs/images/harbor-credit-dashboard.png)
 
 ## Run Harbor
