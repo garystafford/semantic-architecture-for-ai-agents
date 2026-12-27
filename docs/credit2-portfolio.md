@@ -2,17 +2,9 @@
 
 The December 31, 2025 synthetic book represents a large-corporate lending portfolio at one bank. A corporate group can include several legal entities. Reported gross exposure includes the full committed amount of each credit line, the face amount of active guarantees and positive trading marks. Those gross figures differ from funded balances, net counterparty exposure and regulatory exposure at default.
 
-## What changed
+## Portfolio construction
 
-| Year-end measure | Original demo | Current demo |
-|---|---:|---:|
-| Corporate groups | 226 | 258 |
-| Groups with complete gross exposure | 183 | 258 |
-| Groups with both exposure and limit | 171 | 258 |
-| Groups above limit | 150 | 1 |
-| Gross USD exposure | $40,044,698,024 subtotal | $54,938,327,539 total |
-
-The two dollar figures cover different populations. Their difference does not measure portfolio growth. The same 250 initial groups, seed, account transactions and facility contracts underpin both releases. The new release changes how often control changes, how customers identify themselves at onboarding, the time series of currency rates, internal ratings and how credit officers set initial and replacement limits.
+The source generator starts with 250 groups in two batches. At year-end, the published bank has 258 groups, all with verifiable exposure and a limit. One group is over its limit. Total gross exposure is $54,938,327,539.
 
 - The synthetic source issues complete registration evidence to each business line at onboarding. The application still resolves each local identifier independently. Earlier ambiguous and incomplete source cases remain in the separate regression bank.
 - Credit officers size gross approvals from original facilities, outstanding guarantee commitments and a trading allowance at the approval date. The synthetic policy adds a seeded 5–50% buffer and rounds up to $1 million or $5 million bands. Subsequent market values and closing balances do not set the limits.
@@ -36,14 +28,6 @@ From the installed worktree with HC16_HOME configured, run the following with a 
 HC16_PORT=8098 python -m scripts.credit_portfolio_checks output/credit2/portfolio-recheck
 ```
 
-The current population is `h16v5port2` in bundle `credit2_docker`. It uses **Bennett Motor Group Ltd** for the parent company in the credit limit walkthrough. The Docker deployment republishes the current ontology and policies over the same source population. The party ID, group membership, and financial records are unchanged.
+The current population is `h16v5port2` in bundle `credit2_docker`. It uses **Bennett Motor Group Ltd** for the parent company in the credit limit walkthrough. The Docker deployment mounts the published graph and the versioned policy for that population. The party ID, group membership, and financial records are unchanged.
 
-Use the matching historical code and policy version for rollback. To restore the earlier $54.94 billion publication (`h16v5port`) on this machine, run `python -m scripts.deploy credit2_portfolio`. For the older 226-group book, run `python -m scripts.deploy credit2_book`. After a switch, refresh the analyst and start a new analysis. Keep the older population and its test results separate.
-
-To reproduce the demo from the original seed on a fresh installation with the five database services and the Alba example, use these commands. The loader and publisher require unused release and bundle names.
-
-```sh
-python -m scripts.h16_load h16v5port2 corporate 250 1616
-python -m scripts.h16_publish credit2_docker h16v5port2 h16worked --baseline r2
-python -m scripts.deploy credit2_docker
-```
+[New installations](../README.md#run-harbor) generate both the portfolio and the Alba example without an earlier publication. [Restarts](credit2.md#restart-on-the-installed-demo-machine) reuse the existing publication. Keep each backup with the matching policy, manifest, image, source volumes, and credentials.

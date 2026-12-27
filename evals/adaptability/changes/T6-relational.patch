@@ -1,8 +1,0 @@
---- relational
-+++ T6
-@@ -38,4 +38,4 @@
-         return members, set()
- 
-     def weight(self):
--        return (1, 1)
-+        return (1, 2) if self.policy == "weighted" else (1, 1)

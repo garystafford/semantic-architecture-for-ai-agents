@@ -4,11 +4,11 @@ import os
 import sys
 from collections import defaultdict
 
-from hc16.contract import FIELDS, reference
-from hc16.native import partition, root
+from harbor.contract import FIELDS, reference
+from harbor.native import partition, root
 from scripts.credit_bank import rates
-from scripts.h16_load import main as load
-from scripts.h16_publish import publish
+from scripts.load_sources import main as load
+from scripts.publish_graph import publish
 from scripts.portfolio_controls import BUNDLE, DAY, SEED, book
 
 

@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from hc16.contract import MONTHS, OPEN, START, stamp
+from harbor.contract import MONTHS, OPEN, START, stamp
 
 
 def records(start, count, seed, domain):

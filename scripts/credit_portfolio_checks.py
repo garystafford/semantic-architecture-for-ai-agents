@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from demo.analyst import Client
-from hc16.contract import MONTHS
+from harbor.contract import MONTHS
 from scripts.credit_bank import originate, rates
 from scripts.credit_checks import read
 

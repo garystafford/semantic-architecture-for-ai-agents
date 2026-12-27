@@ -8,8 +8,8 @@ import json
 import re
 from datetime import date, datetime, timedelta
 
-from hc16.contract import canonical
-from hc16.edition import POLICY
+from harbor.contract import canonical
+from harbor.edition import POLICY
 
 REPORTS = POLICY["reports"]["standard"]
 MONTHS = [

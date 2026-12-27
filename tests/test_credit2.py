@@ -6,9 +6,9 @@ import pytest
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDFS
 
-from hc16 import credit_catalog as catalog
-from hc16.credit import rows_at, verify_paths
-from hc16.credit_rules import (
+from harbor import credit_catalog as catalog
+from harbor.credit import rows_at, verify_paths
+from harbor.credit_rules import (
     allocate,
     bank_amounts,
     capacity,
@@ -17,10 +17,10 @@ from hc16.credit_rules import (
     outstanding_cap,
     recognize,
 )
-from hc16.planner import Plan
-from hc16.service import Denied, Service
+from harbor.planner import Plan
+from harbor.service import Denied, Service
 from scripts.credit_data import extend
-from scripts.h16_generate import build
+from scripts.generate_sources import build
 
 DAY = "2025-12-31"
 
@@ -237,7 +237,7 @@ def test_shape_rejects_duplicate_versions_and_wrong_endpoint(monkeypatch):
 
 
 def test_portfolio_reprices_whole_set_and_checks_authority():
-    from hc16.credit_rules import portfolio_result
+    from harbor.credit_rules import portfolio_result
     from scripts.credit_data import contracts
 
     rows = extend(contracts(0, 8, 1616, "corporate"), 0, 1616)
@@ -295,7 +295,7 @@ def test_group_change_follows_control_not_signed_list():
 
 
 def test_exposure_scenario_preserves_missing_evidence_and_permissions():
-    from hc16.service import displayed
+    from harbor.service import displayed
 
     p = plan("groups", reduction_pct=10)
     row = {"gross_usd": 1200, "undrawn_usd": 500, "limit_usd": None, "scope": "group"}
@@ -351,7 +351,7 @@ def test_group_scenario_binds_requested_percentage():
 def test_guarantor_default_caps_two_borrowers_once():
     from collections import defaultdict
 
-    from hc16.credit import protection
+    from harbor.credit import protection
 
     million = 100_000_000
     data = defaultdict(list)
@@ -470,8 +470,8 @@ def test_company_question_never_substitutes_parent():
 
 
 def test_missing_posting_account_is_a_publication_error():
-    from scripts.h16_cases import observations
-    from scripts.h16_publish import verify
+    from scripts.scenario_cases import observations
+    from scripts.publish_graph import verify
 
     with pytest.raises(ValueError, match="posting references missing account"):
         verify(observations("P2", "substitution"))
@@ -510,7 +510,7 @@ def test_local_summary_uses_only_the_discovered_filter_and_measure():
     import json
 
     from demo.credit_questions import group_request
-    from hc16.vocabulary import aggregate_contract
+    from harbor.vocabulary import aggregate_contract
 
     async def choose(messages, *, schema):
         assert "region 150 Europe" in schema["properties"]["choice"]["enum"]
@@ -533,7 +533,7 @@ def test_local_summary_uses_only_the_discovered_filter_and_measure():
 
 
 def test_portfolio_onboarding_keeps_source_contracts_and_history():
-    from hc16.contract import DIRS
+    from harbor.contract import DIRS
     from scripts.credit_bank import originate
     from scripts.credit_data import contracts
 
@@ -763,7 +763,7 @@ def test_bank_report_does_not_guess_missing_alias():
 
 
 def test_native_inventory_detects_same_total_different_transactions():
-    from hc16.native import fingerprint, verify_inventory
+    from harbor.native import fingerprint, verify_inventory
 
     issued = fingerprint([("a", 200), ("b", 300)])
     verify_inventory("postings", fingerprint([("b", 300), ("a", 200)]), issued)

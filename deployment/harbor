@@ -1,5 +1,5 @@
 #!/bin/sh
-# Operate the knowledge platform or start the analyst on the host.
+# Install or verify the current bank. Never overwrite an existing publication.
 set -eu
 umask 077
 export HC16_HOME="${HC16_HOME:-$HOME/.local/share/harbor-credit/v16}"
@@ -8,7 +8,7 @@ case "$HC16_HOME" in
   *) echo "HC16_HOME must be an absolute path" >&2; exit 2 ;;
 esac
 cd "$(dirname "$0")/.."
-release="$HC16_HOME/app.env"
+release="$HC16_HOME/credit2.env"
 unset EXPLORER_UID BUILD_ID GRAPH_BUILD GRAPH_VERSION MANIFEST_ID APP_BUNDLE HC16_PORT HC16_VALIDATION COMPOSE_PROJECT_NAME
 case "${1:-}" in
   install)
@@ -16,39 +16,37 @@ case "${1:-}" in
         echo "Usage: deployment/harbor install" >&2
         exit 2
     fi
-    if [ -e "$release" ] || [ -e "$HC16_HOME/releases" ] || [ -e "$HC16_HOME/bundles" ]; then
-        echo "Existing installation in $HC16_HOME. Use the recovery instructions in docs/harbor.md." >&2
+    if [ -e "$release" ] || [ -e "$HC16_HOME/app.env" ] || [ -e "$HC16_HOME/secrets" ] || [ -e "$HC16_HOME/releases" ] || [ -e "$HC16_HOME/bundles" ]; then
+        echo "Existing installation in $HC16_HOME. Use the recovery instructions in docs/credit2.md." >&2
         exit 1
     fi
-    for project in data-sources knowledge-platform enterprise-semantic-intelligence harbor; do
+    for project in data-sources harbor-credit2 knowledge-platform enterprise-semantic-intelligence harbor; do
         volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$project")
         if [ -n "$volumes" ]; then
-            echo "Existing $project volumes. Use the recovery instructions in docs/harbor.md." >&2
+            echo "Existing $project volumes. Use the recovery instructions in docs/credit2.md." >&2
             exit 1
         fi
     done
+    if [ -f .env ] || [ -n "${DATA_VOLUME_PROJECT:-}${DATA_VOLUMES_EXTERNAL:-}${BANK_NETWORK:-}" ]; then
+        echo "Existing volume or network overrides. Use the restart instructions in docs/credit2.md." >&2
+        exit 1
+    fi
     .venv/bin/python -m pip check
     docker compose -f compose.data-sources.yaml up -d --wait
     .venv/bin/python -m scripts.provision_native bootstrap-kyc
-    .venv/bin/python -m scripts.h16_load h16corpdemo corporate 125 1616
-    .venv/bin/python -m scripts.h16_load h16peopledemo retail 60 2616
-    .venv/bin/python -m scripts.h16_load h16diagdemo cases 64 3616
-    .venv/bin/python -m scripts.h16_publish demo h16peopledemo h16diagdemo h16corpdemo
-    .venv/bin/python -m scripts.deploy demo
-    exec .venv/bin/python -m scripts.verify_runtime
+    .venv/bin/python -m scripts.install_credit
+    .venv/bin/python -m scripts.deploy credit2_docker
+    .venv/bin/python -m scripts.verify_runtime
+    exec deployment/credit2
     ;;
-  deploy)
-    shift
-    exec .venv/bin/python -m scripts.deploy "$@"
-    ;;
-  compose|analyst|verify)
+  compose|verify)
     if [ ! -r "$release" ]; then
         echo "Missing app publication in $HC16_HOME. Deploy a published bundle first." >&2
         exit 1
     fi
     ;;
   *)
-    echo "Usage: deployment/harbor {install|deploy|compose|analyst|verify} [args...]" >&2
+    echo "Usage: deployment/harbor {install|compose|verify} [args...]" >&2
     exit 2
     ;;
 esac
@@ -61,8 +59,7 @@ case "$command" in
     if [ -f .env ]; then
       set -- --env-file .env "$@"
     fi
-    exec docker compose -p knowledge-platform "$@"
+    exec docker compose -p harbor-credit2 "$@"
     ;;
-  analyst) exec .venv/bin/python -m demo.analyst "$@" ;;
   verify) exec .venv/bin/python -m scripts.verify_runtime ;;
 esac

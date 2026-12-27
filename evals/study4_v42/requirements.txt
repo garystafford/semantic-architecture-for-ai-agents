@@ -1,3 +1,0 @@
--r ../study4_v41/requirements.txt
-polars==1.44.2
-networkx==3.6.1

@@ -1,4 +1,4 @@
-"""Offline checks for the permanent R2 launcher and its release boundaries."""
+"""Offline checks for the Harbor Credit 2.0 launcher and its release boundaries."""
 
 import json
 import os
@@ -7,23 +7,23 @@ import subprocess
 import httpx
 import pytest
 
-from esi.harbor.source import sha
-from hc16.contract import canonical, digest
+from esi.integrity import sha
+from harbor.contract import canonical, digest
 from scripts import deploy
 from scripts.verify_runtime import check_files, verify
 
 
 @pytest.fixture
 def home(tmp_path):
-    folder = tmp_path / "bundles" / "r2"
+    folder = tmp_path / "bundles" / "credit2_docker"
     folder.mkdir(parents=True)
     graph = folder / "graph.nq.gz"
     graph.write_bytes(b"graph fixture")
     releases = {}
     for name, domain in [
-        ("h16corp2", "corporate"),
+        ("h16v5port2", "corporate"),
         ("h16diag2", "cases"),
-        ("h16people2", "retail"),
+        ("h16worked", "corporate"),
     ]:
         index = folder / (name + ".sqlite")
         index.write_bytes(name.encode())
@@ -36,20 +36,25 @@ def home(tmp_path):
         }
     manifest = folder / "manifest.json"
     manifest.write_text(
-        json.dumps({"bundle": "r2", "graph": sha(graph), "releases": releases})
+        json.dumps({
+            "bundle": "credit2_docker",
+            "graph": sha(graph),
+            "releases": releases,
+            "credit_releases": ["h16v5port2"],
+        })
     )
-    (tmp_path / "app.env").write_text(
-        f"APP_BUNDLE=r2\nMANIFEST_ID={sha(manifest)}\nGRAPH_VERSION={sha(graph)}\n"
-        "HC16_PORT=8096\nCOMPOSE_PROJECT_NAME=knowledge-platform\n"
+    (tmp_path / "credit2.env").write_text(
+        f"APP_BUNDLE=credit2_docker\nMANIFEST_ID={sha(manifest)}\nGRAPH_VERSION={sha(graph)}\n"
+        "HC16_PORT=8098\nEXPLORER_PORT=10445\nCOMPOSE_PROJECT_NAME=harbor-credit2\n"
     )
     return tmp_path
 
 
 @pytest.mark.parametrize(
-    "filename", ["manifest.json", "graph.nq.gz", "h16people2.sqlite", "h16corp2.json"]
+    "filename", ["manifest.json", "graph.nq.gz", "h16worked.sqlite", "h16v5port2.json"]
 )
 def test_wrong_publication(home, filename):
-    (home / "bundles" / "r2" / filename).write_bytes(b"{}")
+    (home / "bundles" / "credit2_docker" / filename).write_bytes(b"{}")
     with pytest.raises(ValueError, match="mismatch"):
         check_files(home)
 
@@ -107,7 +112,7 @@ def keys(home, monkeypatch):
     previous = os.umask(0o077)
     try:
         (folder / "graph").write_text("test-graph-secret")
-        for release in ("h16corp2", "h16diag2", "h16people2", "h16other"):
+        for release in ("h16v5port2", "h16diag2", "h16worked", "h16other"):
             for source in ("kyc", "core", "risk", "lending", "trading"):
                 name = release + "_" + source
                 (folder / name).write_text("test-" + name)
@@ -121,59 +126,59 @@ def test_only_published_readers_and_no_staging_volumes(home, keys, monkeypatch):
 
     def docker(*args, env):
         assert args[:5] == (
-            "compose", "-p", "knowledge-platform", "-f", "compose.knowledge-platform.yaml"
+            "compose", "-p", "harbor-credit2", "-f", "compose.knowledge-platform.yaml"
         )
         assert env["HC16_HOME"] == str(home.resolve())
         assert env["EXPLORER_UID"] == str((keys / "graph").stat().st_uid)
         commands.append(args)
 
     monkeypatch.setattr(deploy, "run", docker)
-    deploy.deploy("r2")
+    deploy.deploy("credit2_docker")
     config = check_files(home)
     assert [args[5] for args in commands] == ["config", "build", "up"]
     secret = keys / ("readers-" + config["MANIFEST_ID"] + ".json")
     assert secret.stat().st_mode & 0o077 == 0
     values = json.loads(secret.read_text())
-    assert len(values) == 15 and values["h16corp2_core"] == "test-h16corp2_core"
+    assert len(values) == 15 and values["h16v5port2_core"] == "test-h16v5port2_core"
     assert not any(user.startswith("h16other") for user in values)
-    assert "test-" not in (home / "app.env").read_text()
+    assert "test-" not in (home / "credit2.env").read_text()
     commands.clear()
-    deploy.deploy("r2", no_build=True, prepare_only=True)
+    deploy.deploy("credit2_docker", no_build=True, prepare_only=True)
     assert [args[5] for args in commands] == ["config"]
-    (keys / "h16corp2_core").write_text("wrong-installation")
+    (keys / "h16v5port2_core").write_text("wrong-installation")
     with pytest.raises(ValueError, match="secret mismatch"):
-        deploy.deploy("r2")
+        deploy.deploy("credit2_docker")
     assert json.loads(secret.read_text()) == values
 
 
 @pytest.mark.parametrize("bad", ["extra", "linked", "reader", "permissions"])
 def test_unsafe_publication_rejected_before_docker(home, keys, monkeypatch, bad):
-    bundle = home / "bundles" / "r2"
+    bundle = home / "bundles" / "credit2_docker"
     if bad == "extra":
         (bundle / "answer-key.json").write_text("private")
     elif bad == "linked":
-        index = bundle / "h16corp2.sqlite"
+        index = bundle / "h16v5port2.sqlite"
         index.rename(home / "outside")
         index.symlink_to(home / "outside")
     elif bad == "reader":
-        (keys / "h16people2_risk").unlink()
+        (keys / "h16worked_risk").unlink()
     else:
         (keys / "graph").chmod(0o644)
     monkeypatch.setattr(deploy, "run", lambda *a, **k: pytest.fail("Docker called"))
     with pytest.raises(ValueError):
-        deploy.deploy("r2")
+        deploy.deploy("credit2_docker")
 
 
 def test_graph_only_does_not_prepare_reader_credentials(home, keys, monkeypatch):
     monkeypatch.setattr(deploy, "run", lambda *a, **k: None)
-    deploy.deploy("r2", only=True, prepare_only=True)
-    assert (home / "r2.graph.env").exists()
+    deploy.deploy("credit2_docker", only=True, prepare_only=True)
+    assert (home / "credit2_docker.graph.env").exists()
     assert not list(keys.glob("*.json"))
 
 
 @pytest.mark.parametrize("failure", ["config", "build", "up"])
 def test_failed_deployment_preserves_previous_env(home, keys, monkeypatch, failure):
-    previous = (home / "app.env").read_bytes()
+    previous = (home / "credit2.env").read_bytes()
 
     def docker(args, **kwargs):
         assert args[0] == "docker"
@@ -183,21 +188,21 @@ def test_failed_deployment_preserves_previous_env(home, keys, monkeypatch, failu
 
     monkeypatch.setattr(subprocess, "run", docker)
     with pytest.raises(subprocess.CalledProcessError):
-        deploy.deploy("r2")
-    assert (home / "app.env").read_bytes() == previous
+        deploy.deploy("credit2_docker")
+    assert (home / "credit2.env").read_bytes() == previous
 
 
 def test_validation_keeps_migrated_platform_volumes_isolated(home, keys, monkeypatch):
     monkeypatch.setenv("PLATFORM_VOLUME_PROJECT", "existing")
     monkeypatch.setenv("PLATFORM_VOLUMES_EXTERNAL", "true")
-    manifest = home / "bundles" / "r2" / "manifest.json"
+    manifest = home / "bundles" / "credit2_docker" / "manifest.json"
     data = json.loads(manifest.read_text())
     data["releases"] = {"h16diag2": data["releases"]["h16diag2"]}
-    for name in ("h16corp2", "h16people2"):
+    for name in ("h16v5port2", "h16worked"):
         for suffix in (".json", ".sqlite"):
             (manifest.parent / (name + suffix)).unlink()
     manifest.write_text(canonical(data))
-    previous = (home / "app.env").read_bytes()
+    previous = (home / "credit2.env").read_bytes()
     commands = []
 
     def docker(*args, env):
@@ -206,12 +211,14 @@ def test_validation_keeps_migrated_platform_volumes_isolated(home, keys, monkeyp
         commands.append(args)
 
     monkeypatch.setattr(deploy, "run", docker)
-    deploy.deploy("r2", validation=True, no_build=True)
+    deploy.deploy("credit2_docker", validation=True, no_build=True)
     assert commands[-1][-2:] == ("ontology", "semantic")
-    assert (home / "app.env").read_bytes() == previous
+    assert (home / "credit2.env").read_bytes() == previous
 
 
-@pytest.mark.parametrize("entry", ["app.env", "releases", "bundles"])
+@pytest.mark.parametrize(
+    "entry", ["credit2.env", "app.env", "releases", "bundles", "secrets"]
+)
 def test_demo_install_protects_existing_bank(tmp_path, entry):
     (tmp_path / entry).touch()
     result = subprocess.run(
@@ -242,3 +249,45 @@ def test_demo_install_rejects_existing_volumes(tmp_path):
         result.returncode == 1
         and "Existing data-sources volumes" in result.stderr
     )
+
+
+def test_fresh_install_loads_and_publishes_both_credit_examples(tmp_path, monkeypatch):
+    from scripts import install_credit
+    from scripts.credit_example import records
+
+    monkeypatch.setenv("HC16_HOME", str(tmp_path))
+    calls = []
+    monkeypatch.setattr(
+        install_credit, "load", lambda *a, **kw: calls.append(("load", a, kw))
+    )
+    monkeypatch.setattr(
+        install_credit, "publish", lambda *a, **kw: calls.append(("publish", a, kw))
+    )
+    install_credit.install()
+    assert calls == [
+        ("load", ("h16v5port2", "corporate", 250, 1616), {}),
+        ("load", ("h16worked", "corporate", 2, 1616), {"producer": records}),
+        ("publish", ("credit2_docker", ["h16v5port2", "h16worked"]), {}),
+    ]
+
+
+def test_install_cannot_reload_a_published_bank(home, monkeypatch):
+    from scripts import install_credit
+
+    monkeypatch.setenv("HC16_HOME", str(home))
+    monkeypatch.setattr(install_credit, "load", lambda *a: pytest.fail("source write"))
+    with pytest.raises(ValueError, match="Existing installation"):
+        install_credit.install()
+
+
+def test_runtime_requires_the_correct_portfolio(home):
+    bundle = home / "bundles" / "credit2_docker"
+    manifest = bundle / "manifest.json"
+    config = home / "credit2.env"
+    old = sha(manifest)
+    data = json.loads(manifest.read_text())
+    data["credit_releases"] = ["h16worked"]
+    manifest.write_text(canonical(data))
+    config.write_text(config.read_text().replace(old, sha(manifest)))
+    with pytest.raises(ValueError, match="credit populations"):
+        check_files(home)

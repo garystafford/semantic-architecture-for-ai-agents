@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from hc16.contract import digest
+from harbor.contract import digest
 from scripts import portfolio_sol as sol
 
 
@@ -206,7 +206,7 @@ def test_paged_groups_use_discovered_count_and_id():
     import json
 
     from demo.credit_questions import group_request
-    from hc16.planner import Plan
+    from harbor.planner import Plan
 
     async def choose(messages, *, schema):
         assert "per page" in messages[0]["content"]

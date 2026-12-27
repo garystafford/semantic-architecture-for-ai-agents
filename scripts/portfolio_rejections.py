@@ -6,11 +6,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from hc16.contract import FIELDS, digest
-from hc16.native import Reader, fingerprint, root, verify_inventory
+from harbor.contract import FIELDS, digest
+from harbor.native import Reader, fingerprint, root, verify_inventory
 from scripts.credit_controls import read, save
-from scripts.h16_proof import Proof
-from scripts.h16_publish import ReplayedPacket, verify
+from scripts.source_proof import Proof
+from scripts.publish_graph import ReplayedPacket, verify
 from scripts.portfolio_controls import BANK, DAY
 
 

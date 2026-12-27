@@ -12,8 +12,8 @@ from pathlib import Path
 
 import httpx
 
-from esi.harbor.source import sha
-from hc16.native import root
+from esi.integrity import sha
+from harbor.native import root
 from scripts.portfolio_cohorts import join
 from scripts.portfolio_controls import BANK, BUNDLE, DAY, book
 from scripts.portfolio_selection import examples

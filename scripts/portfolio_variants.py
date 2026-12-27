@@ -6,12 +6,12 @@ import sys
 from collections import defaultdict
 from functools import lru_cache
 
-from hc16.contract import FIELDS, digest
-from hc16.native import fingerprint, partition, root
+from harbor.contract import FIELDS, digest
+from harbor.native import fingerprint, partition, root
 from scripts.credit_bank import rates
-from scripts.h16_cases import D, observations
-from scripts.h16_load import main as load
-from scripts.h16_publish import publish, verify
+from scripts.scenario_cases import D, observations
+from scripts.load_sources import main as load
+from scripts.publish_graph import publish, verify
 from scripts.portfolio_controls import BUNDLE, SEED, book
 
 

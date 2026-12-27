@@ -2,8 +2,8 @@
 
 from collections import defaultdict
 
-from hc16.contract import OPEN, RATES, START, amount, dateplus, digest, stamp
-from scripts.h16_generate import CLOSES
+from harbor.contract import OPEN, RATES, START, amount, dateplus, digest, stamp
+from scripts.generate_sources import CLOSES
 
 BANK = "h16v5port2"
 BUNDLE = "credit2_portfolio2"

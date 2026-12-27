@@ -13,9 +13,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from esi.harbor.source import sha
-from hc16.contract import require
-from hc16.native import root
+from esi.integrity import sha
+from harbor.contract import require
+from harbor.native import root
 from scripts.verify_runtime import check_bundle
 
 

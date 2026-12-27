@@ -33,7 +33,7 @@ services:
       timeout: 8s
       retries: 12
       start_period: 30s
-    ports: ["127.0.0.1:${HC16_PORT:-8096}:8000"]
+    ports: ["127.0.0.1:${HC16_PORT:-8098}:8000"]
     volumes:
       - state:/state
       - type: bind
@@ -55,11 +55,11 @@ services:
     security_opt: [no-new-privileges:true]
     pids_limit: 64
     mem_limit: 256m
-    ports: ["127.0.0.1:${EXPLORER_PORT:-10444}:10444"]
+    ports: ["127.0.0.1:${EXPLORER_PORT:-10445}:10444"]
     networks: [private, local]
     environment:
       GRAPH_VERSION: ${GRAPH_VERSION}
-      EXPLORER_PORT: ${EXPLORER_PORT:-10444}
+      EXPLORER_PORT: ${EXPLORER_PORT:-10445}
     user: "${EXPLORER_UID:?}:1000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:10444/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

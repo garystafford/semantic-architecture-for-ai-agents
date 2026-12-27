@@ -2,9 +2,9 @@
 
 from collections import defaultdict
 
-from hc16.contract import MONTHS, OPEN, RATES, START, digest, stamp
-from hc16.credit_catalog import FIELDS, TIME
-from scripts.h16_generate import build
+from harbor.contract import MONTHS, OPEN, RATES, START, digest, stamp
+from harbor.credit_catalog import FIELDS, TIME
+from scripts.generate_sources import build
 
 
 def contracts(start, count, seed, domain, *, bank=False, company_names=None):

@@ -7,7 +7,7 @@ import os
 from collections import Counter
 from pathlib import Path
 
-from esi.harbor.source import sha
+from esi.integrity import sha
 from scripts.portfolio_ai import boundary, live
 from scripts.portfolio_controls import BUNDLE, read, root
 from scripts.portfolio_verify import inspect

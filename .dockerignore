@@ -6,7 +6,8 @@
 !pyproject.toml
 !esi/
 !esi/**
-!hc16/
-!hc16/**
+!harbor/
+!harbor/**
 **/__pycache__/
 **/*.pyc
+!LICENSE

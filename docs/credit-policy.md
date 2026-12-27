@@ -8,23 +8,23 @@ In the analyst workspace, **Facility utilization** shows both the primary borrow
 
 | Reviewed file | Purpose |
 |---|---|
-| [Bank definitions](../hc16/knowledge/bank.ttl) | Roles, claims, security interests and relationship endpoints. The existing Finance ontology supplies transitive control. |
-| [Business policies](../hc16/knowledge/policy.json) | Measure definitions, sources, inclusion rules, rounding, time limits, thresholds and decision tables. |
-| [Credit terms](../hc16/knowledge/terms.ttl) | Bank, component, role names, model parameters and other contract terms. |
-| [Reference data](../hc16/knowledge/reference.json) | Closing calendar, dated classifications, rating grades, labels and definitions. |
-| [Restricted controls](../hc16/knowledge/restricted.json) | Matching thresholds, role projections and disclosure safeguards. These are excluded from the public ontology and discovery payload. |
-| [Private bindings](../hc16/knowledge/bindings.json) | Native projections and authorized paths for the planner and credit reports. |
+| [Bank definitions](../harbor/knowledge/bank.ttl) | Roles, claims, security interests and relationship endpoints. The existing Finance ontology supplies transitive control. |
+| [Business policies](../harbor/knowledge/policy.json) | Measure definitions, sources, inclusion rules, rounding, time limits, thresholds and decision tables. |
+| [Credit terms](../harbor/knowledge/terms.ttl) | Bank, component, role names, model parameters and other contract terms. |
+| [Reference data](../harbor/knowledge/reference.json) | Closing calendar, dated classifications, rating grades, labels and definitions. |
+| [Restricted controls](../harbor/knowledge/restricted.json) | Matching thresholds, role projections and disclosure safeguards. These are excluded from the public ontology and discovery payload. |
+| [Private bindings](../harbor/knowledge/bindings.json) | Native projections and authorized paths for the planner and credit reports. |
 | [Publication checks](../scripts/credit-measures.ttl) | Required fields and cardinalities for definitions and editions. |
 
 The policy publisher creates a new release directory. The manifest binds the exact definitions, private mappings, reference data, source inventories, identity indexes and Fuseki graph. Its externally pinned SHA-256 identifies the deployment. The edition displayed in reports combines a readable family name with a prefix of the knowledge digest. A policy-only publication retains the original source inventory identifier. It cannot change financial records.
 
-The service loads the approved release once. It checks its binding against the published graph and reads the five databases through their existing readers. The original populations in a mixed installation retain their [legacy calculation defaults](../hc16/legacy.json). The approval flag describes the synthetic bank's policy state. It does not authenticate a human signatory. Deployment still requires a trusted manifest ID and reviewed release.
+The service loads the approved release once. It checks its binding against the published graph and reads the five databases through their existing readers. The original populations in a mixed installation retain their [legacy calculation defaults](../harbor/legacy.json). The approval flag describes the synthetic bank's policy state. It does not authenticate a human signatory. Deployment still requires a trusted manifest ID and reviewed release.
 
 ## Publish a supported change
 
 Edition 4 requires a full initial publication of the credit population. Existing installations must keep their previous image and manifest together. The candidate combines verified credit packets at query time. A change to the cover version, matching policy, control context, ontology or private mapping requires a fresh publication.
 
-Copy all six files in `hc16/knowledge` to a review directory. A facility counts on its maturity date when `rules.calendar.scheduledEnd` is `inclusive`. Record validity and early termination are separate checks. For a joint-liability report, change only `attribution` from `primary` to `liable` in `policy.json`. For a stricter rating cutoff, change `rating.days`. For a different required run, change `derivatives.scenario`. Always keep evaluation answers outside that directory.
+Copy all six files in `harbor/knowledge` to a review directory. A facility counts on its maturity date when `rules.calendar.scheduledEnd` is `inclusive`. Record validity and early termination are separate checks. For a joint-liability report, change only `attribution` from `primary` to `liable` in `policy.json`. For a stricter rating cutoff, change `rating.days`. For a different required run, change `derivatives.scenario`. Always keep evaluation answers outside that directory.
 
 From the repository root, supply the reviewed directory, the installed bundle path, a **new** destination under a separate candidate root, and the trusted original manifest hash. The destination name must start with `credit2_`.
 

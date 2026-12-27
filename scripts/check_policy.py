@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from demo.analyst import Client
-from hc16.contract import digest, require
+from harbor.contract import digest, require
 from scripts.credit_checks import read
 
 BANK = "h16v5port2"

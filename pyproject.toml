@@ -1,6 +1,6 @@
 [project]
 name = "enterprise-semantic-intelligence"
-version = "0.3.0"
+version = "2.0.0"
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
 dependencies = ["rdflib>=7,<8", "pyshacl>=0.30,<1"]
@@ -8,13 +8,11 @@ dependencies = ["rdflib>=7,<8", "pyshacl>=0.30,<1"]
 databases = ["psycopg[binary]>=3.2,<4", "pymongo>=4.8,<5", "PyMySQL[rsa]>=1.1,<2", "clickhouse-connect>=0.8,<1"]
 harbor = ["fastapi>=0.116,<1", "httpx>=0.28,<1", "mcp>=1.16,<2", "uvicorn>=0.35,<1"]
 ai = ["openai>=1.90,<3"]
-test = ["pytest>=8,<10"]
+test = ["pytest>=8.2,<10"]
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 [tool.setuptools]
-packages = ["esi", "esi.enterprise", "esi.linkage", "esi.harbor"]
+packages = ["esi", "esi.enterprise"]
 [tool.setuptools.package-data]
 esi = ["*.ttl"]
-
-"esi.harbor" = ["*.ttl", "*.json"]

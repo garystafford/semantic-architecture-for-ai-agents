@@ -10,9 +10,9 @@ from pathlib import Path
 
 from rdflib import Graph
 
-from esi.harbor.source import sha
-from hc16 import credit_catalog as catalog
-from hc16.contract import EDITIONS, FIELDS, canonical, digest, require
+from esi.integrity import sha
+from harbor import credit_catalog as catalog
+from harbor.contract import EDITIONS, FIELDS, canonical, digest, require
 from scripts.verify_runtime import check_bundle
 
 
@@ -36,7 +36,7 @@ def publish(base, target, expected):
             "incompatible inventory",
         )
     definitions = Graph()
-    for path in ("esi/finance.ttl", "esi/fibo.ttl", "hc16/analytics.ttl"):
+    for path in ("esi/finance.ttl", "esi/fibo.ttl", "harbor/analytics.ttl"):
         definitions.parse(Path(__file__).resolve().parents[1] / path, format="turtle")
     from scripts.credit_shapes import validate_definitions
 

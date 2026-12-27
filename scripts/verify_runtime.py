@@ -7,9 +7,9 @@ from pathlib import Path
 
 import httpx
 
-from esi.harbor.source import sha
-from hc16.contract import require
-from hc16.native import check_name
+from esi.integrity import sha
+from harbor.contract import require
+from harbor.native import check_name
 
 
 def check_bundle(bundle):
@@ -44,7 +44,7 @@ def check_bundle(bundle):
 def check_files(home):
     config = dict(
         line.split("=", 1)
-        for line in (home / "app.env").read_text().splitlines()
+        for line in (home / "credit2.env").read_text().splitlines()
         if line
     )
     selected = config["APP_BUNDLE"]
@@ -54,26 +54,30 @@ def check_files(home):
     require(sha(manifest) == config["MANIFEST_ID"], "Publication manifest mismatch")
     meta = check_bundle(bundle)
     require(
-        config["COMPOSE_PROJECT_NAME"] == "knowledge-platform"
-        and config["HC16_PORT"] == "8096"
+        config["COMPOSE_PROJECT_NAME"] == "harbor-credit2"
+        and config["HC16_PORT"] == "8098"
+        and config["EXPLORER_PORT"] == "10445"
         and meta["graph"] == config["GRAPH_VERSION"],
         "Publication graph or project mismatch",
     )
     require(
-        sorted(r["domain"] for r in meta["releases"].values())
-        == ["cases", "corporate", "retail"],
-        "Unexpected populations",
+        selected.startswith("credit2_")
+        and "h16v5port2" in meta.get("credit_releases", [])
+        and meta["releases"].get("h16worked", {}).get("domain") == "corporate"
+        and all(meta["releases"].get(name, {}).get("domain") == "corporate"
+                for name in meta["credit_releases"]),
+        "Missing or invalid credit populations",
     )
     return config
 
 
 def verify(config, client):
-    ready = client.get("http://127.0.0.1:8096/ready").raise_for_status().json()
+    ready = client.get("http://127.0.0.1:8098/ready").raise_for_status().json()
     require(
         ready.get("ready") is True and ready["manifest"] == config["MANIFEST_ID"],
         "Service release mismatch",
     )
-    viewer = "http://127.0.0.1:10444"
+    viewer = "http://127.0.0.1:10445"
     client.get(viewer + "/health").raise_for_status()
     catalog = client.get(viewer + "/graphs").raise_for_status().json()
     require(

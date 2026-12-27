@@ -1,6 +1,6 @@
 # Harbor Credit 2.0 demo
 
-Open the [analyst](http://127.0.0.1:8898/) and the [ontology](http://127.0.0.1:10445/) in separate tabs. The analyst uses a [configurable OpenAI model](#choose-a-model). **Ask analyst** uses the paid Responses API. The nine report buttons also work without a model.
+Open the [analyst](http://127.0.0.1:8898/) and the [ontology](http://127.0.0.1:10445/) in separate tabs. The analyst uses a [configurable OpenAI model](#choose-a-model). **Ask analyst** uses the paid Responses API. Report buttons also work without a model.
 
 ## Explore the workspace
 
@@ -13,7 +13,7 @@ The first request for each list can take several seconds. Switch tabs while it r
 
 ## Demonstrate a group limit
 
-Choose **Corporate credit · 2.0** for December 31, 2025. Open **Customers**, search for **Bennett**, and choose **Analyze** beside **Bennett Motor Group Ltd**. Ask the analyst the following question.
+Choose **Corporate credit · 2.0** for December 31, 2025. Open **Customers**, search for **Bennett**, and choose **Analyze** on the row where the **Customer** column names **Bennett Motor Group Ltd**. The parent group also appears on each subsidiary’s row. Ask the analyst the following question.
 
 > At the reporting close, is this corporate group over its approved limit? How would the position change if unused commitments fell by 50%?
 
@@ -51,33 +51,32 @@ The acquisition comparison isolates the effect of membership. Actual changes in 
 
 Choose **Explain** on a credit report row to see the calculation and supporting records. The graph viewer loads the entire published definition graph. Customer records are restricted to authorized service queries. The graph supplies dated relationship endpoints and versioned policy terms. Python checks those terms, reconciles the source records and performs the calculations. A conflicting or missing rule blocks the report.
 
+## First installation
+
+Use the [installation commands](../README.md#run-harbor) once on a fresh machine. Docker Compose needs the loopback ports in [the source stack](../compose.data-sources.yaml), plus 8098, 10445, and 8898. Allow time for image builds, data generation, and graph indexing. The [installer](../scripts/install_credit.py) creates the full credit portfolio and the small Alba example. Both use the same five databases. The additional test populations used for archived regression runs are separate.
+
+Keep the bank directory and its private credentials together. The default path is `~/.local/share/harbor-credit/v16` for compatibility with existing installations. MongoDB provisioning also uses owner-only files in `~/.config/enterprise-semantic-intelligence`. The existing release identifiers, `HC16_*` environment variables, and RDF namespaces remain stable across upgrades.
+
 ## Restart on the installed demo machine
 
-Keep the five source services running. Set `OPENAI_API_KEY` or set `ESI_OPENAI_ENV_FILE` to the path of a private file containing the key for the analyst process. Use the repository Python environment, set `HC16_HOME` to the existing local installation and run these commands from the 2.0 worktree. The first upgrade requires the new internal Docker network and current policy publication. If the installed bank still uses the earlier credit2_portfolio2 publication, run `python -m scripts.h16_publish credit2_docker h16v5port2 h16worked --baseline r2` once after setting HC16_HOME. This reads the existing records and creates a new bundle. Keep the old bundle for rollback. Skip the deploy step only when the current platform and network are already running.
+Use the original bank directory, Docker volumes, local volume overrides, and credentials. Run these commands from the repository root after installing the dependencies in the [setup instructions](../README.md#run-harbor). Skip the install command on an existing bank.
 
 ```sh
+. .venv/bin/activate
 export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
+docker compose -f compose.data-sources.yaml up -d --wait
 python -m scripts.deploy credit2_docker
+deployment/harbor verify
 deployment/credit2
 ```
 
-For persistent setup, keep only the OPENAI_API_KEY assignment in a private file named `analyst-openai.env` in the Harbor installation directory (`$HC16_HOME`, by default `~/.local/share/harbor-credit/v16`). Give it owner-only permissions (0600). The launcher mounts it as a read-only secret when neither OPENAI_API_KEY nor ESI_OPENAI_ENV_FILE is set. Restart the analyst after rotating the key. Without a key, reports remain available and the question box is hidden. Set `HC16_PAID_ENABLED=0` to disable paid requests even with a key. No OpenAI request is made at startup. The agent sends questions and relevant synthetic context to OpenAI when you ask. The service checks access and calculates the amounts.
-
-For **local validation only**, run Ollama with the [configured model](#choose-a-model) installed and use `deployment/credit2 --validate-local`. Open [the validation analyst](http://127.0.0.1:8899/). This optional second instance uses Docker Desktop’s `host.docker.internal` to reach Ollama on the host. It connects to the same bank and never uses OpenAI. Stop it with `docker stop application-validation-analyst-1`. The normal analyst on port 8898 never calls Ollama.
-
-The 2.0 services use the Docker project `harbor-credit2`, its own graph and job volumes, API port 8098 and a separate `credit2.env`. The original services remain on their existing ports. The launcher builds the analyst image, starts the application in the background, and waits for the semantic API and graph. It mounts only the combined role token, the audit directory, and an optional dedicated OpenAI key file. Use an absolute path for that file and keep unrelated credentials out of it. Environment keys are visible to Docker administrators. The analyst calls `http://semantic:8000` over the internal `harbor-credit2_analyst` network. Only the browser uses port 8898. Run `docker stop application-analyst-1` to stop the analyst independently. The deployment command reuses the immutable publication. Never reload an existing population name.
-
-To upgrade the earlier $54.94 billion portfolio, follow the [three commands in the portfolio guide](credit2-portfolio.md#verification-and-recovery). They reuse the existing Alba example and preserve the previous release for rollback.
-
-For a new installation with the baseline `r2` already provisioned and no existing credit bank, the one-time source and publication commands are below. These create synthetic data in separate namespaces on the existing five servers.
-
-```sh
-python -m scripts.h16_load h16v5port2 corporate 250 1616
-python -c 'from scripts.h16_load import main; from scripts.credit_example import records; main("h16worked","corporate",2,1616,producer=records)'
-python -m scripts.h16_publish credit2_docker h16v5port2 h16worked --baseline r2
-```
+`deployment/harbor compose ps` shows the knowledge platform. The analyst runs in its own application project. To restart only the analyst or apply model settings, rerun `deployment/credit2`. If a first installation stopped partway through, inspect its data and volumes before proceeding. Loading the same release a second time can mix data from two installations.
 
 ## Choose a model
+
+Set `OPENAI_API_KEY` or point `ESI_OPENAI_ENV_FILE` to a private file before starting the analyst. For persistent setup, keep only the OPENAI_API_KEY assignment in a private file named `analyst-openai.env` in the Harbor installation directory (`$HC16_HOME`, by default `~/.local/share/harbor-credit/v16`). Give it owner-only permissions (0600). The launcher mounts it as a read-only secret when neither OPENAI_API_KEY nor ESI_OPENAI_ENV_FILE is set. Restart the analyst after rotating the key. Without a key, reports remain available and the Ask analyst button is disabled. Set `HC16_PAID_ENABLED=0` to disable paid requests even with a key. No OpenAI request is made at startup. The agent sends questions and relevant synthetic context to OpenAI when you ask. The service checks access and calculates the amounts.
+
+For **local validation only**, start Ollama with the configured model installed and run `deployment/credit2 --validate-local`. The [validation workspace](http://127.0.0.1:8899/) disables OpenAI requests.
 
 The [analyst defaults](../deployment/credit2-models.json) are GPT-6.2 Sol with medium reasoning for OpenAI and Qwen3 4B for local validation. Override them when starting the analyst. Rerun the launcher to apply changes without reloading the bank.
 
@@ -91,12 +90,14 @@ For local validation, set `HC16_OLLAMA_MODEL` to an installed model tag and laun
 
 ## Verification and scope
 
-The [portfolio regression](credit2-regression.md) covers the 231 original scenarios. It includes hosted GPT-6.2 Sol and local Qwen3 4B results and separate checks of all 151 corporate questions on the complete portfolio.
+See the [portfolio regression](credit2-regression.md) for the 231 recorded cases and the [agent comparison](agent-comparison.md) for the six-question study.
 
 Run the following against the installed demo from the worktree with Node.js 20 or newer and the repository Python environment. The live checks use both REST and MCP with the local combined analyst account. They do not invoke a model.
 
 ```sh
-python -m pytest -q @tests/unit.txt
+export HC16_HOME="$HOME/.local/share/harbor-credit/v16"
+python -m pytest -q
+deployment/harbor verify
 node deployment/verify-analyst.mjs
 EXPLORER_PORT=10445 node deployment/explorer/verify.mjs
 HC16_PORT=8098 python -m scripts.credit_checks worked
@@ -104,10 +105,12 @@ HC16_PORT=8098 python -m scripts.credit_checks selected
 HC16_PORT=8098 python -m scripts.credit_checks credit
 ```
 
+With Playwright and Chromium installed, `node deployment/verify-workspace.cjs` walks through the four tabs and `node deployment/explorer/verify-diagram.cjs` inspects the [ontology diagram](graph-explorer.md). Set `CHROME_CHANNEL=chrome` to use installed Chrome or `CHROME_BIN` for a specific executable. To verify every reporting date, run the [portfolio reconciliation](credit2-portfolio.md#verification-and-recovery).
+
 The worked case checks source participation, exposure, limits, branch allocation, the book and peer denominators, shared collateral and the signed entries supporting one servicing balance. The separate unit example of a $5 million guarantee on $10 million owed by two borrowers also checks that a $1 million payment reduces the remaining protection to $4 million.
 
 For comparison with the previous release, on a machine with the archived full3 bank, `python -m scripts.credit_regression output/replay.json` uses a new temporary service and the original source data. Supply an unused output file in an existing directory. The replay matched 177 cases across 24 families on both interfaces. Of the 231 original cases, 27 lacked an archived executable job and 27 required separate access or lifecycle checks. This comparison uses saved query plans and expected results. It does not test model interpretation of 231 questions.
 
-The [remaining 54 cases](credit2-controls.md) use a separate browser test with both REST and MCP, the original five-source validation bank, six user roles and the local model for permitted questions. The test checks rejected source deliveries, customer searches, permissions, privacy of totals and recovery after interruptions. It runs against isolated copies of the 2.0 service. It leaves the demonstration bank and its job history in place.
+The [54 complementary control cases](credit2-controls.md) use a separate browser test with both REST and MCP, the original five-source validation bank, six user roles and the local model for permitted questions. The test checks rejected source deliveries, customer searches, permissions, privacy of totals and recovery after interruptions. It runs against isolated copies of the 2.0 service. It leaves the demonstration bank and its job history in place.
 
 The expanded synthetic bank has 250 initial groups across two batches and 14 month ends. Credit reports support later knowledge dates for corrections. Model outputs are synthetic. Missing evidence can leave an amount unknown. The examples above cover specific questions. Other wording may need clarification. These checks cover specific source failures and permission changes. Full-scale validation, bank-wide transfers and eliminations, and rollback remain outside their scope. Existing studies still describe the original releases.

@@ -7,9 +7,9 @@ ENTRYPOINT ["java","-Xmx1400m","-cp","/app/fuseki.jar:/app","Temporal"]
 
 FROM python:3.11-slim AS semantic
 WORKDIR /app
-COPY pyproject.toml ./
+COPY pyproject.toml LICENSE ./
 COPY esi ./esi
 RUN pip install --no-cache-dir '.[databases,harbor]' && pip check
-COPY hc16 ./hc16
+COPY harbor ./harbor
 ENV PYTHONDONTWRITEBYTECODE=1 HARBOR_DOCKER=1 HC16_HOME=/state
-CMD ["uvicorn","hc16.api:create_app","--factory","--host","0.0.0.0","--port","8000","--no-access-log"]
+CMD ["uvicorn","harbor.api:create_app","--factory","--host","0.0.0.0","--port","8000","--no-access-log"]

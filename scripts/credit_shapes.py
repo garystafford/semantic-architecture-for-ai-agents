@@ -4,8 +4,8 @@ from pyshacl import validate
 from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF, SH
 
-from hc16 import credit_catalog as catalog
-from hc16.contract import require
+from harbor import credit_catalog as catalog
+from harbor.contract import require
 
 
 def validated_links(table, events):
