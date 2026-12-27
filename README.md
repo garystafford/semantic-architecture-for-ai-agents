@@ -4,6 +4,8 @@ Harbor Credit shows how an AI agent uses an ontology, a knowledge graph, and a s
 
 Browse customers and products, run a credit report, and inspect the evidence for each figure. Reports work without an API key. Natural language questions use the OpenAI Responses API when configured.
 
+![Harbor Credit dashboard showing portfolio totals, the five largest group exposures, the data coverage notice, and quick reports.](docs/images/harbor-credit-dashboard.png)
+
 ## Run Harbor
 
 On a **new installation**, use Python 3.11 and Docker with Compose. Run these commands from the repository root on macOS or Linux. The installer creates five local databases, loads the synthetic portfolio, publishes the graph, and starts the analyst.
