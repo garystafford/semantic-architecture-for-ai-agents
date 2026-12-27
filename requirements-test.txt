@@ -1,5 +1,4 @@
-# Python 3.11, from the repository root. Includes the historical study imports.
--r evals/study4_v42/requirements.txt
+# Python 3.11. Install from the root of the Harbor Credit checkout.
 -e .[test,databases,harbor,ai]
 fastapi==0.168.4
 httpx==0.29.0

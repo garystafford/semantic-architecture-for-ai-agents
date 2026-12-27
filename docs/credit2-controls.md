@@ -1,4 +1,4 @@
-# Harbor Credit 2.0 | The 54 remaining cases
+# Harbor Credit 2.0 browser, access, and data quality checks
 
 All 54 cases met the original expectations across REST and MCP. For a restricted request, a pass means Harbor withheld the information. For an ambiguous name, it asked the user to choose. For an interrupted calculation, it gave an explicit failure without publishing partial numbers.
 
@@ -20,7 +20,7 @@ The runner slowed the isolated worker and paused its graph to verify work was in
 
 These results complement the [177 saved-query comparisons](credit2.md#verification-and-scope). They cover the original 231 case definitions using different methods. They do not establish that the model answered 231 free-form questions correctly or that a production bank is ready to deploy.
 
-## Reproduce locally
+## Replay with the validation archive
 
 Use an installed 2.0 demo with its original private full3 validation archive, local databases, Docker, Ollama with qwen3:4b, Node, Playwright and Chromium. Set NODE_PATH and CHROME_BIN if the local defaults differ. The test needs seven free loopback ports starting at CREDIT_TEST_PORT (18154 by default). Choose an unused output directory. Private traces stay local.
 

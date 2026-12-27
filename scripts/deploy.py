@@ -8,10 +8,10 @@ import re
 import subprocess
 from pathlib import Path
 
-from esi.harbor.source import sha
-from hc16.contract import canonical, digest, require
-from hc16.native import root
-from scripts.h16_load import private
+from esi.integrity import sha
+from harbor.contract import canonical, digest, require
+from harbor.native import root
+from scripts.load_sources import private
 from scripts.verify_runtime import check_bundle
 
 
@@ -64,7 +64,7 @@ def prepare_secrets(keys, releases, mid):
 def deploy(name, only=False, validation=False, prepare_only=False, no_build=False):
     os.umask(0o077)
     require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name), "bundle name")
-    require(name != "r1", "quarantined release")
+    require(validation or name.startswith("credit2_"), "expected a Credit 2.0 bundle")
     bundle = root() / "bundles" / name
     meta = check_bundle(bundle)
     mid = sha(bundle / "manifest.json")
@@ -74,7 +74,7 @@ def deploy(name, only=False, validation=False, prepare_only=False, no_build=Fals
     require(only or validation or viewer_uid > 0, "Use a non-root graph key owner")
     graph = [Path("deployment/Dockerfile"), Path("deployment/Temporal.java")]
     app = [Path(".dockerignore"), Path("pyproject.toml"), graph[0]]
-    for folder in ("esi", "hc16"):
+    for folder in ("esi", "harbor"):
         app.extend(
             sorted(
                 p
@@ -93,26 +93,13 @@ def deploy(name, only=False, validation=False, prepare_only=False, no_build=Fals
         HC16_HOME=str(root().resolve()),
         EXPLORER_UID=str(viewer_uid),
     )
-    if validation and name == "half" and root() == Path("output/v16/half1"):
-        selected = json.loads((root() / "index.json").read_text())
-        required = {r["release"] for r in selected.values() if r["release"]}
-        require(
-            len(selected) == 116
-            and set(meta["releases"]) == required
-            and all(
-                n.startswith("h16h") and v["domain"] in ("cases", "retail")
-                for n, v in meta["releases"].items()
-            ),
-            "dedicated validation populations only",
-        )
-        env.update(HC16_PORT="8097", COMPOSE_PROJECT_NAME="harbor-half")
-    elif validation:
+    if validation:
         require(
             all(v["domain"] == "cases" for v in meta["releases"].values()),
             "test population only",
         )
         env.update(HC16_PORT="8097", COMPOSE_PROJECT_NAME="harbor-validation")
-    elif name.startswith("credit2_"):
+    else:
         # Separate state, graphs and ports. Preserve the installed stack.
         env.update(
             HC16_PORT="8098",
@@ -121,8 +108,6 @@ def deploy(name, only=False, validation=False, prepare_only=False, no_build=Fals
             PLATFORM_VOLUME_PROJECT="harbor-credit2",
             PLATFORM_VOLUMES_EXTERNAL="false",
         )
-    else:
-        env.update(HC16_PORT="8096", COMPOSE_PROJECT_NAME="knowledge-platform")
     project = env["COMPOSE_PROJECT_NAME"]
     if validation:
         # A local migration may point the primary stack at external volumes.
@@ -148,9 +133,8 @@ def deploy(name, only=False, validation=False, prepare_only=False, no_build=Fals
         "COMPOSE_PROJECT_NAME",
         "HC16_PORT",
     )
-    destination = root() / ("app.env" if not validation else name + ".env")
-    if project == "harbor-credit2":
-        destination = root() / "credit2.env"
+    destination = root() / (name + ".env" if validation else "credit2.env")
+    if not validation:
         fields += (
             "EXPLORER_PORT",
             "PLATFORM_VOLUME_PROJECT",

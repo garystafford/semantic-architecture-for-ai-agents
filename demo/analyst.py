@@ -25,15 +25,15 @@ except ImportError:  # Python 3.10 uses the backport supplied with AnyIO.
     from exceptiongroup import BaseExceptionGroup, ExceptionGroup
 
 from demo import credit_questions
-from demo.agent import api_key
-from hc16.api import HELP
-from hc16.contract import canonical, digest, require
-from hc16.native import root
-from hc16.planner import NESTED, Plan, summary_plan
+from demo.credentials import api_key
+from harbor.api import HELP
+from harbor.contract import canonical, digest, require
+from harbor.native import root
+from harbor.planner import NESTED, Plan, summary_plan
 
 CONTAINER = os.getenv("HC16_CONTAINER_ANALYST") == "1"
 SERVICE = "http://semantic:8000" if CONTAINER else "http://127.0.0.1:" + (
-    "8097" if os.getenv("HC16_VALIDATION") == "1" else os.getenv("HC16_PORT", "8096")
+    "8097" if os.getenv("HC16_VALIDATION") == "1" else os.getenv("HC16_PORT", "8098")
 )
 
 
@@ -1210,7 +1210,7 @@ if __name__ == "__main__":
         ],
         default="analyst",
     )
-    p.add_argument("--port", type=int, default=8896)
+    p.add_argument("--port", type=int, default=8898)
     opts = p.parse_args()
     uvicorn.run(
         app_for(opts.principal, opts.port),

@@ -1,8 +1,0 @@
---- ontology
-+++ T6
-@@ -65,4 +65,4 @@
-         return members, set()
- 
-     def weight(self):
--        return (1, 1)
-+        return (1, 2) if self.policy == "weighted" else (1, 1)

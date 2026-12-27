@@ -7,11 +7,11 @@ from types import SimpleNamespace
 import pytest
 from rdflib import Graph, URIRef
 
-from hc16 import credit_catalog as catalog
-from hc16.contract import MONTHS, dateplus
-from hc16.credit import groups, joint_claims, portfolios
-from hc16.credit_rules import decide
-from hc16.edition import (
+from harbor import credit_catalog as catalog
+from harbor.contract import MONTHS, dateplus
+from harbor.credit import groups, joint_claims, portfolios
+from harbor.credit_rules import decide
+from harbor.edition import (
     BINDINGS,
     POLICY,
     REFERENCE,
@@ -21,7 +21,7 @@ from hc16.edition import (
     unique,
     validate_policy,
 )
-from hc16.semantics import balances, grade
+from harbor.semantics import balances, grade
 
 DAY = "2025-12-31"
 
@@ -294,7 +294,7 @@ def test_shapes_block_unsourced_measures_and_private_graph_data():
 
 
 def test_legacy_scenario_isolation(monkeypatch):
-    from hc16.service import scenario
+    from harbor.service import scenario
 
     monkeypatch.setitem(POLICY["currency"], "rounding", "half-even")
     row = {"scope": "group", "gross_usd": 100, "undrawn_usd": 5, "limit_usd": 120}
@@ -303,7 +303,7 @@ def test_legacy_scenario_isolation(monkeypatch):
 
 
 def test_publication_can_tighten_opinion_expiry(monkeypatch):
-    from hc16.edition import qualifies
+    from harbor.edition import qualifies
 
     data = {"expires": DAY, "jurisdiction": "home", "basis": "principal"}
     inputs = {"day": DAY, "component": "principal", "jurisdiction": "home"}

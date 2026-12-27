@@ -8,7 +8,7 @@ import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 
-from hc16.native import root
+from harbor.native import root
 from scripts.credit_bank import BANK, BUNDLE, originate
 from scripts.credit_controls import PORT, ROLES, Replica, host, read, save
 from scripts.portfolio_sol import validation

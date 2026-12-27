@@ -16,13 +16,13 @@ from pathlib import Path
 import httpx
 import uvicorn
 
-from esi.harbor.source import sha
-from hc16.contract import FIELDS, canonical, digest, require
-from hc16.native import fingerprint, root
+from esi.integrity import sha
+from harbor.contract import FIELDS, canonical, digest, require
+from harbor.native import fingerprint, root
 from scripts.access import ADMIN
-from scripts.h16_cases import observations
-from scripts.h16_proof import Proof
-from scripts.h16_publish import ReplayedPacket, verify
+from scripts.scenario_cases import observations
+from scripts.source_proof import Proof
+from scripts.publish_graph import ReplayedPacket, verify
 from scripts.verify_runtime import check_bundle
 
 ROLES = ["analyst", "retail", "relationship", "aggregate", "aggregate2", "scenario"]

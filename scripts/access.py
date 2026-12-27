@@ -5,8 +5,8 @@ import hashlib
 import os
 import subprocess
 
-from hc16.contract import canonical, require
-from hc16.native import check_name, root
+from harbor.contract import canonical, require
+from harbor.native import check_name, root
 
 
 def main():
@@ -59,9 +59,9 @@ def main():
 ADMIN = """
 import sys,json,time,sqlite3
 from pathlib import Path
-from hc16.runtime import readonly
-from hc16.contract import canonical,require,digest
-from hc16.native import root
+from harbor.runtime import readonly
+from harbor.contract import canonical,require,digest
+from harbor.native import root
 a=json.load(sys.stdin)
 require(a['who'] in json.loads(Path('/run/secrets/grants.json').read_text()),'unknown grant')
 with sqlite3.connect(root()/'jobs.sqlite') as db:

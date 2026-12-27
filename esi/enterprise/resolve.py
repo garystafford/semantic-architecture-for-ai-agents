@@ -1,11 +1,8 @@
 """Explainable record linkage. No access to generator labels or financial outcomes."""
 
-import json
 import re
-import sqlite3
 import unicodedata
-from collections import Counter, defaultdict
-from contextlib import closing
+from collections import defaultdict
 from datetime import date
 from difflib import SequenceMatcher
 
@@ -211,69 +208,3 @@ class Resolver:
         ):
             return "matched", best["kyc"], "corroborated_name", ranked
         return "review", None, "insufficient_support", ranked
-
-
-def resolve(db):
-    if not (db.folder / "manifest.json").exists():
-        raise ValueError("Incomplete snapshot")
-    resolver = Resolver(db.read("parties"))
-    pending = db.folder / "building.sqlite"
-    summary = {}
-    with closing(sqlite3.connect(pending)) as index:
-        index.executescript("""
-            DROP TABLE IF EXISTS decisions;
-            DROP TABLE IF EXISTS concerns;
-            CREATE TABLE decisions (directory TEXT, local_id TEXT, status TEXT, kyc TEXT, reason TEXT,
-                candidates TEXT, PRIMARY KEY(directory,local_id));
-            CREATE TABLE concerns (kyc TEXT, directory TEXT, local_id TEXT);
-        """)
-        for table, fields in PARTIES.items():
-            counts = Counter()
-            for row in db.read(table):
-                status, k, reason, ranked = resolver.match(table, row)
-                ident = row[fields[0]]
-                counts[status] += 1
-                index.execute(
-                    "INSERT INTO decisions VALUES (?,?,?,?,?,?)",
-                    (
-                        table,
-                        ident,
-                        status,
-                        k,
-                        reason,
-                        json.dumps(ranked, separators=(",", ":")),
-                    ),
-                )
-                if status == "review":
-                    index.executemany(
-                        "INSERT INTO concerns VALUES (?,?,?)",
-                        [(v["kyc"], table, ident) for v in ranked],
-                    )
-            index.commit()
-            summary[table] = dict(counts)
-            print(table, dict(counts), flush=True)
-        index.executescript(
-            "CREATE INDEX by_party ON decisions(kyc); CREATE INDEX impacted ON concerns(kyc);"
-        )
-        metadata = json.loads((db.folder / "manifest.json").read_text())
-        if metadata.get("profile") == "phase11-v1":
-            from .review11 import apply_history
-
-            changes = apply_history(db, index, resolver, metadata["identity_history"])
-            print("Verified history promotions", changes, flush=True)
-            for t in PARTIES:
-                summary[t] = dict(
-                    index.execute(
-                        "SELECT status,count(*) FROM decisions WHERE directory=? GROUP BY status",
-                        (t,),
-                    )
-                )
-        index.commit()
-    pending.replace(db.folder / "resolution.sqlite")
-    return summary
-
-
-def open_index(db):
-    return sqlite3.connect(
-        (db.folder / "resolution.sqlite").resolve().as_uri() + "?mode=ro", uri=True
-    )

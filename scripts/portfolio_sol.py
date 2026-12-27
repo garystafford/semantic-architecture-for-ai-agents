@@ -10,7 +10,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-from hc16.contract import digest, require
+from harbor.contract import digest, require
 
 # Integer nanodollars. Reserve the entire short context at the highest short
 # cache-write price, plus the app's output cap (including reasoning).
@@ -159,7 +159,7 @@ def validation(folder):
         require(os.getenv("HC16_PAID_ENABLED") != "1", "missing hosted ledger")
         os.environ.update(HC16_PROVIDER="ollama-validation", HC16_PAID_ENABLED="0")
         return None
-    from demo.agent import api_key
+    from demo.credentials import api_key
 
     require(
         os.getenv("HC16_PAID_ENABLED") == "1" and api_key(),

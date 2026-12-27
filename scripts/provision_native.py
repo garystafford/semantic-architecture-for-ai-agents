@@ -12,8 +12,6 @@ from pathlib import Path
 
 from pymongo import MongoClient
 
-from esi.enterprise.store import SYSTEMS
-from esi.storage import clickhouse, relational
 
 HOME = Path.home() / ".config" / "enterprise-semantic-intelligence"
 
@@ -81,71 +79,6 @@ def bootstrap_kyc():
     print("KYC app login initialized")
 
 
-def provision(s):
-    user = "study4_" + s
-    tables = ["e3_bank_" + t for t in SYSTEMS[s]]
-    pw = password(user)
-    if s in ("core", "risk"):
-        from psycopg import sql
-
-        with relational(s) as c:
-            c.execute(
-                sql.SQL(
-                    "CREATE ROLE {} LOGIN PASSWORD {} NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
-                ).format(sql.Identifier(user), sql.Literal(pw))
-            )
-            c.execute(f"ALTER ROLE {user} SET default_transaction_read_only = on")
-            c.execute(f"ALTER ROLE {user} SET statement_timeout = 30000")
-            for t in tables:
-                c.execute(f"GRANT SELECT ON public.{t} TO {user}")
-    elif s == "lending":
-        account = "'study4_lending'@'%'"
-        stmt = f"CREATE USER {account} IDENTIFIED BY '{pw}';\n"
-        for t in tables:
-            stmt += f"GRANT SELECT ON lending.{t} TO {account};\n"
-        command = [
-            "docker",
-            "compose",
-            "-f",
-            "compose.data-sources.yaml",
-            "exec",
-            "-T",
-            "lending",
-            "sh",
-            "-c",
-            'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -u root',
-        ]
-        result = subprocess.run(
-            command, input=stmt.encode(), capture_output=True, check=False
-        )
-        if result.returncode:
-            raise RuntimeError("MySQL provisioning failed")
-    elif s == "trading":
-        with clickhouse() as c:
-            c.command(
-                f"CREATE USER {user} IDENTIFIED WITH sha256_password BY '{pw}' SETTINGS max_execution_time=30, readonly=1"
-            )
-            for t in tables:
-                c.command(f"GRANT SELECT ON trading.{t} TO {user}")
-    elif s == "kyc":
-        with admin() as c:
-            if not set(tables) <= set(c.kyc.list_collection_names()):
-                raise RuntimeError("bank missing")
-            if c.kyc.command("usersInfo", user)["users"]:
-                raise RuntimeError("reader already exists")
-            c.kyc.command(
-                "createRole",
-                "study4_find",
-                privileges=[
-                    {"resource": {"db": "kyc", "collection": t}, "actions": ["find"]}
-                    for t in tables
-                ],
-                roles=[],
-            )
-            c.kyc.command("createUser", user, pwd=pw, roles=["study4_find"])
-    print("Provisioned", user, flush=True)
-
-
 if __name__ == "__main__":
     os.umask(0o077)
     HOME.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -155,17 +88,6 @@ if __name__ == "__main__":
         or HOME.stat().st_uid != os.getuid()
     ):
         raise SystemExit("unsafe credential directory")
-    for source in sys.argv[1:]:
-        if source == "bootstrap-kyc":
-            bootstrap_kyc()
-            continue
-        if source not in SYSTEMS:
-            raise SystemExit("expected a source name")
-        try:
-            provision(source)
-        except (
-            Exception
-        ) as exc:  # noqa: BLE001 - never print commands containing passwords
-            raise SystemExit(
-                f"{source} stopped: {type(exc).__name__}, code {getattr(exc, 'code', None)}. Inspect roles before resuming."
-            ) from None
+    if sys.argv[1:] != ["bootstrap-kyc"]:
+        raise SystemExit("Usage: python -m scripts.provision_native bootstrap-kyc")
+    bootstrap_kyc()

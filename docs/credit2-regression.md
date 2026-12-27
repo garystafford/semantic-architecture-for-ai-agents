@@ -2,6 +2,12 @@
 
 The original 231 cases cover banking questions, data quality, user permissions and how the browser behaves during a long request. The suite keeps each original ID, question, user role and reporting date. It checks both REST and MCP. A case counts once, and both interfaces must pass.
 
+## December 25 policy revision
+
+The [case-by-case results](regression-results.csv) record the final outcomes of the Qwen3 4B local validation run. All 231 scenarios met their expectations on both interfaces after retries. Of those, 204 used the model and 27 had to stop before any model request. The scenario ledger recorded eight failed attempts across three boundary scenarios before their successful retries. The 151 additional full-portfolio checks yielded 149 matches and two clarification requests on each interface. Blank full-portfolio cells mean that a separate full-portfolio question did not apply.
+
+The earlier hosted run below predates the policy overhaul. Neither recorded run tests the later four-tab redesign. For the current browser and service checks, see [verification and scope](credit2.md#verification-and-scope).
+
 ## December 23 run with GPT-6.2 Sol
 
 **204 of 204 AI scenarios passed on both REST and MCP after repairs.** Of these, 194 passed on the first attempt. The 27 controls that must block AI also passed on both interfaces. The installed bank reported $54,938,327,539 in gross exposure across 258 corporate groups.
@@ -55,7 +61,9 @@ The 34 browser cases include two users who must be stopped before asking a quest
 * Browser checks include all 258 groups in order across 26 pages, the last eight records, totals, user-specific access, privacy under concurrent requests, cancelled jobs and obsolete tickets.
 * The model chooses from reports compatible with the user's request or extracts the account, sequence and requested payment detail. The service performs the financial calculations. This tests the supported questions and their outcomes. The results apply to these supported questions. They do not measure accuracy on unrestricted banking questions.
 
-## Reproduce on the installed demo machine
+## Replay with the archived test populations
+
+These instructions assume the private validation archive, including the `credit2_portfolio2` test bundle and the scenario inputs. A fresh installation creates the demo portfolio and the Alba example. For repeatable checks on a fresh bank, use the [live verification commands](credit2.md#verification-and-scope).
 
 Use a separate directory for each provider. The default test configuration runs Ollama locally with paid requests disabled. For a hosted run, follow the GPT-6.2 Sol instructions below after creating the directory and before starting any tests.
 
@@ -69,6 +77,7 @@ unset HC16_SOL_LEDGER
 export HC16_VALIDATION=0 HC16_PAID_ENABLED=0
 export HC16_PORT=8098
 umask 077
+mkdir -p output
 out=$(mktemp -d output/credit-check.XXXXXXXX)
 ```
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { setTimeout as pause } from "node:timers/promises";
 
-const origin = "http://127.0.0.1:8898";
+const origin = "http://127.0.0.1:" + (process.env.ANALYST_PORT || "8898");
 const release = "h16v5port2";
 const as_of = "2025-12-31";
 assert.equal((await fetch(origin + "/ready")).status, 200);

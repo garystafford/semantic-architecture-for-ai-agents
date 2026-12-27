@@ -1,7 +1,7 @@
 // Local smoke test for the application viewer. Requires Node 20+.
 import assert from "node:assert/strict";
 
-const origin = "http://127.0.0.1:" + (process.env.EXPLORER_PORT || "10444");
+const origin = "http://127.0.0.1:" + (process.env.EXPLORER_PORT || "10445");
 const ontology = "urn:hc16:ontology";
 const finance = "https://example.org/esi/finance#";
 const homepage = await (await fetch(origin + "/")).text();

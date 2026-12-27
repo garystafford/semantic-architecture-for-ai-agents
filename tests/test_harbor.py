@@ -1,563 +1,634 @@
-"""No Docker, model, evaluation labels or production snapshots required."""
+"""Unscored release and semantic invariants. Test doubles are confined to this file."""
 
-import json
+import hashlib
 import sqlite3
+import threading
+import time
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import pytest
 
-pytest.importorskip("mcp")
-from fastapi.testclient import TestClient
+from harbor.contract import (
+    FIELDS,
+    MONTHS,
+    OPEN,
+    START,
+    amount,
+    canonical,
+    dateplus,
+    edition,
+    effective,
+    reference,
+    stamp,
+    status,
+)
+from harbor.graph import direct
+from harbor.native import fingerprint
+from harbor.planner import Evaluation, Plan, finish, kleene
+from harbor.scoped import local_rows, local_source
+from harbor.semantics import distribute, evidence_ledger, grade, ownership, policy
+from harbor.service import Denied, Service, scenario
+from harbor.stream import Stream
+from scripts.generate_sources import build, reference_rows
+from scripts.publish_graph import verify
 
-from esi.agent import ask
-from esi.harbor.api import create_app
-from esi.harbor.client import RemoteBank
-from esi.harbor.finance import summarize, validate_rows
-from esi.harbor.graph import paths
-from esi.harbor.operations import Denied
-from esi.harbor.release import disposition, reconcile, rows
-from esi.harbor.source import DAY
-from esi.semantic import SemanticBank, node
-
-ROOT = "K0123456789ABCDEF"
-NAME = "Restricted Holdings"
-
-
-def test_publication_reconciles_all_keys_and_values():
-    db = sqlite3.connect(":memory:")
-    db.executescript(
-        """CREATE TABLE records(t,k,kyc); CREATE TABLE links(d,id,party,reason,status);"""
-    )
-    for k in ["a", "b"]:
-        db.execute(
-            "INSERT INTO records VALUES ('parties',?,?)",
-            (
-                k,
-                json.dumps(
-                    {
-                        "_id": k,
-                        "legal_name": k,
-                        "jurisdiction": "GB",
-                        "industry": "Energy",
-                        "registration": "00099",
-                        "is_parent": k == "a",
-                        "aliases": [],
-                    }
-                ),
-            ),
-        )
-        db.execute(
-            "INSERT INTO links VALUES ('customers',?,?,'verified','matched')", (k, k)
-        )
-    edge = {
-        "_id": "E1",
-        "holder": "a",
-        "investee": "b",
-        "valid_from": DAY,
-        "valid_until": DAY,
-        "right": "control",
-        "stake_bp": 5001,
-    }
-    db.execute("INSERT INTO records VALUES ('ownership','E1',?)", (json.dumps(edge),))
-    assert disposition(edge) == "active"
-    assert disposition({**edge, "valid_until": "", "right": "minority"}) == "minority"
-    assert (
-        disposition({**edge, "valid_from": "2024-01-01", "valid_until": "2025-12-30"})
-        == "expired"
-    )
-    items = list(rows(db))
-    reconcile(db, items)
-    for i in [2, 3]:
-        with pytest.raises(ValueError):
-            reconcile(db, items[:i] + items[i + 1 :])
-    items[3][1]["party"], items[4][1]["party"] = "b", "a"
-    with pytest.raises(ValueError):
-        reconcile(db, items)
-    db.close()
+D = "2025-12-31"
 
 
-def test_paths_only_explain():
-    edges = [{"_id": a + b, "holder": a, "investee": b} for a, b in ["ab", "ac", "bc"]]
-    assert paths("a", set("abc"), edges)["c"] == [["ac"], ["ab", "bc"]]
-    with pytest.raises(ValueError):
-        paths("a", set("ab"), edges)
-    with pytest.raises(ValueError):
-        paths("a", set("abcd"), edges)
-
-
-def test_missing_limit_and_invalid_fx():
-    fx = {"rate_date": DAY, "ccy": "USD", "usd_per_10000": 10000}
-    with pytest.raises(ValueError):
-        validate_rows("fx", [fx, fx])
-    from esi.data import generate
-
-    data = generate(1)
-    data["risk"]["limits"] = []
-    root = data["kyc"]["entities"][0]["registry"]
-    bank = SemanticBank(data, inferred_scope=(root, {root}))
-    assert bank.analyze(str(node("entity", root)))["entities"] == [
-        bank.names[bank.entity(root)]
-    ]
-    extra = {
-        "member_ids": [root],
-        "ratings": {},
-        "exceptions": [{"reason": "missing_current_limit"}],
-        "as_of": DAY,
-        "excluded_relationships": [],
-    }
-    out = summarize(bank, extra, root, 0)
-    assert out["status"] == "missing_current_limit" and out["limit_breach_usd"] is None
-    assert "exposure_usd" in out
-    extra["exceptions"].append({"reason": "unresolved"})
-    out = summarize(bank, extra, root, 0)
-    assert "matched_subtotal_usd" in out and "exposure_usd" not in out
-
-
-class Fake:
-    key = "v1"
-
-    def __init__(self, path):
-        self.audit = path
-        self.engine = self
-        self.graph = SimpleNamespace(client=SimpleNamespace(close=lambda: None))
-        self.revoked = set()
-        self.calls = []
-
-    def authenticate(self, h):
-        who = h.get("authorization")
-        if (
-            who not in {"analyst", "aggregate", "second", "reviewer"}
-            or who in self.revoked
-        ):
-            raise Denied()
-        return (
-            who,
-            h["x-interaction"],
-            {
-                "role": "analyst" if who == "second" else who,
-                "roots": [ROOT],
-                "compute": True,
-                "project": who != "aggregate",
-            },
-        )
-
-    def lookup(self, roots, query, audit):
-        self.calls.append("lookup")
-        return [{"_id": ROOT, "legal_name": NAME, "jurisdiction": "GB"}]
-
-    def recheck(self, selections, audit):
-        self.calls.append("recheck")
-
-    def analyze(self, root, haircut, audit):
-        self.calls.append("analyze")
-        audit["identities"] = ["private"]
-        return {
-            "status": "resolved_scope",
-            "group": NAME,
-            "risk_limit_usd": 250,
-            "exposure_usd": {"gross_commitment_exposure": 322},
-            "evidence": [],
-        }
-
-
-@pytest.fixture
-def client(tmp_path):
-    rt = Fake(tmp_path)
-    with TestClient(
-        create_app(rt), headers={"authorization": "analyst", "x-interaction": "one"}
-    ) as c:
-        yield c, rt
-
-
-def mcp(c, op, **params):
-    res = c.post(
-        "/mcp",
-        json={
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "tools/call",
-            "params": {"name": op, "arguments": params},
-        },
-        headers={"accept": "application/json, text/event-stream"},
-    )
-    if res.status_code != 200:
-        return {"status_code": res.status_code}
-    data = res.json()["result"]
-    assert not data["isError"], data
-    values = [json.loads(v["text"]) for v in data["content"]]
-    return values if op == "find_entities" else values[0]
-
-
-def test_both_transports(client):
-    c, rt = client
-    for role in ["analyst", "aggregate"]:
-        c.headers["authorization"] = role
-        q = NAME if role == "analyst" else "authorized group"
-        found = c.get("/v1/entities", params={"query": q}).json()
-        other = mcp(c, "find_entities", query=q)
-        rest = c.post(
-            "/v1/exposure/analyze", json={"group_id": found[0]["entity_id"]}
-        ).json()
-        tool = mcp(c, "analyze_exposure", group_id=other[0]["entity_id"])
-        if role == "analyst":
-            for report in [rest, tool]:
-                ref = report.pop("analysis_ref")
-                assert c.get("/v1/review/" + ref).status_code == 403
-            assert tool == rest
-            args = {
-                "analysis_ref": ref,
-                "additional_usd": 50,
-                "proposed_limit_usd": 350,
-            }
-            projection = mcp(c, "project_credit", **args)
-            assert projection == c.post("/v1/credit/project", json=args).json()
-            assert projection["projected_excess_usd"] == 22
-            assert c.get(
-                "/v1/review/" + ref, headers={"authorization": "reviewer"}
-            ).json()["identities"] == ["private"]
-        else:
-            assert NAME not in str([rest, tool, found, other])
-            for report in [rest, tool]:
-                assert set(report) == {"evidence_ref", "total_usd", "status"}
-                assert report["total_usd"] == 322
-            assert mcp(c, "project_credit", **args)["status_code"] == 403
-            assert c.post("/v1/credit/project", json=args).status_code == 403
-    prior = list(rt.calls)
-    c.headers["authorization"] = "denied"
-    assert c.get("/v1/entities?query=x").status_code == 403
-    assert mcp(c, "find_entities", query="x")["status_code"] == 403
-    assert rt.calls == prior
-    records = [json.loads(p.read_text()) for p in rt.audit.glob("*.json")]
-    denied = [r for r in records if r["outcome"] == "denied" and "caller" not in r]
-    assert {(r["transport"], r["operation"]) for r in denied} == {
-        ("MCP", "authenticate"),
-        ("REST", "find_entities"),
-    }
-    assert all("query" not in r and "native" not in r for r in denied)
-
-
-def test_reference_binding(client):
-    c, rt = client
-    bank = RemoteBank(c)
-    report = bank.analyze(bank.find(NAME)[0]["entity_id"], 0)
-    args = {"analysis_ref": report["analysis_ref"], "additional_usd": 1}
-    for headers in [{"authorization": "second"}, {"x-interaction": "two"}]:
-        assert (
-            c.post("/v1/credit/project", json=args, headers=headers).status_code == 403
-        )
-    rt.revoked.add("analyst")
-    assert c.post("/v1/credit/project", json=args).status_code == 403
-    rt.revoked.clear()
-    rt.key = "v2"
-    assert c.post("/v1/credit/project", json=args).status_code == 403
-    rt.key = "v1"
-    c.app.state.ops.clock = lambda: 10**15
-    assert c.post("/v1/credit/project", json=args).status_code == 403
-
-
-def test_model_and_export_are_restricted(client):
-    c, _ = client
-    c.headers["authorization"] = "aggregate"
-    events = []
-
-    def create(input, instructions, tools, **kwargs):
-        assert NAME not in str((input, instructions, tools))
-        assert len(tools) == 2
-        if len(input) == 1:
-            op, args = "find_entities", {"query": "authorized group"}
-        elif len(input) == 3:
-            op, args = (
-                "analyze_exposure",
-                {
-                    "group_id": json.loads(input[-1]["output"])[0]["entity_id"],
-                    "collateral_haircut_pct": 0,
-                },
-            )
-        else:
-            return SimpleNamespace(output=[], output_text=NAME)
-        return SimpleNamespace(
-            output=[
-                SimpleNamespace(
-                    type="function_call",
-                    name=op,
-                    call_id="call",
-                    arguments=json.dumps(args),
-                )
-            ]
-        )
-
-    answer = ask(
-        RemoteBank(c),
-        NAME,
-        "offline",
-        context=NAME,
-        emit=events.append,
-        client=SimpleNamespace(responses=SimpleNamespace(create=create)),
-    )
-    assert (
-        "$322" in answer
-        and NAME not in str((events, answer))
-        and ROOT not in str(events)
+def plan(source="groups", **kw):
+    return Plan(
+        release="h16demo", source=source, as_of=D, interpretation="control", **kw
     )
 
 
-def test_rollback_and_invalidation(tmp_path, monkeypatch):
-    from esi.harbor import release
-    from esi.harbor.source import digest
-
-    release.settings(tmp_path)
-    state = tmp_path / "state"
-    monkeypatch.setattr(release, "release", lambda home, graph: {"graph": graph})
-    for graph in ["a", "b"]:
-        (tmp_path / graph).mkdir()
-        (tmp_path / graph / "validated").write_text(graph)
-        release.activate(state, release.prepare(tmp_path, graph))
-    before = (state / "current").read_bytes()
-    (state / (digest({"graph": "a"}) + ".revoked")).touch()
-    with pytest.raises(ValueError):
-        release.prepare(tmp_path, "a")
-    assert (state / "current").read_bytes() == before
-    key = release.prepare(tmp_path, "b")
-    assert (state / "current").read_bytes() == before
-    release.activate(state, key)
-    assert (
-        json.loads(before)["epoch"]
-        != json.loads((state / "current").read_bytes())["epoch"]
-    )
+def native(domain="corporate", n=5):
+    rows = build(0, n, 11883, domain)
+    rows["fx"] = reference_rows()
+    return {t: [dict(zip(fields, x)) for x in rows[t]] for t, fields in FIELDS.items()}
 
 
-def test_invalid_inventories_and_fixed_inputs(client):
-    from esi.harbor.finance import Reads
-    from esi.harbor.source import digest
+@pytest.mark.parametrize("domain", ["retail", "cases", "corporate"])
+def test_native_reconciliation(domain):
+    d = native(domain, 19)
+    verify(d)
+    assert all(any(d[t] for t in FIELDS) for _ in [1])
+    assert len({p["party"] for p in d["parties"]}) == len(d["parties"])
+    if domain == "retail":
+        assert not d["trades"] and d["roles"] and d["co_borrowers"]
+        assert all(x["scale"] == "personal-1" for x in d["ratings"])
+        assert any(a["product"] == "deposit" and not a["bridge"] for a in d["accounts"])
+    else:
+        assert any(x["valid_from"] > D for x in d["parties"])
 
-    db = sqlite3.connect(":memory:")
-    db.execute("CREATE TABLE records(t,k,owner,bridge,h)")
-    key = {
-        "pledge_id": "X",
-        "ccy": "USD",
-        "appraised_minor": 200,
-        "asset_type": "property",
-        "valued_on": DAY,
-    }
-    db.execute("INSERT INTO records VALUES('pledges','X','X',NULL,?)", (digest(key),))
-    reader = Reads(SimpleNamespace(name="bank", folder=None), db, {})
-    reader.check("pledges", "pledge_id", ["X"], [key])
-    for invalid in [[], [key, key], [{**key, "appraised_minor": 201}]]:
-        with pytest.raises(ValueError):
-            reader.check("pledges", "pledge_id", ["X"], invalid)
-    db.close()
-    c, rt = client
-    bank = RemoteBank(c)
-    ident = bank.find(NAME)[0]["entity_id"]
-    for params in [
-        {"group_id": ident, "as_of": DAY},
-        {"group_id": ident, "collateral_haircut_pct": True},
+
+@pytest.mark.parametrize(
+    "change", ["owner", "currency", "account", "gap", "statement", "duplicate"]
+)
+def test_reject_malformed_native(change):
+    d = native()
+    if change == "owner":
+        d["lines"][0]["borrower_id"] = "absent"
+    if change == "currency":
+        d["accounts"][0]["currency"] = "absent"
+    if change == "account":
+        d["accounts"].pop()
+    if change == "gap":
+        d["postings"].pop(0)
+    if change == "statement":
+        d["statements"][0]["balance"] += 1
+    if change == "duplicate":
+        d["marks"].append(d["marks"][0])
+    with pytest.raises((ValueError, KeyError)):
+        verify(d)
+
+
+def test_inventory():
+    a = [("1", D, 14), ("2", D, 18)]
+    assert fingerprint(a) == fingerprint(reversed(a))
+    for other in [
+        [],
+        a[:1],
+        [("3", D, 14), a[1]],
+        [("1", START, 14), a[1]],
+        [("1", D, 15), ("2", D, 17)],
+        a + a,
     ]:
-        assert c.post("/v1/exposure/analyze", json=params).status_code == 422
-    assert rt.calls == ["lookup"]
+        assert fingerprint(a) != fingerprint(other)
 
 
-def test_no_incomplete_projection_or_summary_leak(client):
-    c, rt = client
-    rt.analyze = lambda *args: {
-        "status": "incomplete_review_required",
-        "matched_subtotal_usd": {"gross_commitment_exposure": 100},
-    }
-    bank = RemoteBank(c)
-    ref = bank.analyze(bank.find(NAME)[0]["entity_id"], 0)["analysis_ref"]
-    assert (
-        c.post(
-            "/v1/credit/project", json={"analysis_ref": ref, "additional_usd": 1}
-        ).status_code
-        == 403
-    )
-    c.headers["authorization"] = "aggregate"
-    assert c.get("/v1/entities?query=Restricted").status_code == 403
-    group = mcp(c, "find_entities", query="authorized group")[0]["entity_id"]
-    out = mcp(c, "analyze_exposure", group_id=group)
-    assert out["total_usd"] is None and "100" not in str(out["total_usd"])
-
-
-def test_live_harbor():
-    """Opt in only after promotion. No model call or evaluator path in the service."""
-    import os
-    import secrets
-    from pathlib import Path
-
-    import httpx
-
-    if os.getenv("HARBOR_LIVE") != "1":
-        pytest.skip("requires running Harbor services")
-    folder = Path(os.getenv("HARBOR_HOME", "output/harbor"))
-    tokens = json.loads((folder / "tokens.json").read_text())
-
-    def headers(role):
-        return {
-            "authorization": "Bearer " + tokens[role],
-            "x-interaction": secrets.token_urlsafe(24),
-            "x-service-key": (folder / "service").read_text().strip(),
-        }
-
-    with httpx.Client(
-        base_url="http://127.0.0.1:8094",
-        headers=headers("analyst"),
-        trust_env=False,
-        timeout=60,
-    ) as c:
-        assert c.get("/ready").status_code == 200
-        bank = RemoteBank(c)
-        group = bank.find("Meridian Global Holdings")[0]["entity_id"]
-        result = bank.analyze(group, 0)
-        bank.confirm(result)
-        assert result["exposure_usd"] == {
-            "drawn": 184200000,
-            "undrawn": 72600000,
-            "derivatives": 38400000,
-            "guarantees": 26800000,
-            "gross_commitment_exposure": 322000000,
-        }
-        assert (
-            result["risk_limit_usd"] == 250000000
-            and result["limit_breach_usd"] == 72000000
-        )
-        assert (
-            bank.project(result, 50000000, 350000000)["projected_excess_usd"]
-            == 22000000
-        )
-        review = c.get(
-            "/v1/review/" + result["analysis_ref"], headers=headers("reviewer")
-        ).json()
-        assert {r["system"] for r in review["native"]} == {
-            "core",
-            "lending",
-            "trading",
-            "risk",
-            "kyc",
-        }
-        assert review["sparql"][0]["dataset"] == "control" and len(review["paths"]) == 5
-        assert len(review["active_policies"]) == 1
-        assert {
-            r["name"]: r["total_usd"]
-            for r in result["by_company"]
-            if r["control"] == "indirect"
-        } == {"Meridian Components": 50000000, "Meridian Freight Services": 27000000}
-        c.headers.update(headers("analyst"))
-        selection = mcp(c, "find_entities", query="Meridian Global Holdings")
-        assert selection[0]["entity_id"] == group
-        tool = mcp(c, "analyze_exposure", group_id=selection[0]["entity_id"])
-        assert {k: v for k, v in tool.items() if k != "analysis_ref"} == {
-            k: v for k, v in result.items() if k != "analysis_ref"
-        }
-        assert (
-            mcp(
-                c,
-                "project_credit",
-                analysis_ref=tool["analysis_ref"],
-                additional_usd=50000000,
-                proposed_limit_usd=350000000,
-            )["projected_usage_usd"]
-            == 372000000
-        )
-        c.headers.update(headers("summary"))
-        opaque = mcp(c, "find_entities", query="authorized group")[0]["entity_id"]
-        restricted = mcp(c, "analyze_exposure", group_id=opaque)
-        c.headers.update(headers("summary"))
-        rest_id = bank.find("authorized group")[0]["entity_id"]
-        for r in (restricted, bank.analyze(rest_id, 0)):
-            assert (
-                set(r) == {"total_usd", "status", "evidence_ref"}
-                and r["total_usd"] == 322000000
-            )
-        c.headers.update(headers("denied"))
-        assert c.get("/v1/entities?query=Meridian").status_code == 403
-        assert mcp(c, "find_entities", query="Meridian")["status_code"] == 403
-
-
-def test_service_answer_requires_confirmation(client):
-    from esi.agent import LoopError
-
-    c, _ = client
-    made_up = SimpleNamespace(output=[], output_text="The limit is $900 million.")
-    model = SimpleNamespace(responses=SimpleNamespace(create=lambda **kwargs: made_up))
-    with pytest.raises(LoopError, match="No confirmed analysis"):
-        ask(RemoteBank(c), NAME, "offline", client=model)
-    incomplete = {
-        "group": NAME,
-        "status": "incomplete_review_required",
-        "matched_subtotal_usd": {"gross_commitment_exposure": 17},
-    }
-    text = RemoteBank.render(incomplete, {"projected_usage_usd": 900})
-    assert "$17" in text and "withheld" in text and "900" not in text
-
-
-def test_regrant_does_not_restore_reference(tmp_path, monkeypatch):
-    from pathlib import Path
-
-    from esi.harbor.operations import Runtime
-
-    rt = Fake(tmp_path)
-    rt.service = "k" * 32
-    rt.state = tmp_path / "state"
-    rt.state.mkdir()
-    rt.current = lambda: None
-    rt.grants = {
-        "analyst": rt.authenticate(
-            {"authorization": "analyst", "x-interaction": "one"}
-        )[2]
-    }
-    rt.authenticate = Runtime.authenticate.__get__(rt)
-    original = Path.read_text
-    monkeypatch.setattr(
-        Path,
-        "read_text",
-        lambda p: (
-            json.dumps({"analyst": "b" * 32})
-            if str(p) == "/tokens.json"
-            else original(p)
-        ),
-    )
-    headers = {
-        "authorization": "Bearer " + "b" * 32,
-        "x-service-key": rt.service,
-        "x-interaction": "i" * 32,
-    }
-    with TestClient(create_app(rt), headers=headers) as c:
-        bank = RemoteBank(c)
-        report = bank.analyze(bank.find(NAME)[0]["entity_id"], 0)
-        args = {"analysis_ref": report["analysis_ref"], "additional_usd": 1}
-        marker = rt.state / "analyst.denied"
-        marker.touch()
-        assert c.post("/v1/credit/project", json=args).status_code == 403
-        marker.unlink()
-        assert c.post("/v1/credit/project", json=args).status_code == 403
-        assert mcp(c, "project_credit", **args)["status_code"] == 403
-
-
-def test_version_check_rejects_changed_ownership():
-    from esi.harbor.finance import Reads
-    from esi.harbor.source import digest
-
-    row = {
-        "_id": "edge",
-        "holder": ROOT,
-        "investee": "child",
+def test_temporal():
+    e = {
         "right": "control",
-        "stake_bp": 7000,
-        "valid_from": "2024-01-01",
-        "valid_until": "",
+        "holder": "p",
+        "investee": "x",
+        "disputed": False,
+        "valid_from": "2025-11-01",
+        "recorded": stamp(D),
     }
+    assert not direct([e], MONTHS[-3], MONTHS[-3])
+    assert direct([e], MONTHS[-3], D) == [("p", "x")]
+    assert not direct([{**e, "right": "minority"}], D, D)
+    assert not direct([{**e, "valid_until": "2025-12-30"}], D, D)
+    assert (
+        reference(D)["section"]["11"] == "C"
+        and "11" not in reference(MONTHS[0])["section"]
+    )
+    assert (
+        reference(D)["region"]["TR"] == "142" and reference(D)["region"]["IT"] == "150"
+    )
+    with pytest.raises(ValueError):
+        edition(D, editions=[])
+    a = {"recorded": stamp(D), "amount": 12}
+    b = {"recorded": stamp(MONTHS[-1]), "amount": 14}
+    assert effective([b, a], D, D) == [a]
+    assert effective([b, a], D, MONTHS[-1]) == [b]
+    with pytest.raises(ValueError):
+        effective([a, dict(a, amount=13)], D, D)
+
+
+def test_graph_exceptions():
+    def run(pairs, closure, bad=None):
+        people = {p: {"legal_name": p} for p in "abcd"}
+        decls = [
+            {"party": k, "declared": "complete", "edges": "", "recorded": START}
+            for k in people
+            if k != bad
+        ]
+        ownership(people, [], decls, pairs, set(closure), D, D)
+        return people
+
+    edges = ["ab", "ac", "bd", "cd"]
+    p = run(edges, edges + ["ad"])
+    assert (
+        p["a"]["descendant_count"] == 3
+        and p["a"]["child_count"] == 2
+        and p["d"]["root"] == "a"
+    )
+    assert run(["ab", "cb"], ["ab", "cb"])["b"]["root"] is None
+    assert run(["ab", "ba"], ["ab", "ba", "aa", "bb"])["a"]["root"] is None
+    assert run([], [], "c")["c"]["root"] is None
+    assert run([], [])["c"]["standalone"]
+    with pytest.raises(ValueError):
+        run(edges, edges)
+
+
+def world():
+    links = defaultdict(lambda: defaultdict(list))
+    w = SimpleNamespace(
+        links=links,
+        unknown=defaultdict(set),
+        byid={},
+        options={},
+        desc={"p": {"a", "b"}},
+    )
+    for k in "pab":
+        w.byid["parties", k] = {
+            "_key": ("parties", k),
+            "party": k,
+            "country": "CA" if k == "a" else "US",
+        }
+    p = w.byid["parties", "p"]
+    links[p["_key"]]["children"] = [w.byid["parties", k] for k in "ab"]
+    return w, Evaluation(w), p
+
+
+@pytest.mark.parametrize(
+    "opts,answer",
+    [(("a", "b"), True), (("a", "z"), None), (("a", "b", None), None), (("z",), False)],
+)
+def test_correlated(opts, answer):
+    w, ev, p = world()
+    key = ("sureties", "123")
+    w.byid[key] = {"_key": key, "_choice": "shared"}
+    for k in "ab":
+        w.unknown[k, "sureties"].add(key)
+    w.options["shared"] = opts
+    has = ["any", "c.sureties", "s", True]
+    assert ev.value(["any", "children", "c", has], p) is answer
+    assert ev.value(["every", "children", "c", has], p) is False
+    assert (
+        ev.value(
+            ["and", ["any", "children", "c", has], ["none", "children", "c", has]], p
+        )
+        is False
+    )
+    w.options["shared"] = ()
+    with pytest.raises(ValueError):
+        ev.value(["any", "children", "c", has], p)
+
+
+def test_binding():
+    w, ev, p = world()
+    has = ["any", "c.sureties", "s", True]
+    ca = ["eq", "$c.country", "CA"]
+    w.links["parties", "b"]["sureties"] = [{"_key": ("sureties", "b1")}]
+    same = ["any", "children", "c", ["and", ca, has]]
+    diff = ["and", ["any", "children", "c", ca], ["any", "children", "c", has]]
+    assert ev.value(same, p) is False and ev.value(diff, p)
+    w.links["parties", "a"]["sureties"] = w.links["parties", "b"]["sureties"]
+    assert ev.value(same, p)
+    w.byid["parties", "a"]["country"] = None
+    assert ev.value(same, p) is None
+    w.links[p["_key"]]["children"] = []
+    assert ev.value(same, p) is False
+    for quantifier in ("every", "none"):
+        assert ev.value([quantifier, "children", "c", ca], p)
+    assert kleene("and", [None, False]) is False
+    with pytest.raises(ValueError):
+        plan(where=["any", "children", "c", ["eq", "$other.country", "DE"]])
+
+
+def test_reviews():
+    def review(age, **kw):
+        return dict(
+            {
+                "review": "x",
+                "grade": "BBB",
+                "scale": "HC-6-v1",
+                "effective": dateplus(D, -age),
+                "recorded": D,
+                "state": "active",
+                "replaces": "",
+            },
+            **kw,
+        )
+
+    def value(records, uncertain=None):
+        return grade(records, uncertain or [], D, D, "company")
+
+    a = review(365)
+    assert value([a]) == ("BBB", None)
+    assert value([review(366)])[1] == "stale"
+    assert value([review(0, scale="personal-1")])[1] == "unknown scale"
+    assert value([a, review(-1, review="y")]) == ("BBB", None)
+    assert value([a, review(0, review="y", state="withdrawn")])[1] == "withdrawn"
+    assert value([a, review(365, review="y")])[1] == "tied reviews"
+    assert value([a, review(365, review="y", replaces="x", grade="CCC")])[0] == "CCC"
+    assert value([a], [review(2, review="y")])[0] is None
+    assert value([a], [review(366, review="y")])[0] == "BBB"
+    assert value([a], [review(366, review="y", replaces="x")])[0] is None
+    assert value([])[0] is None
+
+
+def test_ledger_and_maturities():
+    a = {"currency": "EUR", "opening": 100}
+    postings = [
+        {
+            "currency": "EUR",
+            "seq": i,
+            "booked": stamp(D),
+            "recorded": stamp(D),
+            "delta": v,
+        }
+        for i, v in enumerate([35, -35], 1)
+    ]
+    assert evidence_ledger(a, None, postings, D, D, True) == (100, 100, "reconstructed")
+    assert evidence_ledger(a, None, [], D, D, False)[0] is None
+    assert evidence_ledger(a, None, [], D, D, True, False)[1] is None
+    with pytest.raises(ValueError):
+        evidence_ledger(a, None, postings[1:], D, D, True)
+    with pytest.raises(ValueError):
+        evidence_ledger(a, {"balance": 99, "entries": 2}, postings, D, D, True)
+    r = {"start": START, "end": D, "early": "", "state": "issued"}
+    for change, label in [
+        ({}, "active"),
+        ({"early": dateplus(D, -1)}, "expired"),
+        ({"state": "cancelled"}, "cancelled"),
+        ({"start": dateplus(D, 1), "end": OPEN}, "future"),
+    ]:
+        assert status(dict(r, **change), D) == label
+    assert (
+        amount(50, 10000) == 1
+        and amount(-50, 10000) == -1
+        and amount(0, 10000) == 0
+        and amount(10, None) is None
+    )
+
+
+def test_allocation():
+    legs = [{"branch": k, "drawn_usd": 0} for k in "ba"]
+    weights = [{"branch": k, "weight_bp": 5000, "authority": "approved"} for k in "ba"]
+    f = {"undrawn_usd": 1}
+    allocations = distribute(f, legs, weights)
+    assert {a["branch"]: a["allocated_usd"] for a in allocations} == {"a": 1, "b": 0}
+    assert all(a["allocated_usd"] is None for a in distribute(f, legs, []))
+    for invalid in [
+        weights + weights,
+        weights[:1],
+        [dict(weights[0], weight_bp=-10), weights[1]],
+    ]:
+        with pytest.raises(ValueError):
+            distribute(f, legs, invalid)
+
+
+def test_scenarios():
+    a = {"scope": "group", "gross_usd": 115, "undrawn_usd": 15, "limit_usd": 112}
+    assert scenario(a, 10, True)["excess_usd"] == 1
+    assert not scenario(dict(a, limit_usd=113), 10, True)["breach"]
+    assert scenario(dict(a, limit_usd=None), 10, True)["breach"] is None
+    assert "breach" not in scenario(a, 10, False)
+    r = {
+        "scope": "group",
+        "basis": "gross",
+        "currency": "USD",
+        "policy": "a",
+        "replaces": "",
+        "cap": 112,
+        "decision": "approved",
+        "authority": "committee",
+    }
+
+    def cap(*records):
+        return policy(records, "group", D, D)
+
+    assert cap(r) == 112
+    for kw in [
+        {"basis": "net"},
+        {"valid_until": "2024-12-31"},
+        {"currency": "EUR"},
+        {"scope": "entity"},
+        {"decision": "proposed"},
+    ]:
+        assert cap(dict(r, **kw)) is None
+    assert cap(r, dict(r, policy="b")) is None
+    assert cap(r, dict(r, policy="b", replaces="a", cap=113)) == 113
+    assert cap(r, dict(r, policy="b", replaces="a", decision="revoked")) is None
+
+
+def test_stream():
+    p = plan(
+        "postings",
+        select={"ccy": "$currency", "amt": "$delta"},
+        group_by=["ccy"],
+        measures={"n": ["count"], "net": ["sum", "amt"]},
+    )
+    s = Stream(p)
+    for i in range(501):
+        s.append({"ccy": "USD", "amt": i, "_ref": [1, "postings", i]})
+    row = finish(p, s, None, 0)[0]
+    assert row["net"] == 125250 and row["n"] == 501 and len(row["_lineage"]) == 100
+    assert local_source(p) == ["postings"]
+    with pytest.raises(ValueError):
+        plan("marks", select={"usd": "$usd"}, measures={"total": ["sum", "usd"]})
+    with pytest.raises(ValueError):
+        plan(select={"key": "$tax_id"})
+    with pytest.raises(ValueError):
+        plan("parties", where=["sql", "select 1"])
+
+
+def test_mixed_currency():
+    w, ev, p = world()
+    w.links[p["_key"]]["accounts"] = [
+        {"balance": 1, "currency": c} for c in ["USD", "CAD"]
+    ]
+    with pytest.raises(ValueError):
+        ev.value(["sum", "accounts", "a", ["abs", "$a.balance"]], p)
+    p = plan(
+        "postings", select={"v": "$delta"}, measures={"n": ["percentile", "v", 0.5]}
+    )
+    rows = [{"v": 1, "_native": {"v": c}} for c in ["USD", "CAD"]]
+    with pytest.raises(ValueError):
+        finish(p, rows, None, 0)
+
+
+def make_service(tmp_path):
+    token = "fixture-not-a-service-credential"
+    key = hashlib.sha256(token.encode()).hexdigest()
+    (tmp_path / "grants.json").write_text(canonical({key: "analyst"}))
+    rt = SimpleNamespace(
+        meta={"releases": {"h16demo": {}}},
+        domain=lambda n: "corporate",
+        version="1",
+        check=lambda: None,
+    )
+    svc = Service(rt, tmp_path, tmp_path)
+    return (
+        svc,
+        key,
+        {"authorization": "Bearer " + token, "x-interaction": "testing_session_0001"},
+    )
+
+
+def test_job_lifecycle(tmp_path):
+    svc, who, h = make_service(tmp_path)
+    assert svc.authorize(h)[1] == "analyst"
+    event = threading.Event()
+
+    def run(p, progress):
+        progress(0, 1)
+        event.wait(4)
+        progress(1, 1)
+        return {"rows": [{"r": 1}, {"r": 2}], "summary": {"status": "complete"}}
+
+    svc.rt.run = run
+
+    def call(op, **args):
+        return svc.call(h, op, args, "REST")
+
+    arg = plan(page_size=1).model_dump()
+
+    def submit(key):
+        return call("query", plan=arg, idempotency_key=key)["ticket"]
+
+    try:
+        key = submit("a")
+        assert key == submit("a")
+        with pytest.raises(ValueError):
+            call("query", plan={**arg, "where": False}, idempotency_key="a")
+        call("cancel", ticket=key)
+        event.set()
+        nxt = submit("b")
+        for _ in range(100):
+            if call("status", ticket=nxt)["state"] == "completed":
+                break
+            time.sleep(0.01)
+        assert call("status", ticket=key)["state"] == "cancelled"
+        assert call("page", ticket=nxt)["rows"] == [{"r": 1}]
+        with svc.tx() as c:
+            c.execute("insert into revoked values(?)", (who,))
+        with pytest.raises(Denied):
+            call("page", ticket=nxt)
+        with svc.tx() as c:
+            c.execute("delete from revoked where owner=?", (who,))
+        svc.rt.version = "2"
+        with pytest.raises(Denied):
+            call("page", ticket=nxt)
+        svc.rt.version = "1"
+        with svc.tx() as c:
+            c.execute("update jobs set expiration=1 where id=?", (nxt,))
+        with pytest.raises(ValueError, match="expired"):
+            call("page", ticket=nxt)
+    finally:
+        event.set()
+        svc.shutdown.set()
+        svc.pool.shutdown()
+
+
+@pytest.mark.parametrize("first,second", [(5, 6), (6, 5)])
+def test_disclosure_orders_and_durability(tmp_path, first, second):
+    svc, *_ = make_service(tmp_path)
+
+    def allow(n, v="r"):
+        with svc.tx() as c:
+            svc.disclosure(c, range(n), "gross", v)
+
+    with pytest.raises(Denied):
+        allow(4)
+    allow(first)
+    allow(first)
+    with pytest.raises(Denied):
+        allow(second)
+    with pytest.raises(Denied):
+        allow(first, "r2")
+    svc.shutdown.set()
+    svc, *_ = make_service(tmp_path)
+    with pytest.raises(Denied):
+        allow(second)
+    svc.shutdown.set()
+
+
+def test_disclosure_concurrency(tmp_path):
+    svc, *_ = make_service(tmp_path)
+    gate = threading.Barrier(2)
+
+    def attempt(n):
+        gate.wait()
+        try:
+            with svc.tx() as c:
+                svc.disclosure(c, range(n), "metric", "v")
+        except Denied:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=2) as worker:
+        assert sorted(worker.map(attempt, [5, 6])) == [False, True]
+    svc.shutdown.set()
+
+
+@pytest.mark.parametrize(
+    "role", ["relationship", "aggregate", "aggregate2", "scenario"]
+)
+def test_formula_policy(tmp_path, role):
+    svc, *_ = make_service(tmp_path)
+    with pytest.raises(Denied):
+        svc.policy(plan(select={"derived": ["sub", "$limit_usd", "$gross_usd"]}), role)
+    with pytest.raises(Denied):
+        svc.policy(plan(where=["gt", "$headroom_usd", 0]), role)
+    svc.shutdown.set()
+
+
+def test_reference_mark_gap_handling():
+    rows = native()
+    st = rows["statements"].pop(0)
+    later = next(m for m in rows["marks"] if m["valued"] == D)
+    rows["marks"].remove(later)
+    with pytest.raises(ValueError):
+        verify(rows)
+    verify(
+        rows,
+        [("statements", st["account"], st["close_day"]), ("marks", later["trade"], D)],
+    )
+
+
+def test_unverified_descendant():
+    _w, e, p = world()
+    p["_uncertain_relations"] = {"children"}
+    assert e.value(["count", "children", "c", True], p) is None
+    assert e.value(["none", "children", "c", ["eq", "$c.country", "BR"]], p) is None
+    assert e.value(["any", "children", "c", ["eq", "$c.country", "CA"]], p) is True
+
+
+def test_shared_value_and_extrema():
+    p = plan(
+        "parties",
+        select={"amount": "$collateral_usd"},
+        measures={"gross": ["sum", "amount"]},
+    )
+    a = [
+        {"_ref": [0, "parties", k], "_assets": [("shared", 30), (k, 20)], "amount": 50}
+        for k in "abc"
+    ]
+    assert finish(p, a, None, 0)[0]["gross"] == 90
+    with pytest.raises(ValueError):
+        plan(
+            "parties",
+            select={"v": ["mul", "$collateral_usd", 0.7]},
+            measures={"v": ["sum", "v"]},
+        )
+    w, e, r = world()
+    w.links[r["_key"]]["postings"] = [
+        {"delta": v, "currency": "EUR", "seq": i} for i, v in enumerate([-3, -3, 1])
+    ]
+    assert e.value(["argmin", "postings", "p", "$p.delta", "$p.seq"], r) == [0, 1]
+
+
+def test_transfer_and_historical_read_paths():
+    from harbor.semantics import World
+
+    rows = native("retail", 2)
     db = sqlite3.connect(":memory:")
-    db.execute("CREATE TABLE records(t,k,owner,bridge,h)")
     db.execute(
-        "INSERT INTO records VALUES('ownership','edge',?,NULL,?)", (ROOT, digest(row))
+        "create table decisions(directory,local_id,status,kyc,options,may_miss,valid_from,valid_until,recorded,packet)"
     )
-    rows = [row]
-    reader = Reads(
-        SimpleNamespace(name="bank", folder=None, read=lambda *a: rows), db, {}
+    who = {r["registration"]: r["party"] for r in rows["parties"]}
+    directory = {
+        "customers": "company_no",
+        "borrowers": "registry_no",
+        "subjects": "registration",
+    }
+    deposit = next(a for a in rows["accounts"] if a["product"] == "deposit")
+    original = deposit["cif"]
+    cif = "deposit-only"
+    rows["customers"].append(
+        dict(next(r for r in rows["customers"] if r["cif"] == original), cif=cif)
     )
-    check = [("ownership", "holder", [ROOT])]
-    reader.verify_inputs(check)
-    rows.append({**row, "_id": "extra"})
-    with pytest.raises(ValueError, match="ownership"):
-        reader.verify_inputs(check)
-    db.close()
+    deposit["cif"] = cif
+    for h in rows["holders"]:
+        if h["account"] == deposit["account"] and h["cif"] == original:
+            h["cif"] = cif
+    for t, f in directory.items():
+        for r in rows[t]:
+            number = r[FIELDS[t][0]]
+            party = who[r[f]]
+            if number == cif:
+                first = party
+                second = next(k for k in who.values() if k != party)
+                periods = [(START, "2024-12-31", first), ("2025-01-01", OPEN, second)]
+            else:
+                periods = [(START, OPEN, party)]
+            for start, end, k in periods:
+                db.execute(
+                    "insert into decisions values(?,?,?,?,?,?,?,?,?,0)",
+                    (t, number, "matched", k, "[]", 0, start, end, stamp(start)),
+                )
+
+    class NoControl:
+        def scope(self, name, packet, pairs, links):
+            assert not pairs
+            return set()
+
+    fx = {r["currency"]: r["rate"] for r in rows["fx"] if r["valued"] == D}
+    w = World(
+        rows,
+        db,
+        NoControl(),
+        "h16demo",
+        0,
+        D,
+        D,
+        fx,
+        reference(D),
+        ledger=True,
+        trace_history=True,
+    )
+    acc = deposit["account"]
+    found = [r for r in w.rows["postings"] if r["account"] == acc]
+    assert {r["owner"] for r in found} == {first, second}
+    assert all(
+        r["owner"] == (first if r["booked"][:4] < "2025" else second) for r in found
+    )
+    assert len([r for r in w.rows["statements"] if r["account"] == acc]) == 13
+    assert all(r["owner"] == r["historical_root"] for r in found)
+    joint = w.links["accounts", acc]["holders"]
+    assert sum(r["allocated_balance"] for r in joint) == deposit["balance"]
+    assert len({r["_key"] for r in found}) == len(found)
+
+
+def test_ledger_by_value_day():
+    data = {
+        "postings": [
+            {
+                "account": "a",
+                "seq": 1,
+                "booked": stamp(D),
+                "recorded": stamp(D),
+                "value_day": "2026-01-01",
+            }
+        ]
+    }
+    assert len(local_rows(data, plan("postings"), 0).rows["postings"]) == 1
+    assert not local_rows(data, plan("postings", date_basis="value"), 0).rows[
+        "postings"
+    ]

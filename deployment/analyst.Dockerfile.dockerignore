@@ -3,10 +3,11 @@
 !LICENSE
 !esi/
 !esi/**
-!hc16/
-!hc16/**
+!harbor/
+!harbor/**
 !deployment/credit2-models.json
-!demo/agent.py
+!demo/__init__.py
+!demo/credentials.py
 !demo/analyst.py
 !demo/analyst.html
 !demo/banking_reports.py

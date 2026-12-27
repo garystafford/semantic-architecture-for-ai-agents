@@ -8,11 +8,11 @@ import pytest
 from rdflib import Graph, Literal, URIRef
 
 from esi.enterprise.resolve import PARTIES, Resolver
-from hc16 import credit_catalog as catalog
-from hc16.contract import active, effective, status
-from hc16.credit import parent_chain_valid
-from hc16.credit_rules import allocate, decide, snapshot_version
-from hc16.edition import (
+from harbor import credit_catalog as catalog
+from harbor.contract import active, effective, status
+from harbor.credit import parent_chain_valid
+from harbor.credit_rules import allocate, decide, snapshot_version
+from harbor.edition import (
     BINDINGS,
     POLICY,
     REFERENCE,
@@ -24,11 +24,11 @@ from hc16.edition import (
     validate_policy,
     validate_private,
 )
-from hc16.native import Reader
-from hc16.planner import total
-from hc16.semantics import distribute, evidence_ledger
-from hc16.service import Denied, Service, scenario
-from hc16.stream import Stream
+from harbor.native import Reader
+from harbor.planner import total
+from harbor.semantics import distribute, evidence_ledger
+from harbor.service import Denied, Service, scenario
+from harbor.stream import Stream
 from scripts.credit_shapes import validate_definitions
 
 DAY = "2025-12-31"
@@ -287,7 +287,7 @@ def test_summary_floor_and_overlap(monkeypatch):
 
 
 def test_inactive_signed_member_blocks_assessment():
-    from hc16.credit import groups
+    from harbor.credit import groups
 
     member = {
         "membership": "M",
@@ -347,7 +347,7 @@ def test_missing_selected_base_cannot_fall_back():
 
 
 def test_coverage_calendar_and_identity_ties(monkeypatch):
-    from hc16.edition import identity_at, prior_close
+    from harbor.edition import identity_at, prior_close
 
     months = REFERENCE["months"]
     assert prior_close(months[1], months) == months[0]
@@ -359,7 +359,7 @@ def test_coverage_calendar_and_identity_ties(monkeypatch):
 
 
 def test_participation_formula_changes_in_approved_parameters(monkeypatch):
-    from hc16.credit_rules import bank_amounts
+    from harbor.credit_rules import bank_amounts
 
     shares = [
         {
@@ -381,7 +381,7 @@ def test_participation_formula_changes_in_approved_parameters(monkeypatch):
 
 
 def test_capacity_charges(monkeypatch):
-    from hc16.credit_rules import capacity
+    from harbor.credit_rules import capacity
 
     use = [{"purpose": "converted", "currency": "USD", "amount": 15}]
     assert capacity(20, 10, "USD", use) == (0, 10, 0)
@@ -399,7 +399,7 @@ def test_role_controls_can_only_narrow():
 
 
 def test_mixed_definition_coverage():
-    from hc16.edition import explanation
+    from harbor.edition import explanation
 
     names = measure_names(
         {"balance", "country", "control_path", "gross_usd", "collateral_usd"}
@@ -410,7 +410,7 @@ def test_mixed_definition_coverage():
 
 
 def test_reference_replay():
-    from hc16.vocabulary import code, dimensions
+    from harbor.vocabulary import code, dimensions
 
     for name, values in dimensions(DAY).items():
         assert values and code(name, values[0], DAY) == values[0]
@@ -426,7 +426,7 @@ def test_reject_missing_calendar_and_overlapping_definition():
 def test_discovery_reflects_restricted_members(monkeypatch):
     from contextlib import nullcontext
 
-    from hc16.contract import reference
+    from harbor.contract import reference
 
     service = object.__new__(Service)
     service.rt = SimpleNamespace(
@@ -452,7 +452,7 @@ def test_discovery_reflects_restricted_members(monkeypatch):
 
 
 def test_aggregate_vocabulary_is_restricted(monkeypatch):
-    from hc16.vocabulary import aggregate_contract
+    from harbor.vocabulary import aggregate_contract
 
     monkeypatch.setitem(RESTRICTED["disclosure"], "dimensions", ["$region"])
     assert set(aggregate_contract(DAY)["dimensions"]) == {"region"}
@@ -480,7 +480,7 @@ def test_ambiguous_report_requires_clarification():
 
 
 def test_rating_priority_ties_and_withdrawal(monkeypatch):
-    from hc16.semantics import grade
+    from harbor.semantics import grade
 
     first = {
         "review": "a",
@@ -502,7 +502,7 @@ def test_rating_priority_ties_and_withdrawal(monkeypatch):
 
 
 def test_coverage_eligibility_and_denominator():
-    from hc16.credit import required_run
+    from harbor.credit import required_run
 
     assert not required_run(False, {"decision": "approved"})
     assert not required_run(True, None)

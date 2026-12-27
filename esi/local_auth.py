@@ -6,14 +6,7 @@ from pathlib import Path
 
 
 def local_password(name):
-    if name not in {
-        "mongo_app",
-        "study4_kyc",
-        "study4_core",
-        "study4_lending",
-        "study4_trading",
-        "study4_risk",
-    }:
+    if name != "mongo_app":
         raise ValueError("Unknown local principal")
     folder = Path.home() / ".config" / "enterprise-semantic-intelligence"
     path = folder / (name + ".secret")

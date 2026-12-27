@@ -1,0 +1,232 @@
+Scenario,AI used,Test data,REST,MCP,Full portfolio REST,Full portfolio MCP
+I1.proven_absence,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I1.possible_owner,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I1.multiple_ids,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I2.same_name,yes,Corporate boundary case plus full portfolio,clarified,clarified,clarified,clarified
+I2.alias,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I2.duplicate,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I2.conflicting_registration,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I2.reassigned,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I3.common_root,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I3.across_roots,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I3.optional_owner,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I4.uncertain_servicing,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I4.source_only,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G1.diamond,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G1.deep_chain,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G1.minority,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G1.late_current,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G1.late_restated,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G2.cycle,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G2.conflicting_roots,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G2.onboarding,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.same_sibling,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.different_sibling,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.grandchild,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.no_children,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.unknown,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.separate_roles,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.sites,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.secondary_only,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.competing,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.corrected,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.downgrade,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.boundary,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.day365,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.day366,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.withdrawn,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.tie,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.late,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C3.unbounded_newer,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C3.excluded,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.draw,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.fee,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.reversal,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.offset,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.no_entries,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.utc_before,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.utc_after,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.value_date,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.correction,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.branch,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.closed,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F3.day0,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F3.day1,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F3.day90,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F3.day91,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F4.all_legs,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F4.wrong_currency,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F4.shared_subset,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F4.different_leg,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F5.multiple_accounts,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F5.shared,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F5.owner_conflict,yes,Corporate boundary case plus full portfolio,withheld,withheld,matched,matched
+F6.nov30,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F6.dec31,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F6.missing,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F6.zero,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F6.halfway,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F6.corrected,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F7.weighted,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F7.no_rule,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F7.residual,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F7.negative,yes,Corporate boundary case plus full portfolio,withheld,withheld,matched,matched
+F8.no_cap,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.approved,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.equality,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.ambiguity,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.revoked,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.proposed,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+P4.selected,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+P4.empty,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+P4.drill,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+R1.sole_owner,yes,Separate retail population,matched,matched,,
+R1.without_products,yes,Separate retail population,matched,matched,,
+R1.signer,yes,Separate retail population,matched,matched,,
+R2.joint_owner,yes,Separate retail population,matched,matched,,
+R2.missing_shares,yes,Separate retail population,matched,matched,,
+R2.transfer,yes,Separate retail population,matched,matched,,
+R2.overdraft,yes,Separate retail population,matched,matched,,
+R3.personal_grade,yes,Separate retail population,matched,matched,,
+R3.co_borrower,yes,Separate retail population,matched,matched,,
+R4.retail,yes,Separate retail population,matched,matched,,
+R4.corporate,no,Restricted test population,access blocked,access blocked,,
+R4.combined,yes,Separate retail population,matched,matched,,
+U1.full,yes,Full portfolio,browser passed,browser passed,,
+U1.simulation,yes,Full portfolio,browser passed,browser passed,,
+U2.four,yes,Portfolio subset,browser passed,browser passed,,
+U2.five,yes,Portfolio subset,browser passed,browser passed,,
+U2.six,yes,Portfolio subset,browser passed,browser passed,,
+U1.summary,yes,Portfolio subset,browser passed,browser passed,,
+U3.first_ten,yes,Full portfolio,browser passed,browser passed,,
+U3.next_ten,yes,Full portfolio,browser passed,browser passed,,
+U3.last_three,yes,Full portfolio,browser passed,browser passed,,
+U3.full_total,yes,Full portfolio,browser passed,browser passed,,
+U3.page_total,yes,Full portfolio,browser passed,browser passed,,
+U4.duplicate,yes,Full portfolio,browser passed,browser passed,,
+U4.changed,yes,Full portfolio,browser passed,browser passed,,
+U4.cancel,yes,Full portfolio,browser passed,browser passed,,
+U4.disconnect,yes,Full portfolio,browser passed,browser passed,,
+F1.gap,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P1.account_missing,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P1.review_missing,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P2.offset_change,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P2.substitution,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P3.graph_drift,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P3.identity_drift,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P3.replay,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+F5.currency_conflict,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+F6.duplicate,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+F7.incomplete,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+F7.invalid_total,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+F7.overlap,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+I3.inconsistent,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+I4.broken_reference,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P1.absent_packet,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P1.truncated,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P2.date_change,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P3.conflict,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P3.policy_drift,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+P3.rate_drift,no,Damaged copy of bank records,bad data rejected,bad data rejected,,
+I1.unmatched_active,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I1.unmatched_empty,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I2.corrected,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I2.renumbered,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I2.ambiguous_denied,no,Restricted test population,access blocked,access blocked,,
+I2.exclusion,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I2.heuristic,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I2.unbounded,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+I3.same_variable,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G1.no_products,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G1.standalone,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G1.expired,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G1.acquired,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G2.missing_declaration,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G2.dispute,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G2.proven_root,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.both,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.neither,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.universal,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.nonempty_universal,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+G3.denied,no,Restricted test population,access blocked,access blocked,,
+C1.industry_mismatch,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.mixed_business,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.holding_parent,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.absent_registration,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.conflicting_registration,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C1.edition,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.upgrade,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.missing,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.unknown_scale,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.future,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.replaced,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C2.multiple_subjects,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C3.irrelevant,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+C3.supersedes,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.same_day,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.partial_payoff,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.payoff,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.purpose,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.omitted_purpose,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.counterparty,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F1.omitted_counterparty,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.opened,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.dormant,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.reopened,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.historical,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F2.restated,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F3.expired,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F3.renewed,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F3.future,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F3.cancelled,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F3.early,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F4.day90,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F4.day91,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F4.parent_comparison,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F5.branches,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F5.distinct_assets,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F5.haircut,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F6.nov28,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F6.stale,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F6.parity,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F6.negative,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F7.zero_draw,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.breach,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.expired,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.replaced,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.wrong_currency,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.wrong_basis,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+F8.scenario_only,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+P4.source_only,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+P4.nonmatch,yes,Corporate boundary case plus full portfolio,clarified,clarified,clarified,clarified
+P4.navigation,yes,Corporate boundary case plus full portfolio,matched,matched,matched,matched
+R1.unresolved,yes,Separate retail population,matched,matched,,
+R1.alias,yes,Separate retail population,matched,matched,,
+R1.near_name,yes,Separate retail population,clarified,clarified,,
+R2.complete_shares,yes,Separate retail population,matched,matched,,
+R2.deposit,yes,Separate retail population,matched,matched,,
+R2.closure,yes,Separate retail population,matched,matched,,
+R3.personal_limit,yes,Separate retail population,matched,matched,,
+R3.no_trading,yes,Separate retail population,matched,matched,,
+R3.deposit_only,yes,Separate retail population,matched,matched,,
+R4.same_name,yes,Separate retail population,clarified,clarified,,
+R4.denied_holder,no,Restricted test population,access blocked,access blocked,,
+U1.scoped,yes,Full portfolio,browser passed,browser passed,,
+U1.decision,yes,Full portfolio,browser passed,browser passed,,
+U1.denied,no,Full portfolio,access blocked,access blocked,,
+U1.revoked,no,Full portfolio,access blocked,access blocked,,
+U2.five_then_six,yes,Portfolio subset,browser passed,browser passed,,
+U2.six_then_five,yes,Portfolio subset,browser passed,browser passed,,
+U2.concurrent,yes,Portfolio subset,browser passed,browser passed,,
+U2.retry,yes,Portfolio subset,browser passed,browser passed,,
+U2.rollover,yes,Portfolio subset,browser passed,browser passed,,
+U3.ties,yes,Full portfolio,browser passed,browser passed,,
+U3.foreign,yes,Full portfolio,browser passed,browser passed,,
+U3.stale,yes,Full portfolio,browser passed,browser passed,,
+U3.altered,yes,Full portfolio,browser passed,browser passed,,
+U4.long,yes,Full portfolio,browser passed,browser passed,,
+U4.timeout,yes,Full portfolio,browser passed,browser passed,,
+U4.expired,yes,Full portfolio,browser passed,browser passed,,
+U4.revoked,yes,Full portfolio,browser passed,browser passed,,
+U4.rollover,yes,Full portfolio and successor,browser passed,browser passed,,
+U4.interruption,yes,Full portfolio,browser passed,browser passed,,

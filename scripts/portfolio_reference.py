@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from functools import lru_cache
 
-from hc16.contract import reference
+from harbor.contract import reference
 from scripts.credit_bank import BANK, rates
 from scripts.portfolio_cohorts import join
 from scripts.portfolio_controls import DAY, SEED, book
@@ -17,7 +17,7 @@ def records():
     data, values = book()
     import json
 
-    from hc16.native import fingerprint, root
+    from harbor.native import fingerprint, root
     from scripts.credit_data import extend
 
     inventory = json.loads((root() / "releases" / BANK / "inventory.json").read_text())[
