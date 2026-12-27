@@ -33,6 +33,8 @@ For an **existing bank**, follow the [restart instructions](docs/credit2.md#rest
 
 Docker Compose runs **nine containers** in three projects. The `application` project runs the AI analyst. The `knowledge-platform` stack runs as `harbor-credit2` with the semantic API, Fuseki, and Graph Explorer. The five banking databases run in `data-sources`. Only the semantic API joins the analyst’s internal network and the banking network.
 
+![Docker Desktop showing all nine Harbor containers running, grouped by Compose project under data-sources, harbor-credit2, and application.](docs/images/harbor-credit-docker-desktop.png)
+
 The browser opens two views. The **analyst workspace** runs credit reports. **[Graph Explorer](docs/graph-explorer.md)** shows the bank’s ontology and can read only its definitions. To inspect actual company relationships, choose **Relationships** in the analyst workspace.
 
 1. **Plan the request.** The [AI analyst](demo/analyst.py) serves the workspace on port 8898 and orchestrates tool calls. For a question in plain English, the OpenAI Python SDK inside the container calls the Responses API over HTTPS. The configured model runs in OpenAI Cloud and decides whether to select a report or build a structured query. Report buttons skip the model. Both paths reach the same [semantic layer](harbor/api.py) through its FastAPI REST endpoints or its FastMCP server using the Model Context Protocol (MCP).
