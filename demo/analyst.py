@@ -336,9 +336,11 @@ async def generate(messages, *, schema=None):
     require(config["provider"] == "ollama-validation", "Invalid provider")
     async with httpx.AsyncClient(trust_env=False, timeout=180) as http:
         result = await http.post(
-            "http://host.docker.internal:11434/api/chat"
-            if CONTAINER
-            else "http://127.0.0.1:11434/api/chat",
+            (
+                "http://host.docker.internal:11434/api/chat"
+                if CONTAINER
+                else "http://127.0.0.1:11434/api/chat"
+            ),
             json={
                 "model": config["id"],
                 "stream": False,
@@ -1269,7 +1271,9 @@ def app_for(principal, port, *, provider=generate, audit_path=None, meter=None):
             out = {
                 "error": "The model reached its output limit. No query was submitted."
             }
-        except Exception as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
             out = {
                 "error": "Operation unavailable. Check the service, model and request."
             }

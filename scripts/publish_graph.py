@@ -366,11 +366,13 @@ def issue(reader, folder, write):
     proof = Proof(name, tables)
     idx = folder / (name + ".sqlite")
     with closing(sqlite3.connect(idx)) as ix:
-        ix.executescript("""CREATE TABLE decisions(directory,local_id,status,kyc,reason,candidates,options,may_miss,packet,valid_from,valid_until,recorded,PRIMARY KEY(directory,local_id,valid_from,recorded));
+        ix.executescript(
+            """CREATE TABLE decisions(directory,local_id,status,kyc,reason,candidates,options,may_miss,packet,valid_from,valid_until,recorded,PRIMARY KEY(directory,local_id,valid_from,recorded));
         CREATE INDEX by_packet ON decisions(packet);
         CREATE TABLE directory(kind,id,label,search,packet,valid_from,valid_until,recorded);
         CREATE INDEX by_id ON directory(id);
-        CREATE INDEX by_kind ON directory(kind,packet);""")
+        CREATE INDEX by_kind ON directory(kind,packet);"""
+        )
         if tables.get("operational"):
             ix.execute(
                 "create table binding(name text primary key,generation text not null)"

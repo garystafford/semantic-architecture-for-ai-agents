@@ -367,9 +367,11 @@ class Plan(BaseModel):
             )
             keys.add(k)
         require(
-            all(k.lstrip("-") in keys for k in self.order + [self.rank_by] if k)
-            if self.rank_by
-            else all(k.lstrip("-") in keys for k in self.order),
+            (
+                all(k.lstrip("-") in keys for k in self.order + [self.rank_by] if k)
+                if self.rank_by
+                else all(k.lstrip("-") in keys for k in self.order)
+            ),
             "ordering field",
         )
         return self
@@ -459,13 +461,15 @@ def validate(expr, bindings, depth):
             validate(args[3], bind, depth + 1)
     else:
         require(
-            len(args) == 2
-            if op in SIMPLE
-            else len(args) == 1
-            if op in ("not", "missing", "abs")
-            else len(args) == 3
-            if op == "if"
-            else len(args) >= 2,
+            (
+                len(args) == 2
+                if op in SIMPLE
+                else (
+                    len(args) == 1
+                    if op in ("not", "missing", "abs")
+                    else len(args) == 3 if op == "if" else len(args) >= 2
+                )
+            ),
             "operator arity",
         )
         for a in args:
@@ -822,9 +826,7 @@ def finish(plan, items, book, unknown):
     rows = (
         items.result()
         if isinstance(items, Stream)
-        else aggregate(plan, items, book, unknown)
-        if plan.measures
-        else items
+        else aggregate(plan, items, book, unknown) if plan.measures else items
     )
     for r in rows:
         for k, m in plan.derive.items():

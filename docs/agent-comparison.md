@@ -2,24 +2,24 @@
 
 In the December 25 comparison, 18 independent Codex sessions used GPT-6.2 Sol with medium reasoning and the same 258-group portfolio. Each combination of question and architecture ran once. The results describe this small set of questions. They do not establish a general accuracy rate for a model or architecture.
 
-| Architecture | Agent access | Financially correct | Tool calls | Total session time |
-|---|---|---:|---:|---:|
-| A | Native SQL and MongoDB queries across the five sources | 2/6 | 396 | 1606.9 s |
-| B | The same drivers plus the ontology and published relationships | 5/6 | 551 | 1504.2 s |
-| C | Harbor’s semantic API, with source and graph access inside the service | 6/6 | 167 | 775.4 s |
+| Architecture | Agent access                                                           | Financially correct | Tool calls | Total session time |
+| ------------ | ---------------------------------------------------------------------- | ------------------: | ---------: | -----------------: |
+| A            | Native SQL and MongoDB queries across the five sources                 |                 2/6 |        396 |           1606.9 s |
+| B            | The same drivers plus the ontology and published relationships         |                 5/6 |        551 |           1504.2 s |
+| C            | Harbor’s semantic API, with source and graph access inside the service |                 6/6 |        167 |            775.4 s |
 
 ## Financial accuracy and effort
 
 Each cell gives the financial result, number of agent tool calls, and elapsed seconds. Tool calls include pagination, status checks, and unsuccessful requests. A single semantic API call may execute multiple database queries. The elapsed times include waiting and overlap with other sessions and regression work.
 
-| Question | A · Databases | B · Add ontology and relationships | C · Semantic API |
-|---|---:|---:|---:|
-| Q1. Borrower utilization across systems | Yes · 35 · 115.5 s | Yes · 46 · 146.6 s | Yes · 18 · 41.2 s |
-| Q2. Spanish borrowers with a negative outlook | Yes · 38 · 267.5 s | Yes · 44 · 260.8 s | Yes · 41 · 307.5 s |
-| Q3. Primary and joint borrowing | No · 67 · 239.4 s | Yes · 58 · 233.4 s | Yes · 33 · 136.1 s |
-| Q4. Control groups and named limits | No · 141 · 450.2 s | No · 219 · 316.3 s | Yes · 56 · 156.3 s |
-| Q5. Limit breaches caused by membership changes | No · 75 · 329.0 s | Yes · 86 · 317.8 s | Yes · 5 · 52.3 s |
-| Q6. Reporting coverage for derivatives | No · 40 · 205.4 s | Yes · 98 · 229.2 s | Yes · 14 · 82.0 s |
+| Question                                        |      A · Databases | B · Add ontology and relationships |   C · Semantic API |
+| ----------------------------------------------- | -----------------: | ---------------------------------: | -----------------: |
+| Q1. Borrower utilization across systems         | Yes · 35 · 115.5 s |                 Yes · 46 · 146.6 s |  Yes · 18 · 41.2 s |
+| Q2. Spanish borrowers with a negative outlook   | Yes · 38 · 267.5 s |                 Yes · 44 · 260.8 s | Yes · 41 · 307.5 s |
+| Q3. Primary and joint borrowing                 |  No · 67 · 239.4 s |                 Yes · 58 · 233.4 s | Yes · 33 · 136.1 s |
+| Q4. Control groups and named limits             | No · 141 · 450.2 s |                 No · 219 · 316.3 s | Yes · 56 · 156.3 s |
+| Q5. Limit breaches caused by membership changes |  No · 75 · 329.0 s |                 Yes · 86 · 317.8 s |   Yes · 5 · 52.3 s |
+| Q6. Reporting coverage for derivatives          |  No · 40 · 205.4 s |                 Yes · 98 · 229.2 s |  Yes · 14 · 82.0 s |
 
 The score required one financially correct answer under the published rules. Listing the right amount among unresolved alternatives earned no credit. The requests for official assessments in Q5 and Q6 did not affect this score.
 

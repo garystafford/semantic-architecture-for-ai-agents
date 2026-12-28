@@ -279,15 +279,21 @@ def status(r, day):
     return (
         "cancelled"
         if r["state"] == current["rules"]["calendar"]["cancelled"]
-        else "future"
-        if day < r["start"]
-        else "expired"
-        if not within(
-            day,
-            r["early"] or r["end"],
-            current["rules"]["calendar"]["earlyEnd" if r["early"] else "scheduledEnd"],
+        else (
+            "future"
+            if day < r["start"]
+            else (
+                "expired"
+                if not within(
+                    day,
+                    r["early"] or r["end"],
+                    current["rules"]["calendar"][
+                        "earlyEnd" if r["early"] else "scheduledEnd"
+                    ],
+                )
+                else "active"
+            )
         )
-        else "active"
     )
 
 

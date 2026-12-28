@@ -15,11 +15,17 @@ def test_regression_coverage():
     assert Counter(r["AI used"] for r in rows) == {"yes": 204, "no": 27}
     for channel in ("REST", "MCP"):
         assert Counter(r[channel] for r in rows) == {
-            "matched": 166, "clarified": 4, "withheld": 2, "browser passed": 32,
-            "bad data rejected": 21, "access blocked": 6,
+            "matched": 166,
+            "clarified": 4,
+            "withheld": 2,
+            "browser passed": 32,
+            "bad data rejected": 21,
+            "access blocked": 6,
         }
         assert Counter(r["Full portfolio " + channel] for r in rows) == {
-            "matched": 149, "clarified": 2, "": 80,
+            "matched": 149,
+            "clarified": 2,
+            "": 80,
         }
 
 

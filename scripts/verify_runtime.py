@@ -26,8 +26,7 @@ def check_bundle(bundle):
     require(
         {p.name for p in bundle.iterdir()} == expected
         and all(
-            (bundle / f).is_file() and not (bundle / f).is_symlink()
-            for f in expected
+            (bundle / f).is_file() and not (bundle / f).is_symlink() for f in expected
         ),
         "Unexpected, linked or missing publication files",
     )
@@ -64,8 +63,10 @@ def check_files(home):
         selected.startswith("credit2_")
         and "h16v5port2" in meta.get("credit_releases", [])
         and meta["releases"].get("h16worked", {}).get("domain") == "corporate"
-        and all(meta["releases"].get(name, {}).get("domain") == "corporate"
-                for name in meta["credit_releases"]),
+        and all(
+            meta["releases"].get(name, {}).get("domain") == "corporate"
+            for name in meta["credit_releases"]
+        ),
         "Missing or invalid credit populations",
     )
     return config

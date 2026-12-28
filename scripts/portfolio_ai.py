@@ -225,7 +225,9 @@ async def run(folder, mode, filters):
                     )
                 else:
                     raise ValueError(op)
-        except Exception:  # noqa: BLE001 - preserve the failed receipt and continue the inventory
+        except (
+            Exception
+        ):  # noqa: BLE001 - preserve the failed receipt and continue the inventory
             receipt["failure"] = traceback.format_exc()
         finally:
             path = folder / f"{k}.{ch}.json"
@@ -235,13 +237,17 @@ async def run(folder, mode, filters):
                 k,
                 ch,
                 (
-                    receipt.get("ask", {}).get("plan", {}).get("source"),
-                    len(receipt["rows"]),
-                )
-                if "rows" in receipt
-                else str(
-                    receipt.get("failure") or receipt.get("state") or receipt.get("ask")
-                )[:140],
+                    (
+                        receipt.get("ask", {}).get("plan", {}).get("source"),
+                        len(receipt["rows"]),
+                    )
+                    if "rows" in receipt
+                    else str(
+                        receipt.get("failure")
+                        or receipt.get("state")
+                        or receipt.get("ask")
+                    )[:140]
+                ),
                 flush=True,
             )
 

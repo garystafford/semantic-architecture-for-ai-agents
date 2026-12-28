@@ -49,15 +49,13 @@ class Meter:
     def totals(self):
         with closing(self.db()) as db:
             db.row_factory = sqlite3.Row
-            return dict(
-                db.execute("""SELECT count(*) AS requests,
+            return dict(db.execute("""SELECT count(*) AS requests,
                 coalesce(sum(status='pending'),0) AS pending,
                 coalesce(sum(status='error'),0) AS errors,
                 coalesce(sum(estimate),0) AS estimate,
                 coalesce(sum(reserved),0) AS upper_bound,
                 sum(inputs) AS inputs,sum(cached) AS cached,sum(outputs) AS outputs
-                FROM calls""").fetchone()
-            )
+                FROM calls""").fetchone())
 
     def reserve(self, session, channel, fingerprint):
         with closing(self.db()) as db:

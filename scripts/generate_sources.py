@@ -258,11 +258,11 @@ def group(g, rng, domain, put, *, verified_directory=False, company_names=None):
                 "declarations",
                 key("D"),
                 k,
-                "incomplete"
-                if case and g % 16 == 3 and j == 2
-                else "complete"
-                if disclosed
-                else "none",
+                (
+                    "incomplete"
+                    if case and g % 16 == 3 and j == 2
+                    else "complete" if disclosed else "none"
+                ),
                 ",".join(disclosed),
                 born,
                 OPEN,
@@ -450,9 +450,11 @@ def group(g, rng, domain, put, *, verified_directory=False, company_names=None):
                 kind = (
                     "reversal"
                     if reverse
-                    else ("draw" if delta >= 0 else "repayment")
-                    if product == "servicing"
-                    else ("deposit" if delta >= 0 else "withdrawal")
+                    else (
+                        ("draw" if delta >= 0 else "repayment")
+                        if product == "servicing"
+                        else ("deposit" if delta >= 0 else "withdrawal")
+                    )
                 )
                 purpose = (
                     pick(["invoice", "scheduled", "transfer"]) if chance(0.18) else ""
@@ -469,9 +471,11 @@ def group(g, rng, domain, put, *, verified_directory=False, company_names=None):
                     kind,
                     reverse,
                     purpose,
-                    "core/" + pick(locals_)["core"][0]
-                    if purpose and chance(0.5)
-                    else "",
+                    (
+                        "core/" + pick(locals_)["core"][0]
+                        if purpose and chance(0.5)
+                        else ""
+                    ),
                     booked,
                 )
                 prev = delta
@@ -612,9 +616,11 @@ def group(g, rng, domain, put, *, verified_directory=False, company_names=None):
                 facility,
                 borrower,
                 bridge,
-                "personal"
-                if retail
-                else pick(["revolver", "working_capital", "trade_finance"]),
+                (
+                    "personal"
+                    if retail
+                    else pick(["revolver", "working_capital", "trade_finance"])
+                ),
                 c,
                 cap,
                 maturity,

@@ -116,7 +116,9 @@ def main():
                                 > 60
                             ):
                                 verified[(name, source)] = time.monotonic()
-                    except Exception as exc:  # noqa: BLE001 - keep healthy sources available during a source outage
+                    except (
+                        Exception
+                    ) as exc:  # noqa: BLE001 - keep healthy sources available during a source outage
                         print(
                             "withheld",
                             name,

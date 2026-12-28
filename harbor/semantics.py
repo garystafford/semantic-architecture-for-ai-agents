@@ -74,11 +74,13 @@ def distribute(facility, legs, weights):
         {
             "branch": k,
             "drawn_usd": v,
-            "allocated_usd": compute(
-                "balances", "branchContribution", drawn=v, allocated=allocations[k]
-            )
-            if permitted
-            else None,
+            "allocated_usd": (
+                compute(
+                    "balances", "branchContribution", drawn=v, allocated=allocations[k]
+                )
+                if permitted
+                else None
+            ),
             "weight_bp": w.get(k) if permitted else None,
         }
         for k, v in drawn.items()
@@ -1033,22 +1035,29 @@ class World:
         gross = None if issues or missing else known
         p.update(
             **exposures,
-            known_usd=known
-            if gross is not None or P["rules"]["exposure"]["showKnownWhenIncomplete"]
-            else None,
+            known_usd=(
+                known
+                if gross is not None
+                or P["rules"]["exposure"]["showKnownWhenIncomplete"]
+                else None
+            ),
             gross_usd=gross,
             scope=scope,
             limit_usd=cap,
-            headroom_usd=compute("limits", "headroom", cap=cap, observed=gross)
-            if cap
-            else None,
-            facility_count=None
-            if any(self.unknown[k, "lines"] for k in ids)
-            else len(rel["lines"]),
+            headroom_usd=(
+                compute("limits", "headroom", cap=cap, observed=gross) if cap else None
+            ),
+            facility_count=(
+                None
+                if any(self.unknown[k, "lines"] for k in ids)
+                else len(rel["lines"])
+            ),
             members=len(ids),
-            collateral_usd=None
-            if line_issues or any(r["usd"] is None for r in rel["pledges"])
-            else sum(r["usd"] for r in rel["pledges"]),
+            collateral_usd=(
+                None
+                if line_issues or any(r["usd"] is None for r in rel["pledges"])
+                else sum(r["usd"] for r in rel["pledges"])
+            ),
             attribution_issue=", ".join(
                 filter(
                     None,

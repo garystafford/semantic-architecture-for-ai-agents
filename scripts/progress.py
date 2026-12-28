@@ -110,7 +110,9 @@ def signal_source(source):
     for name in profile():
         try:
             pulse(name, source)
-        except Exception as exc:  # noqa: BLE001 - an unavailable source must miss its own heartbeat
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 - an unavailable source must miss its own heartbeat
             print("stalled", name, source, type(exc).__name__, flush=True)
 
 

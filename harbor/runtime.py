@@ -477,11 +477,11 @@ class Runtime:
             "inventory_version": self.meta["releases"][release]["manifest"],
             "predicate_unknown": unknown,
             "rows_with_nulls": problems,
-            "status": "partial"
-            if unknown or problems or (scan_book and (missing or unassigned))
-            else "complete"
-            if items
-            else "empty",
+            "status": (
+                "partial"
+                if unknown or problems or (scan_book and (missing or unassigned))
+                else "complete" if items else "empty"
+            ),
             "intent": plan.interpretation,
             "plan_id": digest(plan.model_dump()),
             "sources": sorted({r[0] for r in audit}),
@@ -507,15 +507,17 @@ class Runtime:
             definitions = {k: explanation(k, day, cut) for k in names}
             summary.update(
                 binding=credit_catalog.VERSION,
-                definition=definitions[names[0]]
-                if names
-                else {
-                    "measure": "source observation",
-                    "source": plan.source,
-                    "as_of": day,
-                    "known_by": cut,
-                    "edition": credit_catalog.VERSION,
-                },
+                definition=(
+                    definitions[names[0]]
+                    if names
+                    else {
+                        "measure": "source observation",
+                        "source": plan.source,
+                        "as_of": day,
+                        "known_by": cut,
+                        "edition": credit_catalog.VERSION,
+                    }
+                ),
                 definitions=definitions,
                 fields=sorted(fields),
                 population=plan.source,

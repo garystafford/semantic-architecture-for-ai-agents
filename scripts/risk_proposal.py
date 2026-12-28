@@ -39,7 +39,8 @@ def install(name):
             f"GRANT INSERT(event,author,instruction), SELECT ON {table}_requests TO {author}"
         )
         con.execute(f"GRANT SELECT ON {table}_requests TO w_{name}_risk")
-        con.execute(f"""CREATE OR REPLACE FUNCTION public.{table}_guard() RETURNS trigger
+        con.execute(
+            f"""CREATE OR REPLACE FUNCTION public.{table}_guard() RETURNS trigger
           LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
           DECLARE approval jsonb := NEW.payload::jsonb -> 'instruction';
           BEGIN
@@ -48,9 +49,12 @@ def install(name):
                  AND author <> approval->>'actor' AND instruction = approval - 'actor'
             ) THEN RAISE EXCEPTION 'Independent risk proposal required'; END IF;
             RETURN NEW;
-          END $$""")
-        con.execute(f"""CREATE OR REPLACE TRIGGER require_proposal BEFORE INSERT ON {table}
-            FOR EACH ROW EXECUTE FUNCTION public.{table}_guard()""")
+          END $$"""
+        )
+        con.execute(
+            f"""CREATE OR REPLACE TRIGGER require_proposal BEFORE INSERT ON {table}
+            FOR EACH ROW EXECUTE FUNCTION public.{table}_guard()"""
+        )
 
 
 def submitter(name):
@@ -108,5 +112,9 @@ def confirm(db, request):
 
 if __name__ == "__main__":
     os.umask(0o077)
-    request = json.load(sys.stdin) if sys.argv[2] == "-" else json.loads(Path(sys.argv[2]).read_text())
+    request = (
+        json.load(sys.stdin)
+        if sys.argv[2] == "-"
+        else json.loads(Path(sys.argv[2]).read_text())
+    )
     submit(sys.argv[1], request)

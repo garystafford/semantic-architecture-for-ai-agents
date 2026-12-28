@@ -27,10 +27,13 @@ async def run(phase, item=None):
         return
 
     # Only these two fixtures in the isolated example can be withheld.
-    path = root() / {
-        "receipt": f"receipts/{NAME}/trading/1",
-        "register": f"register/{NAME}/0/marks.gz",
-    }[item]
+    path = (
+        root()
+        / {
+            "receipt": f"receipts/{NAME}/trading/1",
+            "register": f"register/{NAME}/0/marks.gz",
+        }[item]
+    )
     saved = path.with_suffix(".hold")
     if phase == "hide":
         if saved.exists():

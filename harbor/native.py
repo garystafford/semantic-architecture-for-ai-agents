@@ -101,18 +101,20 @@ class Reader:
                     password = self.local_secret(user)
                 params = {
                     "host": system if networked else "127.0.0.1",
-                    "port": internal
-                    if networked
-                    else int(
-                        os.getenv(
-                            "ESI_"
-                            + {
-                                "kyc": "MONGO",
-                                "trading": "CLICKHOUSE",
-                                "lending": "MYSQL",
-                            }.get(system, system.upper())
-                            + "_PORT",
-                            external,
+                    "port": (
+                        internal
+                        if networked
+                        else int(
+                            os.getenv(
+                                "ESI_"
+                                + {
+                                    "kyc": "MONGO",
+                                    "trading": "CLICKHOUSE",
+                                    "lending": "MYSQL",
+                                }.get(system, system.upper())
+                                + "_PORT",
+                                external,
+                            )
                         )
                     ),
                     "password": password,
@@ -133,9 +135,9 @@ class Reader:
                             **params,
                             user=user,
                             database=system,
-                            init_command=None
-                            if owner
-                            else "SET SESSION TRANSACTION READ ONLY",
+                            init_command=(
+                                None if owner else "SET SESSION TRANSACTION READ ONLY"
+                            ),
                             read_timeout=31,
                         )
                     )
@@ -150,9 +152,11 @@ class Reader:
                             **params,
                             user=user,
                             dbname=system,
-                            options=""
-                            if owner
-                            else "-c default_transaction_read_only=on -c search_path=pg_catalog,public",
+                            options=(
+                                ""
+                                if owner
+                                else "-c default_transaction_read_only=on -c search_path=pg_catalog,public"
+                            ),
                         )
                     )
             yield self

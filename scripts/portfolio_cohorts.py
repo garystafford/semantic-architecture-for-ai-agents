@@ -52,9 +52,7 @@ def slice_records(data, ids):
         base = (
             "lines"
             if t in ("security", "weights")
-            else "trades"
-            if t == "marks"
-            else "accounts"
+            else "trades" if t == "marks" else "accounts"
         )
         add(
             t,

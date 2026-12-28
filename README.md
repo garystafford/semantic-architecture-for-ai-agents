@@ -32,12 +32,12 @@ For an **existing operational bank**, use `deployment/operational start`. Use `d
 
 [Full-size SVG](docs/images/harbor-credit-architecture.svg) · [PNG](docs/images/harbor-credit-architecture.png) · [Follow a payment and an ownership change](docs/operational.md#follow-one-change)
 
-| Docker Compose project | Containers | Responsibility |
-|---|---:|---|
-| [harbor7-application](compose.operational-application.yaml) | 1 | The [analyst](demo/analyst.py) serves the browser and calls the semantic layer through REST or the Model Context Protocol (MCP). |
-| [harbor7-platform](compose.operational-platform.yaml) | 4 | The semantic API, graph sync worker, Apache Jena Fuseki, and Graph Explorer share a private network. |
-| [harbor7-data](compose.operational-data.yaml) | 5 | KYC uses MongoDB, Core and Risk use separate PostgreSQL instances, Lending uses MySQL, and Trading uses ClickHouse. |
-| [harbor7-simulation](compose.operational-simulation.yaml) | 1 | The simulator accepts operator instructions and checks progress in each source. It connects only to the banking network and exposes no port. |
+| Docker Compose project                                      | Containers | Responsibility                                                                                                                               |
+| ----------------------------------------------------------- | ---------: | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [harbor7-application](compose.operational-application.yaml) |          1 | The [analyst](demo/analyst.py) serves the browser and calls the semantic layer through REST or the Model Context Protocol (MCP).             |
+| [harbor7-platform](compose.operational-platform.yaml)       |          4 | The semantic API, graph sync worker, Apache Jena Fuseki, and Graph Explorer share a private network.                                         |
+| [harbor7-data](compose.operational-data.yaml)               |          5 | KYC uses MongoDB, Core and Risk use separate PostgreSQL instances, Lending uses MySQL, and Trading uses ClickHouse.                          |
+| [harbor7-simulation](compose.operational-simulation.yaml)   |          1 | The simulator accepts operator instructions and checks progress in each source. It connects only to the banking network and exposes no port. |
 
 **What happens when a record changes?** The [simulator](scripts/source_event.py) writes the authorized event to the owning database and saves a receipt. The [worker](harbor/change_worker.py) reads change notices and publishes dated relationships and identity matches to Fuseki. Balances and valuations stay in their source systems. The [monitor](scripts/progress.py) checks each source against its receipts and records how far reporting can safely proceed.
 
@@ -52,10 +52,10 @@ The operational profile disables paid inference. The analyst's report controls w
 **No.** The group’s 11 companies have $370.83 million in gross exposure, including $89.98 million in unused credit. Halving that portion still leaves Bennett **$840,392 over its limit**.
 
 | Reduction in unused commitments | Gross exposure | Position against the $325M limit |
-|---|---:|---:|
-| None | $370,831,100 | $45,831,100 over |
-| 50% | $325,840,392 | $840,392 over |
-| 55% | $321,341,322 | $3,658,678 under |
+| ------------------------------- | -------------: | -------------------------------: |
+| None                            |   $370,831,100 |                 $45,831,100 over |
+| 50%                             |   $325,840,392 |                    $840,392 over |
+| 55%                             |   $321,341,322 |                 $3,658,678 under |
 
 Gross exposure includes full credit commitments, active guarantees at face value, and positive trading valuations. Each credit line already includes its drawn balance.
 
@@ -70,11 +70,11 @@ Gross exposure includes full credit commitments, active guarantees at face value
 
 The [operational results](docs/operational-verification.md) cover the earlier deployment with a host monitor. The move to the eleventh container has no new regression run. The [CI workflow](.github/workflows/unit-tests.yml) covers offline tests. The following studies used the reference release.
 
-| Evidence | What it covers |
-|---|---|
-| [Architecture comparison](docs/agent-comparison.md) | Six questions in 18 Codex sessions. Financial accuracy, tool calls, and elapsed time for each answer. |
-| [Portfolio regression](docs/credit2-regression.md) · [231 case results](docs/regression-results.csv) | The policy revision passed 204 AI scenarios and 27 controls through both interfaces after retries. The earlier hosted run is reported separately. |
-| [Policy verification](docs/credit-policy-results.md) · [40 implementation findings](docs/harbor-rule-verification.md) | Calculation rules, permissions, data quality, changes to published policy, and rollback. |
+| Evidence                                                                                                              | What it covers                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Architecture comparison](docs/agent-comparison.md)                                                                   | Six questions in 18 Codex sessions. Financial accuracy, tool calls, and elapsed time for each answer.                                             |
+| [Portfolio regression](docs/credit2-regression.md) · [231 case results](docs/regression-results.csv)                  | The policy revision passed 204 AI scenarios and 27 controls through both interfaces after retries. The earlier hosted run is reported separately. |
+| [Policy verification](docs/credit-policy-results.md) · [40 implementation findings](docs/harbor-rule-verification.md) | Calculation rules, permissions, data quality, changes to published policy, and rollback.                                                          |
 
 The recorded studies and regression runs are separate from PR checks. The repository contains the synthetic data generators and test code. Local credentials, database volumes, model sessions, and private regression receipts stay outside Git.
 

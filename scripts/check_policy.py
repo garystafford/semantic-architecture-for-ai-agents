@@ -215,9 +215,11 @@ async def verify(stage, baseline, destination):
                 "acquired_share_pct",
             ]
         ],
-        [11, 3, 61153780, 295989485, 20.66]
-        if joint
-        else [11, 3, 60813974, 268383620, 22.66],
+        (
+            [11, 3, 61153780, 295989485, 20.66]
+            if joint
+            else [11, 3, 60813974, 268383620, 22.66]
+        ),
     )
     if full:
         old = {

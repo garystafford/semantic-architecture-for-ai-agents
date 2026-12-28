@@ -36,12 +36,14 @@ def home(tmp_path):
         }
     manifest = folder / "manifest.json"
     manifest.write_text(
-        json.dumps({
-            "bundle": "credit2_docker",
-            "graph": sha(graph),
-            "releases": releases,
-            "credit_releases": ["h16v5port2"],
-        })
+        json.dumps(
+            {
+                "bundle": "credit2_docker",
+                "graph": sha(graph),
+                "releases": releases,
+                "credit_releases": ["h16v5port2"],
+            }
+        )
     )
     (tmp_path / "credit2.env").write_text(
         f"APP_BUNDLE=credit2_docker\nMANIFEST_ID={sha(manifest)}\nGRAPH_VERSION={sha(graph)}\n"
@@ -69,9 +71,9 @@ def test_runtime_binding(home, mismatch):
                 200,
                 json={
                     "ready": True,
-                    "manifest": "other"
-                    if mismatch == "manifest"
-                    else config["MANIFEST_ID"],
+                    "manifest": (
+                        "other" if mismatch == "manifest" else config["MANIFEST_ID"]
+                    ),
                 },
             )
         if request.url.path == "/health":
@@ -126,7 +128,11 @@ def test_only_published_readers_and_no_staging_volumes(home, keys, monkeypatch):
 
     def docker(*args, env):
         assert args[:5] == (
-            "compose", "-p", "harbor-credit2", "-f", "compose.knowledge-platform.yaml"
+            "compose",
+            "-p",
+            "harbor-credit2",
+            "-f",
+            "compose.knowledge-platform.yaml",
         )
         assert env["HC16_HOME"] == str(home.resolve())
         assert env["EXPLORER_UID"] == str((keys / "graph").stat().st_uid)
@@ -245,10 +251,7 @@ def test_demo_install_rejects_existing_volumes(tmp_path):
         capture_output=True,
         text=True,
     )
-    assert (
-        result.returncode == 1
-        and "Existing data-sources volumes" in result.stderr
-    )
+    assert result.returncode == 1 and "Existing data-sources volumes" in result.stderr
 
 
 def test_fresh_install_loads_and_publishes_both_credit_examples(tmp_path, monkeypatch):

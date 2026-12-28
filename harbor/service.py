@@ -111,13 +111,13 @@ def _scenario(r, percent, assess):
     if assess:
         out.update(
             limit_usd=cap,
-            headroom_usd=compute("limits", "headroom", cap=cap, observed=new)
-            if cap
-            else None,
+            headroom_usd=(
+                compute("limits", "headroom", cap=cap, observed=new) if cap else None
+            ),
             breach=qualifies("limit", {"excess": max(0, new - cap)}) if cap else None,
-            excess_usd=compute("limits", "excess", cap=cap, observed=new)
-            if cap
-            else None,
+            excess_usd=(
+                compute("limits", "excess", cap=cap, observed=new) if cap else None
+            ),
             decision="assessed" if cap else "no verified applicable approval",
         )
     return out
@@ -367,7 +367,9 @@ class Service:
                     "UPDATE jobs SET state='completed',checksum=? WHERE id=?",
                     (checksum, jid),
                 )
-        except Exception as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
             message = (
                 "access changed"
                 if isinstance(exc, Denied)
@@ -545,23 +547,25 @@ class Service:
                 "sources": sources,
                 "credit_releases": credit_releases,
                 "credit_views": credit_catalog.VIEWS if credit_releases else {},
-                "business_policy": {
-                    "edition": P["id"] + "@" + credit_catalog.VERSION[:12],
-                    "binding": credit_catalog.VERSION,
-                    "basis": P["attribution"],
-                    "measures": P["measures"],
-                    "reports": P["reports"],
-                    "rules": P["rules"],
-                    "conditions": P["conditions"],
-                    "effective": P["effective"],
-                    "until": P["until"],
-                    "recorded": P["recorded"],
-                    "rating": P["rating"],
-                    "gross": P["gross"],
-                    "currency": P["currency"],
-                }
-                if credit_releases
-                else {},
+                "business_policy": (
+                    {
+                        "edition": P["id"] + "@" + credit_catalog.VERSION[:12],
+                        "binding": credit_catalog.VERSION,
+                        "basis": P["attribution"],
+                        "measures": P["measures"],
+                        "reports": P["reports"],
+                        "rules": P["rules"],
+                        "conditions": P["conditions"],
+                        "effective": P["effective"],
+                        "until": P["until"],
+                        "recorded": P["recorded"],
+                        "rating": P["rating"],
+                        "gross": P["gross"],
+                        "currency": P["currency"],
+                    }
+                    if credit_releases
+                    else {}
+                ),
                 "release_id": self.rt.version,
                 "operations": ["discover", "query", "status", "cancel", "page"]
                 + (
@@ -587,9 +591,11 @@ class Service:
                         "peer_share",
                     ]
                 ),
-                "versions": {"graph": self.rt.gid, "schema": self.rt.meta["catalog"]}
-                if not limited
-                else {},
+                "versions": (
+                    {"graph": self.rt.gid, "schema": self.rt.meta["catalog"]}
+                    if not limited
+                    else {}
+                ),
             }
             if requested:
                 cols = fields(requested)
@@ -605,22 +611,30 @@ class Service:
                     cols = {col for col in cols - DECISIONS if "utilization" not in col}
                 out.update(
                     fields=sorted(cols),
-                    relations={}
-                    if limited or role == "relationship"
-                    else {
-                        k: v
-                        for k, v in RELS.get(requested, {}).items()
-                        if v != "limits" or role != "scenario"
-                    },
+                    relations=(
+                        {}
+                        if limited or role == "relationship"
+                        else {
+                            k: v
+                            for k, v in RELS.get(requested, {}).items()
+                            if v != "limits" or role != "scenario"
+                        }
+                    ),
                     key=KEYS.get(
                         requested,
-                        [credit_catalog.VIEWS[requested].split()[0]]
-                        if requested in credit_catalog.VIEWS
-                        else ["party"]
-                        if requested == "groups"
-                        else ["party", "currency"]
-                        if requested == "movements"
-                        else ["facility", "branch"],
+                        (
+                            [credit_catalog.VIEWS[requested].split()[0]]
+                            if requested in credit_catalog.VIEWS
+                            else (
+                                ["party"]
+                                if requested == "groups"
+                                else (
+                                    ["party", "currency"]
+                                    if requested == "movements"
+                                    else ["facility", "branch"]
+                                )
+                            )
+                        ),
                     ),
                     authority=SOURCE.get(requested, "semantic layer"),
                 )
@@ -871,9 +885,11 @@ class Service:
                                     (nxt, ticket, start + len(shown), j["checksum"]),
                                 )
                             out = {
-                                "summary": result["summary"]
-                                if role != "relationship"
-                                else {"status": result["summary"]["status"]},
+                                "summary": (
+                                    result["summary"]
+                                    if role != "relationship"
+                                    else {"status": result["summary"]["status"]}
+                                ),
                                 "plan": plan.model_dump(),
                                 "total": len(rows),
                                 "offset": start,
@@ -919,9 +935,9 @@ class Service:
                                 "invalid evidence page",
                             )
                             out = {
-                                "next_evidence_offset": start + 100
-                                if start + 100 < len(lineage)
-                                else None,
+                                "next_evidence_offset": (
+                                    start + 100 if start + 100 < len(lineage) else None
+                                ),
                                 "plan": plan.model_dump(),
                                 "result": displayed(r, plan),
                                 "source_keys": r["_ref"][1:] if r.get("_ref") else None,
