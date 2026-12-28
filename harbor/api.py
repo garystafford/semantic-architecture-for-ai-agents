@@ -49,11 +49,15 @@ def create_app(service=None):
             return {"error": "Access denied"}, 403
         except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
             return {
-                "error": str(exc)[:128]
-                if type(exc) == ValueError
-                else "Invalid request. Check discovery and plan bindings."
+                "error": (
+                    str(exc)[:128]
+                    if type(exc) == ValueError
+                    else "Invalid request. Check discovery and plan bindings."
+                )
             }, 422
-        except Exception:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+        except (
+            Exception
+        ):  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
             return {"error": "Unavailable"}, 503
 
     def mcp_tool(ctx, op, **args):
@@ -226,7 +230,9 @@ def create_app(service=None):
         try:
             svc.rt.graph([]).reference(MONTHS[-1])
             return {"ready": True, "manifest": svc.rt.version}
-        except Exception:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+        except (
+            Exception
+        ):  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
             return JSONResponse({"ready": False}, status_code=503)
 
     @app.post("/v2/{operation}")

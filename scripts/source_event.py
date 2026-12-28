@@ -223,9 +223,9 @@ def make(name, req, history):
                 "value_day": effective,
                 "delta": delta,
                 "currency": account["currency"],
-                "event_type": "reversal"
-                if reversal
-                else ("draw" if delta > 0 else "repayment"),
+                "event_type": (
+                    "reversal" if reversal else ("draw" if delta > 0 else "repayment")
+                ),
                 "reversal": reversal,
                 "purpose": req["reason"],
                 "counterparty": "",

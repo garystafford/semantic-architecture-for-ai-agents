@@ -257,13 +257,20 @@ def direct(key, a):
         reason = (
             "missing review"
             if not top
-            else "tied reviews"
-            if len(top) > 1
-            else "withdrawn"
-            if top[0][6] != "active"
-            else "stale"
-            if (date.fromisoformat(day) - date.fromisoformat(newest)).days > 365
-            else None
+            else (
+                "tied reviews"
+                if len(top) > 1
+                else (
+                    "withdrawn"
+                    if top[0][6] != "active"
+                    else (
+                        "stale"
+                        if (date.fromisoformat(day) - date.fromisoformat(newest)).days
+                        > 365
+                        else None
+                    )
+                )
+            )
         )
         grade = top[0][2] if not reason else None
         return rows(

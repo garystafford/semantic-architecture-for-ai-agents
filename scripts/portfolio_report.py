@@ -247,9 +247,11 @@ def run(args):
             basis = (
                 "Portfolio subset"
                 if k.startswith("U2.") or k == "U1.summary"
-                else "Full portfolio and successor"
-                if k == "U4.rollover"
-                else "Full portfolio"
+                else (
+                    "Full portfolio and successor"
+                    if k == "U4.rollover"
+                    else "Full portfolio"
+                )
             )
         elif k in corporate:
             basis = "Corporate boundary case plus full portfolio"

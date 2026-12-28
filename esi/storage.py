@@ -56,17 +56,20 @@ def mongo():
         int(os.getenv("ESI_MONGO_PORT", "27018")),
         username="esi_app",
         password=(
-            Path(
-                os.getenv(
-                    "HARBOR_OPERATOR_DIR", Path(os.environ["HC16_HOME"]) / "operator"
+            (
+                Path(
+                    os.getenv(
+                        "HARBOR_OPERATOR_DIR",
+                        Path(os.environ["HC16_HOME"]) / "operator",
+                    )
                 )
+                / "mongo_app.secret"
             )
-            / "mongo_app.secret"
-        )
-        .read_text()
-        .strip()
-        if os.getenv("HARBOR_OPERATIONAL") == "1"
-        else os.getenv("ESI_MONGO_APP_PASSWORD") or local_password("mongo_app"),
+            .read_text()
+            .strip()
+            if os.getenv("HARBOR_OPERATIONAL") == "1"
+            else os.getenv("ESI_MONGO_APP_PASSWORD") or local_password("mongo_app")
+        ),
         authSource="kyc",
         serverSelectionTimeoutMS=5000,
     )

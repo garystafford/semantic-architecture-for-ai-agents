@@ -64,11 +64,11 @@ class Stream:
                     b[alias] /= b["_count"]
                 b.setdefault(
                     alias,
-                    current["rules"]["aggregate"]["emptySum"]
-                    if m[0] == "sum"
-                    else 0
-                    if m[0] == "count"
-                    else None,
+                    (
+                        current["rules"]["aggregate"]["emptySum"]
+                        if m[0] == "sum"
+                        else 0 if m[0] == "count" else None
+                    ),
                 )
         return list(self.buckets.values())
 

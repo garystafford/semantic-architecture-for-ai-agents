@@ -262,9 +262,11 @@ def positions(data, identity, day, cut, manifest, rules):
                 party=debtor,
                 company=names.get(debtor),
                 _parties=parties,
-                co_borrowers=", ".join(sorted(names[b] for b in parties - {debtor}))
-                if None not in parties
-                else None,
+                co_borrowers=(
+                    ", ".join(sorted(names[b] for b in parties - {debtor}))
+                    if None not in parties
+                    else None
+                ),
                 bank_principal_minor=bank_amounts(
                     balance, parts[f], P["participation"]["funded"], rules["bank"]
                 )[0],
@@ -272,9 +274,11 @@ def positions(data, identity, day, cut, manifest, rules):
                 liability=o["liability"],
                 currency=currency,
                 principal_minor=balance,
-                status="verified"
-                if balance is not None and None not in parties
-                else "incomplete",
+                status=(
+                    "verified"
+                    if balance is not None and None not in parties
+                    else "incomplete"
+                ),
             )
         drawn = add(amounts) if obs else None
         limit = line["committed"]
@@ -316,9 +320,11 @@ def positions(data, identity, day, cut, manifest, rules):
             excess_minor=excess,
             bank_share_minor=share,
             retained_minor=retained,
-            status="verified"
-            if None not in parties and None not in (free, share, retained)
-            else "incomplete",
+            status=(
+                "verified"
+                if None not in parties and None not in (free, share, retained)
+                else "incomplete"
+            ),
         )
     return result, debts
 
@@ -439,11 +445,11 @@ def security(data, debts, day, rules):
                 lending=True,
                 trading=bool(posted[asset]),
                 allocated_minor=used,
-                status="shared with Trading - withheld"
-                if posted[asset]
-                else "allocated"
-                if valid
-                else "review",
+                status=(
+                    "shared with Trading - withheld"
+                    if posted[asset]
+                    else "allocated" if valid else "review"
+                ),
             )
         )
     return assigned, results
@@ -582,14 +588,16 @@ def protection(data, debts, day, rules):
             recognized_minor=recognized,
             residual_minor=residual,
             obligations=len(ids),
-            borrowers=", ".join(sorted(names[p] for p in parties))
-            if parties and None not in parties
-            else None,
-            status="incomplete"
-            if contractual is None or None in parties
-            else "contractual only"
-            if recognized is None
-            else "recognized",
+            borrowers=(
+                ", ".join(sorted(names[p] for p in parties))
+                if parties and None not in parties
+                else None
+            ),
+            status=(
+                "incomplete"
+                if contractual is None or None in parties
+                else "contractual only" if recognized is None else "recognized"
+            ),
         )
 
 
@@ -750,9 +758,11 @@ def portfolios(data, identity, day, rules):
                 (p["legal_name"] for p in data["parties"] if p["party"] == party), None
             ),
             netted_minor=netted,
-            offset_minor=compute("netting", "offset", positive=positive, netted=netted)
-            if valid
-            else None,
+            offset_minor=(
+                compute("netting", "offset", positive=positive, netted=netted)
+                if valid
+                else None
+            ),
             variation_minor=margin["variation"] if margin else None,
             currency=currency,
             trade_count=len(live),
@@ -805,14 +815,16 @@ def dependencies(data, identity, people, day, rules):
             basis=d["basis"],
             numerator=d["numerator"],
             denominator=d["denominator"],
-            concentration_pct=compute(
-                "dependency",
-                "percentage",
-                numerator=d["numerator"],
-                denominator=d["denominator"],
-            )
-            if reliable
-            else None,
+            concentration_pct=(
+                compute(
+                    "dependency",
+                    "percentage",
+                    numerator=d["numerator"],
+                    denominator=d["denominator"],
+                )
+                if reliable
+                else None
+            ),
             replaceable=bool(d["replaceable"]),
             common_control=roots[0] == roots[1] if None not in roots else None,
             connected=bool(scopes),
@@ -880,12 +892,14 @@ def groups(
                         ):
                             return None, []
         value = add(
-            amount(
-                f[field] * P["rules"]["fx"]["minorPerMajor"],
-                rates.get(f["currency"], {}).get("rate"),
+            (
+                amount(
+                    f[field] * P["rules"]["fx"]["minorPerMajor"],
+                    rates.get(f["currency"], {}).get("rate"),
+                )
+                if f[field] is not None
+                else None
             )
-            if f[field] is not None
-            else None
             for f in selected
         )
         return value, sorted(f["facility"] for f in selected)
@@ -970,11 +984,13 @@ def groups(
             prior_members_minor=prior_total,
             membership_effect_minor=delta,
             discrepancy=bool(disputed),
-            escalation=P["limit"]["escalate"]
-            if (disputed and P["rules"]["limits"]["escalateOnDisagreement"])
-            or observed is None
-            or action == P["limit"]["states"]["uncertain"]
-            else action,
+            escalation=(
+                P["limit"]["escalate"]
+                if (disputed and P["rules"]["limits"]["escalateOnDisagreement"])
+                or observed is None
+                or action == P["limit"]["states"]["uncertain"]
+                else action
+            ),
             status=action,
         )
 

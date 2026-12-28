@@ -6,15 +6,15 @@ In the analyst workspace, **Facility utilization** shows both the primary borrow
 
 ## What the release contains
 
-| Reviewed file | Purpose |
-|---|---|
-| [Bank definitions](../harbor/knowledge/bank.ttl) | Roles, claims, security interests and relationship endpoints. The existing Finance ontology supplies transitive control. |
-| [Business policies](../harbor/knowledge/policy.json) | Measure definitions, sources, inclusion rules, rounding, time limits, thresholds and decision tables. |
-| [Credit terms](../harbor/knowledge/terms.ttl) | Bank, component, role names, model parameters and other contract terms. |
-| [Reference data](../harbor/knowledge/reference.json) | Closing calendar, dated classifications, rating grades, labels and definitions. |
+| Reviewed file                                              | Purpose                                                                                                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| [Bank definitions](../harbor/knowledge/bank.ttl)           | Roles, claims, security interests and relationship endpoints. The existing Finance ontology supplies transitive control.            |
+| [Business policies](../harbor/knowledge/policy.json)       | Measure definitions, sources, inclusion rules, rounding, time limits, thresholds and decision tables.                               |
+| [Credit terms](../harbor/knowledge/terms.ttl)              | Bank, component, role names, model parameters and other contract terms.                                                             |
+| [Reference data](../harbor/knowledge/reference.json)       | Closing calendar, dated classifications, rating grades, labels and definitions.                                                     |
 | [Restricted controls](../harbor/knowledge/restricted.json) | Matching thresholds, role projections and disclosure safeguards. These are excluded from the public ontology and discovery payload. |
-| [Private bindings](../harbor/knowledge/bindings.json) | Native projections and authorized paths for the planner and credit reports. |
-| [Publication checks](../scripts/credit-measures.ttl) | Required fields and cardinalities for definitions and editions. |
+| [Private bindings](../harbor/knowledge/bindings.json)      | Native projections and authorized paths for the planner and credit reports.                                                         |
+| [Publication checks](../scripts/credit-measures.ttl)       | Required fields and cardinalities for definitions and editions.                                                                     |
 
 The policy publisher creates a new release directory. The manifest binds the exact definitions, private mappings, reference data, source inventories, identity indexes and Fuseki graph. Its externally pinned SHA-256 identifies the deployment. The edition displayed in reports combines a readable family name with a prefix of the knowledge digest. A policy-only publication retains the original source inventory identifier. It cannot change financial records.
 
@@ -45,13 +45,13 @@ python -m scripts.check_policy primary "$baseline_trace" "$evidence/primary.json
 
 Repeat with the corresponding release mounted for each stage. The test variants each change one field from the primary edition. Use a fresh output file every time.
 
-| Stage | Single change | Expected result |
-|---|---|---|
-| primary | Default edition | All six banking questions and every group match the reference. |
-| joint | attribution = liable | The third facility counts once. Group limit and derivatives results remain unchanged. |
-| rating | rating.days = 0 | Only same-day ratings qualify. The older example rating becomes stale. |
-| run | derivatives.scenario = stress | The base runs cannot certify future exposure. Missing amounts remain unknown. |
-| rollback | Restore primary | Original binding, balances, rating, limit and derivatives results return. |
+| Stage    | Single change                 | Expected result                                                                       |
+| -------- | ----------------------------- | ------------------------------------------------------------------------------------- |
+| primary  | Default edition               | All six banking questions and every group match the reference.                        |
+| joint    | attribution = liable          | The third facility counts once. Group limit and derivatives results remain unchanged. |
+| rating   | rating.days = 0               | Only same-day ratings qualify. The older example rating becomes stale.                |
+| run      | derivatives.scenario = stress | The base runs cannot certify future exposure. Missing amounts remain unknown.         |
+| rollback | Restore primary               | Original binding, balances, rating, limit and derivatives results return.             |
 
 These are deterministic service checks. They do not exercise language model planning. The [verification results](credit-policy-results.md) report the scope separately.
 

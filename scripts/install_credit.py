@@ -12,7 +12,9 @@ from scripts.publish_graph import publish
 
 def install():
     require(
-        not any((root() / name).exists() for name in ("releases", "bundles", "secrets")),
+        not any(
+            (root() / name).exists() for name in ("releases", "bundles", "secrets")
+        ),
         "Existing installation. Do not reload an installed bank.",
     )
     os.umask(0o077)

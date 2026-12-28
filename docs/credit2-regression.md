@@ -12,12 +12,12 @@ The earlier hosted run below predates the policy overhaul. Neither recorded run 
 
 **204 of 204 AI scenarios passed on both REST and MCP after repairs.** Of these, 194 passed on the first attempt. The 27 controls that must block AI also passed on both interfaces. The installed bank reported $54,938,327,539 in gross exposure across 258 corporate groups.
 
-| Coverage | Distinct questions or tests | Outcome on each interface |
-|---|---:|---|
-| Corporate and retail cases with specific test conditions | 172 | 166 answers matched, four clarification requests and two results withheld as required |
-| Browser workflows using AI | 32 | All passed, including paging, permissions, privacy and recovery |
-| Additional checks on the full portfolio | 151 | 149 answers matched and two ambiguous or missing names triggered clarification |
-| Controls without AI | 27 | All stopped before a model request |
+| Coverage                                                 | Distinct questions or tests | Outcome on each interface                                                             |
+| -------------------------------------------------------- | --------------------------: | ------------------------------------------------------------------------------------- |
+| Corporate and retail cases with specific test conditions |                         172 | 166 answers matched, four clarification requests and two results withheld as required |
+| Browser workflows using AI                               |                          32 | All passed, including paging, permissions, privacy and recovery                       |
+| Additional checks on the full portfolio                  |                         151 | 149 answers matched and two ambiguous or missing names triggered clarification        |
+| Controls without AI                                      |                          27 | All stopped before a model request                                                    |
 
 The full-portfolio checks repeat the corporate questions using actual identifiers in the synthetic bank. All 151 passed the first time on both interfaces.
 
@@ -42,24 +42,24 @@ The first attempts exposed errors in choosing the requested exposure, resolving 
 
 ## Which records does each test use?
 
-| Cases | What gets tested | Data |
-|---:|---|---|
-| 151 | Corporate questions | Each question runs twice on each interface. One run uses the complete 258-group portfolio. Another uses a separate case that preserves the original condition, such as an ownership dispute, a missing valuation or a maturity exactly 90 days away. |
-| 21 | Personal banking questions | Separate retail records include individual borrowers, account holders, deposits and overdrafts. The corporate portfolio has no retail customers. |
-| 34 | Browser behavior | The full portfolio supports permissions, paging, totals, interruptions and version changes. Privacy tests use a subset of the portfolio so the threshold for disclosing an aggregate can be tested on either side. |
-| 21 | Damaged source deliveries | The test changes a copy of records read from the bank, checks it against the original inventory, checks publication rules and confirms that users cannot access the rejected version. |
-| 4 | Additional permission tests | Restricted users attempt directory and query operations against the separate test records. |
+| Cases | What gets tested            | Data                                                                                                                                                                                                                                                 |
+| ----: | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|   151 | Corporate questions         | Each question runs twice on each interface. One run uses the complete 258-group portfolio. Another uses a separate case that preserves the original condition, such as an ownership dispute, a missing valuation or a maturity exactly 90 days away. |
+|    21 | Personal banking questions  | Separate retail records include individual borrowers, account holders, deposits and overdrafts. The corporate portfolio has no retail customers.                                                                                                     |
+|    34 | Browser behavior            | The full portfolio supports permissions, paging, totals, interruptions and version changes. Privacy tests use a subset of the portfolio so the threshold for disclosing an aggregate can be tested on either side.                                   |
+|    21 | Damaged source deliveries   | The test changes a copy of records read from the bank, checks it against the original inventory, checks publication rules and confirms that users cannot access the rejected version.                                                                |
+|     4 | Additional permission tests | Restricted users attempt directory and query operations against the separate test records.                                                                                                                                                           |
 
 The 34 browser cases include two users who must be stopped before asking a question. Together with the 21 damaged deliveries and four additional permission tests, that makes 27 cases where invoking AI would be inappropriate. The other 204 require a recorded model response. The 34 browser cases use Chromium. For the remaining cases the driver calls the same analyst application through its HTTP handler in memory. The analyst calls the configured model and the running bank service. The service reads the applicable native stores and published relationships. Individual questions can use fewer than five sources.
 
 ## What a pass means
 
-* The full portfolio check uses issued customer, borrower, account and trade identifiers. For example, a payment question gets an actual account and sequence number. The expected amounts come from separately regenerated records checked against the issued inventories. The check compares the requested fields, every returned row, multiplicity, dates and applicable follow-up calculations.
-* The original condition can be absent from the full portfolio. A search for Brazilian companies illustrates the distinction. The original empty-result case must return no companies on its small test population. The same search must return every matching company on the full portfolio.
-* The separate cases use original scenario inputs with rescaled contracts and the portfolio currency schedule. Their structural expectations come from the archived regression answers. The verifier adjusts identifiers, recalculates changes in values and applies rounding. The analyst receives the question and its inputs. It never sees the archived plan or expected rows.
-* An ambiguous or missing customer must trigger clarification without a query. Invalid allocation weights and conflicting loan servicing ownership must withhold the answer for the specified reason. Unexpected clarifications, wrong amounts and failed requests fail the check.
-* Browser checks include all 258 groups in order across 26 pages, the last eight records, totals, user-specific access, privacy under concurrent requests, cancelled jobs and obsolete tickets.
-* The model chooses from reports compatible with the user's request or extracts the account, sequence and requested payment detail. The service performs the financial calculations. This tests the supported questions and their outcomes. The results apply to these supported questions. They do not measure accuracy on unrestricted banking questions.
+- The full portfolio check uses issued customer, borrower, account and trade identifiers. For example, a payment question gets an actual account and sequence number. The expected amounts come from separately regenerated records checked against the issued inventories. The check compares the requested fields, every returned row, multiplicity, dates and applicable follow-up calculations.
+- The original condition can be absent from the full portfolio. A search for Brazilian companies illustrates the distinction. The original empty-result case must return no companies on its small test population. The same search must return every matching company on the full portfolio.
+- The separate cases use original scenario inputs with rescaled contracts and the portfolio currency schedule. Their structural expectations come from the archived regression answers. The verifier adjusts identifiers, recalculates changes in values and applies rounding. The analyst receives the question and its inputs. It never sees the archived plan or expected rows.
+- An ambiguous or missing customer must trigger clarification without a query. Invalid allocation weights and conflicting loan servicing ownership must withhold the answer for the specified reason. Unexpected clarifications, wrong amounts and failed requests fail the check.
+- Browser checks include all 258 groups in order across 26 pages, the last eight records, totals, user-specific access, privacy under concurrent requests, cancelled jobs and obsolete tickets.
+- The model chooses from reports compatible with the user's request or extracts the account, sequence and requested payment detail. The service performs the financial calculations. This tests the supported questions and their outcomes. The results apply to these supported questions. They do not measure accuracy on unrestricted banking questions.
 
 ## Replay with the archived test populations
 

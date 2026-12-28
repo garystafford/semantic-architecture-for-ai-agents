@@ -125,9 +125,11 @@ def decide(limit, observed, day):
     if not qualifies("limit", {"excess": excess}):
         return excess, states["within"]
     # No signed authority record is present in this inventory.
-    return excess, states["uncertain"] if within(
-        day, limit["waiver_until"], P["rules"]["limits"]["waiverEnd"]
-    ) else states["exceeded"]
+    return excess, (
+        states["uncertain"]
+        if within(day, limit["waiver_until"], P["rules"]["limits"]["waiverEnd"])
+        else states["exceeded"]
+    )
 
 
 def snapshot_version(terms, margin, marks):

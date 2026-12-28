@@ -156,9 +156,7 @@ def test_movement_twins(variant):
     assert m["movement_minor"] == (
         -30
         if variant == "shared_subset"
-        else -40
-        if variant in ("wrong_currency", "day90", "day91")
-        else -60
+        else -40 if variant in ("wrong_currency", "day90", "day91") else -60
     )
     assert m["group_movement_minor"] == m["movement_minor"] + 40
 

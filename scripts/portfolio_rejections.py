@@ -112,9 +112,11 @@ async def run(out):
             continue
         changed = damage(k, data)
         checks = {
-            t: fingerprint([tuple(r[f] for f in FIELDS[t]) for r in rows])
-            if rows is not None
-            else None
+            t: (
+                fingerprint([tuple(r[f] for f in FIELDS[t]) for r in rows])
+                if rows is not None
+                else None
+            )
             for t, rows in changed.items()
             if rows != data[t]
         }

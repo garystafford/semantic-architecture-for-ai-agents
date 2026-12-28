@@ -319,9 +319,11 @@ def pin(plan):
         "cutoff": at,
         "mode": mode,
         "name": plan.release,
-        "scope": plan.subjects
-        if simple and plan.source in ("postings", "accounts", "statements")
-        else [],
+        "scope": (
+            plan.subjects
+            if simple and plan.source in ("postings", "accounts", "statements")
+            else []
+        ),
     }
     token = selection.set(snap)
     try:
@@ -414,9 +416,9 @@ def follow_up(plan, prior, summary):
             "cutoff": cutoff,
             "known_at": cutoff[:10],
             "membership_at": prior.membership_at,
-            "reporting": "restated"
-            if prior.reporting == "restated"
-            else "reconstructed",
+            "reporting": (
+                "restated" if prior.reporting == "restated" else "reconstructed"
+            ),
         }
     )
 

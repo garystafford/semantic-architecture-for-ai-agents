@@ -32,7 +32,9 @@ DELAY = "2026-01-03"
 def cases():
     return {
         k: v.split()
-        for k, v in json.loads(Path("tests/fixtures/scenarios.json").read_text()).items()
+        for k, v in json.loads(
+            Path("tests/fixtures/scenarios.json").read_text()
+        ).items()
     }
 
 
@@ -273,14 +275,14 @@ def observations(family, variant):
                 typ = (
                     "reversal"
                     if reverse
-                    else ("draw" if v >= 0 else "repayment")
-                    if bridge
                     else (
-                        "fee"
-                        if variant == "fee"
-                        else "deposit"
-                        if v >= 0
-                        else "withdrawal"
+                        ("draw" if v >= 0 else "repayment")
+                        if bridge
+                        else (
+                            "fee"
+                            if variant == "fee"
+                            else "deposit" if v >= 0 else "withdrawal"
+                        )
                     )
                 )
                 post(j, when, v, typ, 1 if reverse else 0)
@@ -424,9 +426,11 @@ def observations(family, variant):
             "P",
             "A",
             "minority" if variant == "minority" else "control",
-            hi=NOV
-            if variant in ("expired", "acquired", "late_current", "late_restated")
-            else OPEN,
+            hi=(
+                NOV
+                if variant in ("expired", "acquired", "late_current", "late_restated")
+                else OPEN
+            ),
             disputed=int(variant == "dispute"),
         )
         if variant in (
@@ -441,9 +445,11 @@ def observations(family, variant):
             control(
                 "Q",
                 "A",
-                lo="2025-12-15"
-                if variant in ("historical", "restated")
-                else "2025-12-01",
+                lo=(
+                    "2025-12-15"
+                    if variant in ("historical", "restated")
+                    else "2025-12-01"
+                ),
                 known=DELAY if variant.startswith("late_") else D,
             )
         control("Q" if variant == "across_roots" else "P", "B")
@@ -550,16 +556,18 @@ def observations(family, variant):
                 "11" if variant == "edition" else "46",
                 "secondary" if variant == "secondary_only" else "primary",
                 recorded=DELAY if variant == "corrected" else START,
-                replaces=next(
-                    (
-                        r["event"]
-                        for r in out["filings"]
-                        if r["party"] == "P" and r["role"] == "activity"
-                    ),
-                    "",
-                )
-                if variant in ("corrected", "edition")
-                else "",
+                replaces=(
+                    next(
+                        (
+                            r["event"]
+                            for r in out["filings"]
+                            if r["party"] == "P" and r["role"] == "activity"
+                        ),
+                        "",
+                    )
+                    if variant in ("corrected", "edition")
+                    else ""
+                ),
             )
         if variant == "conflicting_registration":
             filing("P", "registration", "IT")
@@ -740,9 +748,11 @@ def complete(family, v, out, put, line, account, limit, register, rate, local, e
             amount = (
                 0
                 if v == "zero"
-                else 50
-                if v == "halfway"
-                else 10000 + (-j if v == "negative" else j) * 100
+                else (
+                    50
+                    if v == "halfway"
+                    else 10000 + (-j if v == "negative" else j) * 100
+                )
             )
             put("marks", "FX1", d, c, amount, stamp(d))
         if v == "duplicate":
@@ -914,9 +924,11 @@ def generate(folder):
                 "variant": v,
                 "digest": digest(data),
                 "expected_inventory": {
-                    k: fingerprint([tuple(r[f] for f in FIELDS[k]) for r in rows])
-                    if rows is not None
-                    else None
+                    k: (
+                        fingerprint([tuple(r[f] for f in FIELDS[k]) for r in rows])
+                        if rows is not None
+                        else None
+                    )
                     for k, rows in intended.items()
                 },
                 "changed_tables": [t for t in FIELDS if data[t] != reference[t]],

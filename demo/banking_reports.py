@@ -446,9 +446,11 @@ async def prepare(question, close, subjects, available, model, client, release):
             return None
         if len(result["rows"]) != 1:
             return {
-                "clarification": "Several records match. Select the intended record in the directory before continuing."
-                if result["rows"]
-                else "No visible match. Check the spelling, identifier, population and date."
+                "clarification": (
+                    "Several records match. Select the intended record in the directory before continuing."
+                    if result["rows"]
+                    else "No visible match. Check the spelling, identifier, population and date."
+                )
             }
         p["subjects"] = [result["rows"][0]["id"]]
         p["lookup"] = result

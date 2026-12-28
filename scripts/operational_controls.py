@@ -25,7 +25,9 @@ def check_privileges():
                 else:
                     with db.sql[s].cursor() as cur:
                         cur.execute(f"select payload from {table}")
-            except Exception as exc:  # noqa: BLE001 - assert the driver-specific denial below
+            except (
+                Exception
+            ) as exc:  # noqa: BLE001 - assert the driver-specific denial below
                 assert any(
                     s in str(exc).lower()
                     for s in [
@@ -120,9 +122,9 @@ async def revoke_during_report():
         marker.unlink()
     await asyncio.sleep(0.6)
     final = await client.call("status", ticket=ticket)
-    assert final.get("state") == "failed" and final.get("error") == "access changed", (
-        final
-    )
+    assert (
+        final.get("state") == "failed" and final.get("error") == "access changed"
+    ), final
     print("Interrupted report did not become readable after reauthorization")
 
 
