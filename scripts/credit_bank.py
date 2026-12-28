@@ -6,7 +6,7 @@ from harbor.contract import OPEN, RATES, START, amount, dateplus, digest, stamp
 from scripts.generate_sources import CLOSES
 
 BANK = "h16v5port2"
-BUNDLE = "credit2_portfolio2"
+BUNDLE = "credit2_docker"
 
 # Legal names in the synthetic source directory, keyed by stable party ID.
 COMPANY_NAMES = {"Pd1467948e616a26f": "Bennett Motor Group Ltd"}

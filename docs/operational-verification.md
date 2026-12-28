@@ -1,10 +1,21 @@
 # Operational demo verification
 
-> These results cover the ten-container deployment with the progress monitor on the host. The eleven-container deployment moves simulation and monitoring into Docker. The results below predate that move.
+The December 28 retest used a fresh eleven-container installation with the simulator and progress monitor inside Docker. The comparison with the original portfolio covered all 14 monthly closes on REST and MCP. The [231 reference cases](credit2-regression.md) use a different deployment and separate test populations.
 
 [Operator guide](operational.md) · [Worked example](images/harbor-credit-worked-example.svg) · [Reference release results](credit2-regression.md)
 
 The operational tests exercise an isolated Harbor deployment. The application reads the five native systems and Fuseki. The corporate comparison uses an independent calculation over the original source generator. The smaller revolver and five-source examples have their own records and never enter the corporate totals. These are software and API regression checks. The previously recorded 231 scenarios and AI comparison retain their original scope.
+
+## Eleven-container retest
+
+The system checks ran on an isolated installation with its own databases and volumes. All 407 offline tests passed without skips, including nine new regression checks.
+
+- The worked example exercised the ownership transfer, duplicate delivery, payment reversal, corrected close, access revocation, and delayed source. Sending the same payment through the simulator again confirmed its original position.
+- The two interfaces agreed with the independent portfolio calculations at every close. The selected-company and expanded credit checks also passed. All 21 damaged deliveries were detected.
+- Chromium exercised the dashboard, customer and product searches, the analyst's report and scenario controls, issued reports, and sign-out. Graph Explorer returned ontology definitions through its read-only interface.
+- The checks container now mounts the analyst's model configuration read-only. The damaged-delivery reader accepts aligned Markdown tables and checks for 21 distinct scenarios.
+
+The table below also includes earlier fault-injection and recovery checks. The [follow-up questions](operational-questions.md) have no AI comparison scores yet.
 
 ## Behavior checked
 
@@ -65,9 +76,9 @@ The profile supports a finite synthetic calendar and a trusted operator event fo
 
 The checks do not establish the 25,000-group scale target, remote disaster recovery, simultaneous recovery of every store, commercial identity management, or policy rollover beyond the supplied calendar. Cached local Docker images and mounted source were used in the running copy. A fresh rebuild of every image was not part of this verification. No inference or paid model evaluation was used.
 
-## Final retest
+## Earlier ten-container retest
 
-All 398 automated tests passed with one warning. In the final concurrent run, reports using the combined role continued while a separate analyst lost access to a running report and a later evidence page. The interrupted report stayed unavailable after access was restored.
+All 398 automated tests passed with one warning. In that concurrent run, reports using the combined role continued while a separate analyst lost access to a running report and a later evidence page. The interrupted report stayed unavailable after access was restored.
 
 The [portfolio checks](../scripts/credit_portfolio_checks.py) compared 3,642 group records per interface with an independent rollup. Group IDs, member counts, gross exposure, drawn and undrawn balances, limits, and headroom matched on both REST and MCP for all 14 closes. The dates below correspond to distinct reports and should not be summed.
 

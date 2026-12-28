@@ -64,8 +64,12 @@ def create_app(service=None):
         return invoke(ctx.request_context.request.headers, op, args, "MCP")[0]
 
     @server.tool(description=HELP["discover"])
-    def discover(ctx: Context, source: str = "", as_of: str = ""):
-        return mcp_tool(ctx, "discover", source=source, as_of=as_of)
+    async def discover(ctx: Context, source: str = "", as_of: str = ""):
+        # Reading dated definitions can wait on Fuseki. Keep status and cancel
+        # available while a browser restores a report and refreshes its guide.
+        return await run_in_threadpool(
+            mcp_tool, ctx, "discover", source=source, as_of=as_of
+        )
 
     @server.tool(description=HELP["find"])
     def find(

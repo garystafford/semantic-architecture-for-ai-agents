@@ -57,6 +57,7 @@ services:
       - ./esi:/app/esi:ro
       - ./scripts:/app/scripts:ro
       - ./demo:/app/demo:ro
+      - ./deployment/credit2-models.json:/app/deployment/credit2-models.json:ro
       - ./docs/credit2-controls.md:/app/docs/credit2-controls.md:ro
       - ${HC16_HOME:?}/bundles/${APP_BUNDLE:?}/manifest.json:/app/output/bank/bundles/${APP_BUNDLE:?}/manifest.json:ro
       - ${HC16_HOME:?}/releases:/app/output/bank/releases:ro

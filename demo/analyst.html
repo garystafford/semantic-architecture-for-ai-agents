@@ -1072,6 +1072,7 @@
       ++runId
       ticket = ''
       sessionStorage.removeItem('hcTicket')
+      sessionStorage.removeItem('hcReport')
       plan = null
       stack = []
       page = ''
@@ -1238,10 +1239,11 @@
     }
     act('stress', () => {
       if (!el('change').reportValidity()) return
+      const limits = catalog.sources.includes('limits')
       return runReport(
         'groups',
-        'name country grade members gross_usd undrawn_usd limit_usd headroom_usd',
-        'Group gross exposure and approved limit',
+        'name country grade members gross_usd undrawn_usd' + (limits ? ' limit_usd headroom_usd' : ''),
+        limits ? 'Group gross exposure and approved limit' : 'Group gross exposure',
         { reduction_pct: Number(value('change')) },
       )
     })
@@ -1692,6 +1694,9 @@
       ticket = d.ticket
       page = ''
       sessionStorage.setItem('hcTicket', ticket)
+      const fields = ['channel', 'release', 'day']
+      if (operationalDay) fields.push('reportTime', 'cutoff')
+      sessionStorage.setItem('hcReport', JSON.stringify(Object.fromEntries(fields.map(k => [k, value(k)]))))
       hide('answer')
       if (d.plan) el('plan').value = pretty(d.plan)
       return poll()
@@ -1961,7 +1966,7 @@
       b.onclick = fn
       return b
     }
-    let view = 'dashboard',
+    let view = location.hash === '#analyst' ? 'analyst' : 'dashboard',
       catalog,
       sourceKey = 'groups',
       version = 0,
@@ -1989,8 +1994,11 @@
       put('error', e.message + ' ')
       el('error').append(action('Try again', () => location.reload(), 'link'))
     }
+    function directoryKeys(source) {
+      return directories[source][1].split(' ').filter(k => k !== 'limit_usd' || catalog.sources.includes('limits'))
+    }
     function directoryPlan(source, term) {
-      const keys = directories[source][1].split(' ')
+      const keys = directoryKeys(source)
       const select = Object.fromEntries(keys.map((k) => [k, '$' + k]))
       const product = !keys.includes('party')
       if (product) {
@@ -2088,7 +2096,7 @@
       }
     }
     function listRows(d) {
-      const keys = directories[sourceKey][1].split(' ')
+      const keys = directoryKeys(sourceKey)
       const table = node('table', ''),
         head = table.createTHead().insertRow()
       for (const k of keys) head.append(node('th', labels[k]))
@@ -2227,6 +2235,7 @@
     }
     function setupWorkspace(d) {
       catalog = d
+      if (!d.sources.includes('limits')) put('stress', 'Check group exposure')
       for (const b of document.querySelectorAll('nav button')) b.onclick = () => changeView(b.dataset.view)
       el('lookup').onsubmit = (e) => {
         e.preventDefault()
@@ -2387,6 +2396,29 @@
         el('day').value=d.months.filter(m=>m<=d.business_date && new Date(Date.parse(m)+86400000).getUTCDate()===1).at(-1) || d.business_date
       }
       creditMenu(d)
+      if (ticket) {
+        // Changing a selector later clears the job. Restore its context before binding handlers.
+        let saved
+        try {
+          saved = JSON.parse(sessionStorage.getItem('hcReport'))
+        } catch {
+          saved = null
+        }
+        if (
+          saved && d.releases.includes(saved.release) && d.months.includes(saved.day) &&
+          ['REST', 'MCP'].includes(saved.channel) &&
+          (operationalDay ? ['current', 'reconstructed', 'restated'].includes(saved.reportTime) : !saved.reportTime)
+        ) {
+          for (const k of ['channel', 'release', 'day']) el(k).value = saved[k]
+          if (operationalDay) {
+            el('reportTime').value = saved.reportTime
+            el('cutoff').value = saved.cutoff
+            el('day').disabled = saved.reportTime === 'current'
+            hide('knowledgeTime', saved.reportTime === 'current')
+          }
+          view = 'analyst'
+        } else clearResult()
+      }
       hide('resume', !ticket)
       setupWorkspace(d)
       redraw()

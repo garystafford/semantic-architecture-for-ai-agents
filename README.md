@@ -68,7 +68,7 @@ Gross exposure includes full credit commitments, active guarantees at face value
 
 ## Verification and results
 
-The [operational results](docs/operational-verification.md) cover the earlier deployment with a host monitor. The move to the eleventh container has no new regression run. The [CI workflow](.github/workflows/unit-tests.yml) covers offline tests. The following studies used the reference release.
+The [eleven-container system checks](docs/operational-verification.md) cover changes to source data, historical reporting, and all 14 portfolio closes through REST and MCP. The [three follow-up questions](docs/operational-questions.md) use the separate revolving credit example. The [CI workflow](.github/workflows/unit-tests.yml) runs the offline tests. The studies below used the reference release.
 
 | Evidence                                                                                                              | What it covers                                                                                                                                    |
 | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |

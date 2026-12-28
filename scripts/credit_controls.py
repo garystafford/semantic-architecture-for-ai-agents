@@ -3,8 +3,10 @@
 import argparse
 import gzip
 import hashlib
+import ipaddress
 import json
 import os
+import re
 import secrets
 import subprocess
 import tempfile
@@ -119,6 +121,27 @@ def run(*args, data=None):
     return subprocess.check_output(args, input=data, text=True).strip()
 
 
+def validation_networks(cidr, index):
+    """Give each concurrent test publication its own set of Compose bridges."""
+    pool = ipaddress.IPv4Network(cidr)
+    require(
+        pool.prefixlen == 24
+        and any(
+            pool.subnet_of(ipaddress.IPv4Network(block))
+            for block in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+        ),
+        "CREDIT_TEST_SUBNET must be a private IPv4 /24",
+    )
+    blocks = list(pool.subnets(new_prefix=28))
+    names = ("private", "analyst", "local")
+    start = index * len(names)
+    require(0 <= start <= len(blocks) - len(names), "test network pool exhausted")
+    return {
+        name: {"ipam": {"config": [{"subnet": str(blocks[start + i])}]}}
+        for i, name in enumerate(names)
+    }
+
+
 class Replica:
     def __init__(self, base, folder, out, bundles=None):
         self.project = "credit-check-" + secrets.token_hex(6)
@@ -159,6 +182,16 @@ class Replica:
             "deployed image mismatch",
         )
 
+        # A validation run can target a separately built candidate without
+        # replacing the installed application or its image tags.
+        candidate = os.getenv("CREDIT_TEST_BUILD")
+        if candidate:
+            require(re.fullmatch(r"[a-z0-9][a-z0-9_.-]{0,63}", candidate), "image tag")
+            self.build = candidate
+            self.image = "knowledge-platform-semantic:" + candidate
+            self.tag.update(BUILD_ID=candidate, GRAPH_BUILD=candidate)
+        self.image_id = run("docker", "image", "inspect", self.image, "--format", "{{.Id}}")
+
     def compose(self, bundle, *args):
         cmd, env = self.projects[bundle]
         return subprocess.check_output([*cmd, *args], env=env, text=True).strip()
@@ -166,6 +199,11 @@ class Replica:
     def ontology(self, bundle):
         path = self.home / "bundles" / self.bundles.get(bundle, bundle)
         meta = check_bundle(path)
+        require(
+            not (meta.get("credit_releases") or "credit_catalog" in meta)
+            or "knowledge" in meta,
+            f"{path.name} predates versioned definitions. Republish the test bundle first.",
+        )
         readers = self.folder / (bundle + ".json")
         users = [
             n + "_" + s
@@ -196,6 +234,11 @@ class Replica:
             APP_BUNDLE=self.bundles.get(bundle, bundle),
             GRAPH_VERSION=meta["graph"],
         )
+        overlay = []
+        if cidr := os.getenv("CREDIT_TEST_SUBNET"):
+            extra = self.folder / (bundle + "-networks.json")
+            save(extra, {"networks": validation_networks(cidr, len(self.projects))})
+            overlay = ["-f", str(extra)]
         self.projects[bundle] = (
             [
                 "docker",
@@ -206,18 +249,37 @@ class Replica:
                 project,
                 "-f",
                 str(spec),
+                *overlay,
             ],
             env,
         )
         self.compose(
             bundle, "up", "-d", "--no-build", "--pull", "never", "--wait", "ontology"
         )
-        return self.compose(bundle, "ps", "-q", "ontology")
+        graph = self.compose(bundle, "ps", "-q", "ontology")
+        tag = "knowledge-platform-ontology:" + self.tag["GRAPH_BUILD"]
+        require(
+            run("docker", "inspect", graph, "--format", "{{.Image}}")
+            == run("docker", "image", "inspect", tag, "--format", "{{.Id}}"),
+            "graph image mismatch",
+        )
+        return graph
 
     def ready(self):
         expected = self.projects[self.bundle][1]["MANIFEST_ID"]
+        # Loading the retained graph can take several minutes on Docker Desktop.
+        # Bound startup separately from query time and surface dead services early.
+        deadline = time.monotonic() + 600
+        inspect_at = 0
         with httpx.Client(trust_env=False, timeout=3) as http:
-            for _ in range(400):
+            while time.monotonic() < deadline:
+                if time.monotonic() >= inspect_at:
+                    for container in (self.name, self.graph):
+                        state = run(
+                            "docker", "inspect", container, "--format", "{{.State.Status}}"
+                        )
+                        require(state == "running", f"{container} is {state} during startup")
+                    inspect_at = time.monotonic() + 15
                 try:
                     d = http.get(f"http://127.0.0.1:{PORT}/ready").json()
                     if d.get("ready"):
@@ -225,8 +287,8 @@ class Replica:
                         return expected
                 except httpx.HTTPError:
                     pass
-                time.sleep(0.4)
-        raise RuntimeError("temporary service did not become ready")
+                time.sleep(1)
+        raise RuntimeError(f"{self.name} did not become ready within ten minutes")
 
     def stop(self):
         if self.frozen:
@@ -257,6 +319,10 @@ class Replica:
             "semantic",
         )
         self.running = True
+        require(
+            run("docker", "inspect", self.name, "--format", "{{.Image}}") == self.image_id,
+            "validation image mismatch",
+        )
         mounts = json.loads(
             run("docker", "inspect", self.name, "--format", "{{json .Mounts}}")
         )
@@ -301,10 +367,6 @@ class Replica:
                     }
                 ),
             )
-        if op == "throttle":
-            return run("docker", "update", "--cpus", "0.15", self.name)
-        if op == "normal":
-            return run("docker", "update", "--cpus", "1", self.name)
         if op == "hold-running":
             # Only delay the isolated graph after the real worker has started.
             with subprocess.Popen(

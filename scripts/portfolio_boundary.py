@@ -1,14 +1,14 @@
-"""Run the isolated boundary service and permission tests. Keep grants out of receipts."""
+"""Serve an isolated regression population. Keep grants out of receipts."""
 
+import argparse
 import asyncio
 import os
-import sys
 import tempfile
 import time
 from pathlib import Path
 
 from scripts.credit_controls import PORT, Replica, save
-from scripts.portfolio_controls import DAY, root
+from scripts.portfolio_controls import BUNDLE, DAY, root
 from scripts.portfolio_variants import inventory, variant
 
 
@@ -62,7 +62,7 @@ async def deny(out, manifest):
             assert passed
 
 
-def start(folder):
+def start(folder, *, portfolio=False):
     os.umask(0o077)
     base = root().resolve()
     os.environ.update(
@@ -73,11 +73,13 @@ def start(folder):
     )
     folder.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as tmp:
-        replica = Replica(base, Path(tmp), folder, {"full": "credit2_boundary"})
+        bundle = BUNDLE if portfolio else "credit2_boundary"
+        replica = Replica(base, Path(tmp), folder, {"full": bundle})
         try:
             mid = replica.start()
+            if not portfolio:
+                asyncio.run(deny(folder, mid))
             print("READY", mid, flush=True)
-            asyncio.run(deny(folder, mid))
             while not (folder / "finish").exists():
                 time.sleep(3)
         finally:
@@ -85,4 +87,10 @@ def start(folder):
 
 
 if __name__ == "__main__":
-    start(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument(
+        "--portfolio", action="store_true", help="serve the full corporate portfolio"
+    )
+    args = parser.parse_args()
+    start(args.folder, portfolio=args.portfolio)

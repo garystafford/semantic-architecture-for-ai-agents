@@ -2,11 +2,26 @@
 
 The original 231 cases cover banking questions, data quality, user permissions and how the browser behaves during a long request. The suite keeps each original ID, question, user role and reporting date. It checks both REST and MCP. A case counts once, and both interfaces must pass.
 
+## December 28 local retest
+
+All 231 cases passed on both REST and MCP after fixes and retries. The [case ledger](regression-results.csv) matches the new run in every column. Qwen3 4B ran locally through Ollama. No hosted model calls were made.
+
+| Check | Cases | Result on each interface |
+| --- | ---: | --- |
+| Corporate and retail boundary cases | 172 | 166 matched, four requested clarification, and two withheld a result as required |
+| Browser interactions using the model | 32 | 32 passed, including reconnection, interrupted queries, restricted totals, and release changes |
+| Controls before model use | 27 | 21 damaged inputs rejected and six access checks blocked |
+| Additional full-portfolio checks | 151 | 149 matched and two requested clarification |
+
+The final row reuses eligible corporate questions and does not increase the 231-case total. Two questions lost contact with the service on both interfaces during a concurrent graph import. All four affected requests passed when rerun separately. Earlier attempts were retained.
+
+The local run used the four-tab browser and the five reference databases. It included fixes to the test runner, the restricted dashboard, report resume, MCP discovery, and the credit bindings inherited by the rollover fixture. The affected checks were repeated after their fixes. The [eleven-container tests](operational-verification.md) separately exercised changing source data and historical reports.
+
 ## December 25 policy revision
 
 The [case-by-case results](regression-results.csv) record the final outcomes of the Qwen3 4B local validation run. All 231 scenarios met their expectations on both interfaces after retries. Of those, 204 used the model and 27 had to stop before any model request. The scenario ledger recorded eight failed attempts across three boundary scenarios before their successful retries. The 151 additional full-portfolio checks yielded 149 matches and two clarification requests on each interface. Blank full-portfolio cells mean that a separate full-portfolio question did not apply.
 
-The earlier hosted run below predates the policy overhaul. Neither recorded run tests the later four-tab redesign. For the current browser and service checks, see [verification and scope](credit2.md#verification-and-scope).
+The earlier hosted run below predates the policy overhaul. Neither the December 25 run nor the earlier hosted run tested the later four-tab redesign. For the current browser and service checks, see [verification and scope](credit2.md#verification-and-scope).
 
 ## December 23 run with GPT-6.2 Sol
 
@@ -67,7 +82,7 @@ These instructions assume the private validation archive, including the `credit2
 
 Use a separate directory for each provider. The default test configuration runs Ollama locally with paid requests disabled. For a hosted run, follow the GPT-6.2 Sol instructions below after creating the directory and before starting any tests.
 
-Use the project Python environment, the installed five source systems, the selected model, the project Chromium installation and the archived full3 inventory. The local analyst must have access to the existing bank. Keep the test receipts private. They contain query tickets.
+Use the project Python environment, the installed five source systems, the selected model, the project Chromium installation, the archived `full3` inventory, and its `repair2/audit` corrections. The local analyst must have access to the existing bank. Keep the test receipts private. They contain query tickets.
 
 Run from the repository root in a shell with the project environment active. Choose a fresh output directory. Preparing the test versions creates isolated source tables and graph bundles. It leaves the demo version in place.
 
@@ -80,6 +95,16 @@ umask 077
 mkdir -p output
 out=$(mktemp -d output/credit-check.XXXXXXXX)
 ```
+
+### Using an isolated local build
+
+These checks require the reference databases, including the archived test populations. Running the operational demo alone does not install that data. For an isolated run, keep the original release directories intact. Check each bundle with `scripts.verify_runtime.check_bundle`. A bundle published before versioned definitions must be republished in a fresh test directory with the current publisher. Do not turn off manifest verification.
+
+For the December 28 local run, the full portfolio used the installer's `credit2_docker` bundle. The archived test bundles lacked the current definitions. In a separate test home, `scripts.publish_graph.publish(name, [], original_bundle)` rebuilt `credit2_boundary` and `credit2_newscope` with their original release maps. For `credit2_scopes`, the publisher added the existing `h16psmall` records to `credit2_docker` and retained its credit bindings. This requires the original issuance register for the restricted population.
+
+- To use a candidate build, export `CREDIT_TEST_BUILD` with the tag shared by the local semantic and ontology images. The harness checks both running image IDs. It leaves installed tags alone.
+- If Docker has exhausted its default subnet pool, set `CREDIT_TEST_SUBNET` to an unused private IPv4 /24. Use a different range and port per concurrent service. The external database network stays unchanged.
+- To run the full portfolio with the installed application stopped, start `CREDIT_TEST_PORT=18265 python -m scripts.portfolio_boundary "$out/portfolio-service" --portfolio` in a separate shell. Wait for `READY`. Set `HC16_PORT=18265` for the invalid-data and live portfolio commands below. Signal shutdown with `touch "$out/portfolio-service/finish"` even if a check fails. Browser checks start their own service.
 
 ### Hosted runs only
 
