@@ -6,6 +6,20 @@ The December 28 retest used a fresh eleven-container installation with the simul
 
 The operational tests exercise an isolated Harbor deployment. The application reads the five native systems and Fuseki. The corporate comparison uses an independent calculation over the original source generator. The smaller revolver and five-source examples have their own records and never enter the corporate totals. These are software and API regression checks. The previously recorded 231 scenarios and AI comparison retain their original scope.
 
+## Current workspace
+
+The browser check covered all five tabs. The Dashboard separated rating reviews from exposure coverage. Customers showed the Bennett ownership chain, Products showed renewed facilities and their history, and Data Operations showed five current sources and two processed lending deliveries. The live AI Analyst returned $368,913,792 in January gross exposure and a $325 million limit for Bennett Motor Group. The amounts matched the January portfolio report.
+
+Run `node deployment/verify-analyst.mjs` with Node.js 20 or later to check login, the December Bennett scenario, and five-source evidence over REST and MCP without calling a model.
+
+Standard installations load only the corporate portfolio. For lifecycle testing on a separate Docker host, initialize a fresh checkout and use `deployment/operational install --with-test-fixtures`. Run `deployment/operational verify-lifecycle` once on that installation. It changes test records, interrupts services, advances the clock, and books January lending. The standard installation refuses this command. After the [January lending cycle](operational.md#january-lending) has settled, `deployment/operational verify` checks source deliveries and portfolio results.
+
+## January lending update
+
+The operational app returned $54,938,327,539 for December 31 and $55,221,164,960 for January 31 after the [January lending cycle](operational.md#january-lending). The December dashboard rows matched for all 258 groups. Both closes matched the independently aggregated source amounts for each group over REST. The MCP facility report matched every new commitment and draw against the 140 renewals and 35 additional facilities. All 258 groups had verified gross exposure at both closes. Six ratings were stale in December and fourteen in January.
+
+The earlier test runs below predate the January bookings. Their January results describe the original simulation.
+
 ## Eleven-container retest
 
 The system checks ran on an isolated installation with its own databases and volumes. All 407 offline tests passed without skips, including nine new regression checks.

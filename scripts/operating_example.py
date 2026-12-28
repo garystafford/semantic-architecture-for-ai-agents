@@ -36,4 +36,3 @@ if __name__ == "__main__":
         raise SystemExit("Use the isolated operator profile")
     main("h16worked", "corporate", 2, 1616, producer=records)
     main("h16revolver", "corporate", 2, 1616, producer=revolver)
-    main(os.environ["HARBOR_PORTFOLIOS"], "corporate", 250, 1616)

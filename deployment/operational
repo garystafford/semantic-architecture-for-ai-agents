@@ -15,13 +15,24 @@ test -f .env && test ! -L .env || { echo "Initialize a private profile first." >
 set -a
 . ./.env
 set +a
-test "$HARBOR_OPERATIONAL" = 1 && test "$HC16_PAID_ENABLED" = 0 || exit 1
+test "$HARBOR_OPERATIONAL" = 1 || exit 1
+case "$HC16_PAID_ENABLED" in 0|1) ;; *) echo "Use HC16_PAID_ENABLED=0 or 1." >&2; exit 1 ;; esac
 test "$BANK_NETWORK" = harbor7-data_default || exit 1
 test -z "${DATA_VOLUME_PROJECT:-}${PLATFORM_VOLUME_PROJECT:-}" || exit 1
 export ANALYST_UID="${ANALYST_UID:-$(id -u)}" ANALYST_GID="${ANALYST_GID:-$(id -g)}"
 sources() { docker compose -p harbor7-data -f compose.data-sources.yaml -f compose.operational-data.yaml "$@"; }
 platform() { docker compose -p harbor7-platform -f compose.knowledge-platform.yaml -f compose.operational-platform.yaml "$@"; }
-analyst() { docker compose -p harbor7-application -f compose.operational-application.yaml "$@"; }
+analyst() {
+    if [ "$HC16_PAID_ENABLED" = 1 ]; then
+        export ESI_OPENAI_ENV_FILE="${ESI_OPENAI_ENV_FILE:-$HC16_HOME/analyst-openai.env}"
+        test -f "$ESI_OPENAI_ENV_FILE" && test -r "$ESI_OPENAI_ENV_FILE" || {
+            echo "Provide a readable analyst-only ESI_OPENAI_ENV_FILE." >&2
+            exit 1
+        }
+        set -- -f deployment/analyst-key.yaml "$@"
+    fi
+    docker compose -p harbor7-application -f compose.operational-application.yaml "$@"
+}
 # Compose has no wildcard file mounts. Generate a list of individual read-only
 # mounts, never the containing directory with the MongoDB administrator keys.
 mounts() {
@@ -89,7 +100,16 @@ start_simulation() {
 }
 case "${1:-}" in
     install)
-        test ! -e "$HC16_HOME" || { echo "The bank already exists. Use start." >&2; exit 1; }
+        case "$#:${2:-}" in
+            1:) set -- ;;
+            2:--with-test-fixtures) set -- h16worked h16revolver ;;
+            *) echo "Usage: deployment/operational install [--with-test-fixtures]" >&2; exit 2 ;;
+        esac
+        test ! -e "$HC16_HOME" && test ! -L "$HC16_HOME" || { echo "The bank already exists. Use start." >&2; exit 1; }
+        for project in harbor7-data harbor7-platform; do
+            existing=$(docker volume ls -q --filter "label=com.docker.compose.project=$project")
+            test -z "$existing" || { echo "Existing $project volumes. Restore the matching bank first." >&2; exit 1; }
+        done
         docker build -f deployment/Dockerfile --target semantic -t "knowledge-platform-semantic:$BUILD_ID" .
         sources up -d --wait
         mkdir -p "$HARBOR_OPERATOR_DIR"
@@ -100,12 +120,18 @@ case "${1:-}" in
             db.getSiblingDB("admin").createUser({user:"esi_local_admin", pwd:p, roles:["root"]})' \
             <"$HARBOR_OPERATOR_DIR/mongo_admin.secret"
         provision provision_native bootstrap-kyc
-        provision operating_example
+        if [ "$#" -gt 0 ]; then
+            provision operating_example
+        fi
+        provision load_sources "$HARBOR_PORTFOLIOS" corporate 250 1616
         lending_grants
-        provision publish_graph "$APP_BUNDLE" h16worked h16revolver "$HARBOR_PORTFOLIOS"
+        provision publish_graph "$APP_BUNDLE" "$@" "$HARBOR_PORTFOLIOS"
         provision operational_setup
         lending_grants
         provision progress init
+        if [ "$#" -gt 0 ]; then
+            : >"$HC16_HOME/lifecycle-fixtures"
+        fi
         cat "$HC16_HOME/deployment.env" >>.env
         set -a
         . ./.env
@@ -115,14 +141,19 @@ case "${1:-}" in
         exec sh deployment/operational start
         ;;
     start)
-        test -f "$HC16_HOME/heartbeat/clock" || exit 1
+        test -f "$HC16_HOME/heartbeat/clock" && test -f "$HC16_HOME/bundles/$APP_BUNDLE/manifest.json" || {
+            echo "Missing operational bank or publication. Check the installation." >&2
+            exit 1
+        }
         sources up -d --wait
         start_simulation
         platform up -d --wait --no-build
         analyst up -d --wait --no-build
         ;;
-    session|simulation) start_simulation ;;
+    analyst) analyst up -d --wait --no-build --no-deps analyst ;;
+    simulation) start_simulation ;;
     status) sources ps; platform ps; analyst ps; simulation ps ;;
+    lending-cycle) simulation exec -T simulator python -m scripts.lending_cycle ;;
     coverage) simulation exec -T simulator python -m scripts.source_event coverage "$2" "$3" "$4" ;;
     propose) simulation exec -T simulator python -m scripts.risk_proposal "$2" - <"$3" ;;
     event)
@@ -132,7 +163,11 @@ case "${1:-}" in
             simulation exec -T simulator python -m scripts.source_event "$2" - <"$3"
         fi
         ;;
-    example)
+    verify-lifecycle)
+        test -f "$HC16_HOME/lifecycle-fixtures" && test -f "$HC16_HOME/bundles/$APP_BUNDLE/h16revolver.json" || {
+            echo "Lifecycle checks require a separate installation with test fixtures." >&2
+            exit 1
+        }
         mounts checks
         check verify_operational issue REST
         trap 'platform start worker' EXIT
@@ -150,6 +185,7 @@ case "${1:-}" in
         trap - EXIT
         check operational_controls online
         check operational_lifecycle
+        simulation exec -T simulator python -m scripts.lending_cycle
         for channel in REST MCP; do
             for phase in history amendment follow; do
                 check verify_operational "$phase" "$channel"
@@ -161,9 +197,11 @@ case "${1:-}" in
         ;;
     verify)
         mounts checks
-        check credit_checks worked
+        if [ -f "$HC16_HOME/bundles/$APP_BUNDLE/h16worked.json" ]; then
+            check credit_checks worked
+        fi
         check operation_rejections
         check credit_portfolio_checks "/app/output/bank/checks/$(date +%s)" ;;
     stop) analyst stop; platform stop; simulation stop; sources stop ;;
-    *) echo "Choose init, install, start, simulation, status, coverage, propose, event, example, verify or stop." >&2; exit 1 ;;
+    *) echo "Choose init, install, start, analyst, simulation, status, lending-cycle, coverage, propose, event, verify, verify-lifecycle or stop." >&2; exit 1 ;;
 esac

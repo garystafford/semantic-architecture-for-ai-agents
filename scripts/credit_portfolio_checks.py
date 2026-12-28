@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import sys
 from collections import Counter
 from pathlib import Path
@@ -10,6 +11,7 @@ from demo.analyst import Client
 from harbor.contract import MONTHS
 from scripts.credit_bank import originate, rates
 from scripts.credit_checks import read
+from scripts.lending_cycle import CLOSE, COLUMNS, INPUTS, originations
 
 DAY = "2025-12-31"
 SEED = 1616
@@ -26,7 +28,7 @@ FIELDS = [
 ]
 
 
-def expected(rows, day):
+def expected(rows, day, *, with_cycle=False):
     """Independently roll up signed source amounts, without the service or graph."""
     fx = {c: rate for c, _, d, _, rate, *_ in rates(SEED) if d == day}
 
@@ -69,6 +71,16 @@ def expected(rows, day):
             commitments[k] += dollars(value, currency)
             funded[k] += dollars(balance[link], currency)
             values[k] += dollars(value, currency)
+    if with_cycle and day == CLOSE:
+        inputs = {
+            t: [dict(zip(COLUMNS[t], r, strict=True)) for r in rows[t]] for t in INPUTS
+        }
+        for loan in originations(inputs, SEED):
+            owner = root(owners[loan["borrower"]])
+            amount = dollars(loan["committed"], loan["currency"])
+            values[owner] += amount
+            commitments[owner] += amount
+            funded[owner] += dollars(loan["draw"], loan["currency"])
     for _, b, c, value, _, hi, stamp in rows["sureties"]:
         if stamp[:10] <= day <= hi:
             values[root(owners[b])] += dollars(value, c)
@@ -153,7 +165,10 @@ async def run(out, days):
         return observed
 
     for day in days:
-        reference = expected(source[0], day) | expected(source[1], day)
+        operational = os.environ.get("HARBOR_OPERATIONAL") == "1"
+        reference = expected(source[0], day, with_cycle=operational) | expected(
+            source[1], day, with_cycle=operational
+        )
         a, b = await asyncio.gather(
             *(reconcile(day, c, reference) for c in ("REST", "MCP"))
         )

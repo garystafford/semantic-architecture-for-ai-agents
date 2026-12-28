@@ -1,17 +1,60 @@
 """Provision change journals and capability-specific logins on a fresh private simulation."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
 
 from esi.enterprise.store import Snapshot
-from harbor.contract import require
+from harbor.contract import canonical, require
 from harbor.native import check_name, root
-from scripts.deploy import prepare_secrets, write_secret
 from scripts.load_sources import grant_lending, private
 from scripts.provision_native import admin
 
 SYSTEMS = ("core", "risk", "lending", "trading", "kyc")
+
+
+def read_secret(path):
+    require(path.is_file() and not path.is_symlink(), "Missing or linked secret")
+    value = private(path)
+    require(value, "Empty secret")
+    return value
+
+
+def write_secret(path, values):
+    # Never overwrite a live secret or silently mix two installations.
+    content = canonical(values)
+    if path.exists() or path.is_symlink():
+        require(read_secret(path) == content, "Existing secret mismatch")
+    else:
+        with path.open("x") as f:
+            f.write(content)
+
+
+def prepare_secrets(keys, releases, mid):
+    read_secret(keys / "graph")
+    readers = {}
+    for release in releases:
+        for source in ("kyc", "core", "risk", "lending", "trading"):
+            user = release + "_" + source
+            readers[user] = read_secret(keys / user)
+    grants = {}
+    for role in (
+        "analyst",
+        "aggregate",
+        "aggregate2",
+        "relationship",
+        "retail",
+        "combined",
+        "scenario",
+        "denied",
+    ):
+        path = keys / ("user-" + role)
+        require(not path.is_symlink(), "Linked role token")
+        token = private(path)
+        grants[hashlib.sha256(token.encode()).hexdigest()] = role
+    write_secret(keys / "grants.json", grants)
+    write_secret(keys / f"readers-{mid}.json", readers)
 
 
 def install(name, workers):
@@ -103,8 +146,6 @@ def install(name, workers):
 
 
 def session_keys():
-    import hashlib
-
     (root() / "access/suspended").mkdir(mode=0o700, exist_ok=True)
 
     directory = root() / "secrets"
@@ -132,8 +173,6 @@ def setup():
     keys = root() / "secrets"
     private(keys / "publisher")
     prepare_secrets(keys, meta["releases"], meta["release_id"])
-    import hashlib
-
     policy = root() / "access/permissions.json"
     if not policy.exists():
         grants = json.loads((keys / "grants.json").read_text())

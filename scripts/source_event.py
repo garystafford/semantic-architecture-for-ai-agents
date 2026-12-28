@@ -40,6 +40,68 @@ def commit(db, s, row):
         db.sql[s].commit()
 
 
+def opening_ledger(values, recorded, existing):
+    """Only issue initial draws on brand-new servicing accounts, never amend a ledger."""
+    issued = [item["row"] for item in values["records"] if item["table"] == "accounts"]
+    registers = {
+        item["row"]["instrument"]: item["row"]
+        for item in values["records"]
+        if item["table"] == "account_register"
+    }
+    draws = values["initial_draws"]
+    require(
+        issued
+        and len(issued) == len(draws)
+        and set(draws) == {a["account"] for a in issued} == set(registers)
+        and not existing.intersection(draws),
+        "new servicing accounts required",
+    )
+    extra = []
+    for a in issued:
+        key = a["account"]
+        amount = draws[key]
+        reg = registers[key]
+        require(
+            type(amount) is int
+            and amount >= 0
+            and a["opening"] == 0
+            and a["product"] == "servicing"
+            and a["opened"] <= recorded[:10] <= a["closed"]
+            and (a["cif"], a["currency"], a["bridge"], a["opened"], a["closed"])
+            == (reg["local"], reg["currency"], reg["bridge"], reg["start"], reg["end"]),
+            "invalid initial advance",
+        )
+        count = int(amount > 0)
+        if amount:
+            entry = (
+                key,
+                1,
+                a["opened"] + "T12:00:00Z",
+                a["opened"],
+                amount,
+                a["currency"],
+                "draw",
+                0,
+                "initial draw",
+                "",
+                recorded,
+            )
+            extra.append(
+                {
+                    "table": "postings",
+                    "row": dict(zip(FIELDS["postings"], entry, strict=True)),
+                }
+            )
+        close = (key, recorded[:10], amount, count, amount, 0, count, count, recorded)
+        extra.append(
+            {
+                "table": "statements",
+                "row": dict(zip(FIELDS["statements"], close, strict=True)),
+            }
+        )
+    return values | {"records": values["records"] + extra}
+
+
 def make(name, req, history):
     source = req["source"]
     pos = len(history) + 1
@@ -93,6 +155,15 @@ def make(name, req, history):
 
         def base(t):
             return db.read_part(packet, [t])[t]
+
+        def booked(table):
+            return [
+                item["row"]
+                for event in history
+                if event["change"] == "batch"
+                for item in event["values"]["records"]
+                if item["table"] == table
+            ]
 
         if source == "kyc" and kind == "register":
             require(
@@ -176,10 +247,12 @@ def make(name, req, history):
             require(effective == when[:10], "posting day")
             (account,) = [
                 r
-                for r in base("accounts")
+                for r in base("accounts") + booked("accounts")
                 if r["account"] == key and r["opened"] <= effective <= r["closed"]
             ]
-            entries = [r for r in base("postings") if r["account"] == key]
+            entries = [
+                r for r in base("postings") + booked("postings") if r["account"] == key
+            ]
             entries.extend(
                 r["values"]
                 for r in history
@@ -268,6 +341,17 @@ def make(name, req, history):
                 and sorted(delivered) == sorted(v["expected"]),
                 "incomplete batch",
             )
+            if "initial_draws" in v:
+                require(
+                    source == "core" and op and not replaces,
+                    "initial draws require a coordinated opening",
+                )
+                existing = {
+                    a["account"]
+                    for a in db.read_cover(0, ["accounts"])["accounts"]
+                    + booked("accounts")
+                }
+                v = opening_ledger(v, when, existing)
         else:
             raise ValueError("unsupported source action")
     return {

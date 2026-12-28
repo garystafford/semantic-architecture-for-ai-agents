@@ -1,60 +1,4 @@
-"""Local steward actions inside FastAPI's private state volume. Never exposed over MCP."""
-
-import argparse
-import hashlib
-import os
-import subprocess
-
-from harbor.contract import canonical, require
-from harbor.native import check_name, root
-
-
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["revoke", "restore", "scope"])
-    p.add_argument(
-        "role",
-        choices=[
-            "relationship",
-            "analyst",
-            "retail",
-            "scenario",
-            "combined",
-            "aggregate",
-            "aggregate2",
-        ],
-    )
-    p.add_argument("--release")
-    p.add_argument("roots", nargs="*")
-    a = p.parse_intermixed_args()
-    key = hashlib.sha256(
-        (root() / "secrets" / ("user-" + a.role)).read_text().strip().encode()
-    ).hexdigest()
-    if a.action == "scope":
-        require(
-            a.role == "relationship" and a.release and a.roots,
-            "provide a relationship scope",
-        )
-        check_name(a.release)
-    payload = canonical(
-        {
-            "who": key,
-            "action": a.action,
-            "release": a.release,
-            "roots": sorted(set(a.roots)),
-        }
-    )
-    command = (
-        ["docker", "exec", "-i", "harbor-validation-semantic-1"]
-        if os.getenv("HC16_VALIDATION") == "1"
-        else ["deployment/harbor", "compose", "exec", "-T", "semantic"]
-    )
-    subprocess.run(
-        [*command, "python", "-c", ADMIN],
-        input=payload.encode(),
-        check=True,
-    )
-
+"""Steward commands used by the isolated access-control regression only."""
 
 ADMIN = """
 import sys,json,time,sqlite3
@@ -83,5 +27,3 @@ with sqlite3.connect(root()/'jobs.sqlite') as db:
         db.execute("update jobs set expiration=0 where owner=?",(a['who'],))
     db.execute("insert into actions values(?,?,?,?,?,?,?)",(time.time(),a['who'],'local','steward',a['action'],None,digest(a)))
 """
-if __name__ == "__main__":
-    main()
