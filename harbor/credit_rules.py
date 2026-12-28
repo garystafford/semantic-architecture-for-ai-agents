@@ -131,6 +131,21 @@ def decide(limit, observed, day):
 
 
 def snapshot_version(terms, margin, marks):
+    import os
+
+    if os.getenv("HARBOR_OPERATIONAL") == "1":
+        from .contract import canonical
+
+        def revision(row):
+            return [row["event"], row["recorded"]]
+
+        return canonical(
+            [
+                list(map(revision, sorted(terms, key=lambda t: t["trade"]))),
+                revision(margin),
+                list(map(revision, sorted(marks, key=lambda v: v["trade"]))),
+            ]
+        )
     spec = P["rules"]["snapshot"]
     tables = {"trade_terms": terms, "margin_state": [margin], "fair_values": marks}
     payload = []

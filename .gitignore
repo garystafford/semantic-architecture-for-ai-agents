@@ -12,6 +12,7 @@ dist/
 build/
 .coverage
 .env.*
+!.env.example
 
 # Local evaluation tools and generated reports
 node_modules/

@@ -1,0 +1,43 @@
+name: harbor7-application
+services:
+  analyst:
+    image: ${HARBOR_ANALYST_IMAGE:-harbor-analyst:local}
+    user: "${ANALYST_UID:?}:${ANALYST_GID:?}"
+    entrypoint: [python, -m, demo.analyst]
+    command: ["--port", "${ANALYST_PORT:?}"]
+    ports: ["127.0.0.1:${ANALYST_PORT:?}:${ANALYST_PORT:?}"]
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    environment:
+      HC16_CONTAINER_ANALYST: "1"
+      HC16_HOME: /state
+      HC16_PROVIDER: openai
+      HC16_PAID_ENABLED: "0"
+      HARBOR_OPERATIONAL: "1"
+      HARBOR_PORTFOLIOS: ${HARBOR_PORTFOLIOS:-}
+    networks: [analyst, web]
+    volumes:
+      - ./demo:/app/demo:ro
+      - ./esi:/app/esi:ro
+      - ./harbor:/app/harbor:ro
+      - ./deployment/credit2-models.json:/app/deployment/credit2-models.json:ro
+      - ${HC16_HOME:?}/host:/state/host
+    secrets: [accounts.json]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:${ANALYST_PORT:?}/ready', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+networks:
+  analyst:
+    external: true
+    name: harbor7-platform_analyst
+  web:
+    ipam:
+      config: [{subnet: "${HARBOR_APP_SUBNET:?}"}]
+secrets:
+  accounts.json:
+    file: ${HARBOR_SECRET_DIR:?}/web-users.json

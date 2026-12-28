@@ -348,7 +348,8 @@ def test_stream():
     for i in range(501):
         s.append({"ccy": "USD", "amt": i, "_ref": [1, "postings", i]})
     row = finish(p, s, None, 0)[0]
-    assert row["net"] == 125250 and row["n"] == 501 and len(row["_lineage"]) == 100
+    assert row["net"] == 125250 and row["n"] == 501 and len(row["_lineage"]) == 501
+    assert [item[2] for item in row["_lineage"]] == list(range(501))
     assert local_source(p) == ["postings"]
     with pytest.raises(ValueError):
         plan("marks", select={"usd": "$usd"}, measures={"total": ["sum", "usd"]})

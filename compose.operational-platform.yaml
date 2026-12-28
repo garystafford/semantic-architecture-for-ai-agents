@@ -1,0 +1,55 @@
+services:
+  ontology:
+    environment: {HARBOR_OPERATIONAL: "1"}
+    secrets: [publisher]
+  semantic:
+    command: [uvicorn, harbor.api:create_app, --factory, --host, 0.0.0.0, --port, "8000", --no-access-log]
+    environment: &config
+      HARBOR_DOCKER: "1"
+      HC16_HOME: /state
+      HARBOR_OPERATIONAL: "1"
+      HARBOR_MAX_DELAY: ${HARBOR_MAX_DELAY:-15}
+      HARBOR_PORTFOLIOS: ${HARBOR_PORTFOLIOS:-}
+      GRAPH_VERSION: ${GRAPH_VERSION:?}
+      MANIFEST_ID: ${MANIFEST_ID:?}
+    volumes:
+      - ./harbor:/app/harbor:ro
+      - ./esi:/app/esi:ro
+      - ${HARBOR_REGISTRY:?}:/control:ro
+      - ${HC16_HOME:?}/register:/register:ro
+      - ${HC16_HOME:?}/receipts:/receipts:ro
+      - ${HC16_HOME:?}/heartbeat:/heartbeat:ro
+      - ${HARBOR_ACCESS_DIR:?}:/access:ro
+  explorer:
+    image: ${HARBOR_EXPLORER_IMAGE:-harbor7-explorer}
+  worker:
+    image: knowledge-platform-semantic:${BUILD_ID:?}
+    command: [python, -m, harbor.change_worker]
+    environment: *config
+    read_only: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    depends_on: [ontology]
+    networks: [private, bank]
+    secrets: [publisher, notices.json]
+    tmpfs: [/tmp]
+    volumes:
+      - ./harbor:/app/harbor:ro
+      - ./esi:/app/esi:ro
+      - ${HC16_HOME:?}/bundles/${APP_BUNDLE:?}:/release:ro
+      - ${HARBOR_REGISTRY:?}:/control
+networks:
+  private:
+    ipam:
+      config: [{subnet: "${HARBOR_PRIVATE_SUBNET:?}"}]
+  local:
+    ipam:
+      config: [{subnet: "${HARBOR_WEB_SUBNET:?}"}]
+  analyst:
+    ipam:
+      config: [{subnet: "${HARBOR_API_SUBNET:?}"}]
+secrets:
+  publisher:
+    file: ${HARBOR_SECRET_DIR:?}/publisher
+  notices.json:
+    file: ${HARBOR_SECRET_DIR:?}/notices.json

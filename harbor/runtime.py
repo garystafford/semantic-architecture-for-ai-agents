@@ -4,7 +4,7 @@ import json
 import os
 import sqlite3
 import time
-from contextlib import closing
+from contextlib import ExitStack, closing
 from pathlib import Path
 
 import httpx
@@ -14,7 +14,6 @@ from esi.integrity import sha
 from .contract import (
     EDITIONS,
     FIELDS,
-    MONTHS,
     SOURCE,
     digest,
     effective,
@@ -38,7 +37,11 @@ from .stream import Stream
 
 
 def readonly(path):
-    return sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
+    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
+    from .directory import modify_index
+    from .operational import selection
+
+    return modify_index(db, selection.get()) if selection.get() else db
 
 
 def history(plan):
@@ -56,9 +59,13 @@ def history(plan):
 class Runtime:
     def __init__(self, folder=Path("/release")):
         self.folder = folder
-        self.version = sha(folder / "manifest.json")
-        require(self.version == os.environ["MANIFEST_ID"], "stale manifest")
         self.meta = json.loads((folder / "manifest.json").read_text())
+        self.version = (
+            self.meta.get("release_id")
+            if os.getenv("HARBOR_OPERATIONAL") == "1"
+            else sha(folder / "manifest.json")
+        )
+        require(self.version == os.environ["MANIFEST_ID"], "stale manifest")
         if self.meta.get("credit_releases"):
             from . import credit_catalog as catalog
 
@@ -84,10 +91,47 @@ class Runtime:
         for name, config in self.meta["releases"].items():
             for ext, label in [("json", "manifest"), ("sqlite", "index")]:
                 path = folder / (name + "." + ext)
-                require(sha(path) == config[label], "unverified " + label)
+                if self.meta.get("operational"):
+                    if ext == "json":
+                        generation = json.loads(path.read_text())["generation"]
+                    else:
+                        with closing(readonly(path)) as index:
+                            generation = index.execute(
+                                "select generation from binding where name=?", (name,)
+                            ).fetchone()[0]
+                            require(
+                                index.execute("pragma quick_check").fetchone()
+                                == ("ok",),
+                                "damaged directory",
+                            )
+                    require(generation == config[label], "generation mismatch")
+                else:
+                    require(sha(path) == config[label], "unverified " + label)
                 self.stamps[path] = path.stat()
 
     def check(self):
+        if self.meta.get("operational"):
+            # Docker bind mounts can change inode identities. Compare the issued
+            # generation stored by each publisher, not host filesystem metadata.
+            meta = json.loads((self.folder / "manifest.json").read_text())
+            require(meta == self.meta, "publication changed")
+            for name, record in self.meta["releases"].items():
+                inventory = json.loads((self.folder / (name + ".json")).read_text())
+                with closing(
+                    sqlite3.connect(
+                        (self.folder / (name + ".sqlite")).resolve().as_uri()
+                        + "?mode=ro&immutable=1",
+                        uri=True,
+                    )
+                ) as ix:
+                    key = ix.execute(
+                        "select generation from binding where name=?", (name,)
+                    ).fetchone()
+                require(
+                    key == (inventory["generation"],) and key == (record["index"],),
+                    "directory generation changed",
+                )
+            return
         require(
             all(
                 (a.st_ino, a.st_mtime_ns, a.st_size)
@@ -105,17 +149,48 @@ class Runtime:
         require(name in self.meta["releases"], "release unavailable")
         return json.loads((self.folder / (name + ".json")).read_text())["domain"]
 
-    def lookup(self, name, q, kind, as_of, offset=0, limit=25):
+    def lookup(
+        self,
+        name,
+        q,
+        kind,
+        as_of,
+        offset=0,
+        limit=25,
+        cutoff=None,
+        reporting="reconstructed",
+    ):
+        if self.meta.get("operational"):
+            from .operational import pin
+            from .planner import Plan
+
+            plan = Plan(
+                release=name,
+                as_of=as_of,
+                source="groups",
+                interpretation="Directory lookup",
+                reporting=reporting,
+                cutoff=cutoff or None,
+            )
+            with pin(plan) as view:
+                return self._lookup(
+                    name, q, kind, as_of, offset, limit, view["cutoff"][:10]
+                )
+        return self._lookup(name, q, kind, as_of, offset, limit, as_of)
+
+    def _lookup(self, name, q, kind, as_of, offset, limit, known):
         self.check()
         if name in self.meta.get("credit_releases", []):
             dated(as_of, as_of)
-        require(as_of in MONTHS and offset >= 0 and 1 <= limit <= 100, "lookup")
+        from .operational import supported
+
+        require(supported(as_of) and offset >= 0 and 1 <= limit <= 100, "lookup")
         self.domain(name)
         with closing(readonly(self.folder / (name + ".sqlite"))) as ix:
             sql = """select kind,id,label from directory where (?='' or kind=?) and instr(search,?)>0
             and valid_from<=? and valid_until>=? and substr(recorded,1,10)<=? order by label,id limit ? offset ?"""
             found = ix.execute(
-                sql, (kind, kind, q.casefold(), as_of, as_of, as_of, limit + 1, offset)
+                sql, (kind, kind, q.casefold(), as_of, as_of, known, limit + 1, offset)
             ).fetchall()
         return {
             "rows": [dict(zip(("source", "id", "name"), r)) for r in found[:limit]],
@@ -128,6 +203,19 @@ class Runtime:
         with reporting_policy(plan.release in self.meta.get("credit_releases", [])):
             if plan.release in self.meta.get("credit_releases", []):
                 dated(plan.as_of, plan.known_at or plan.as_of)
+            if self.meta.get("operational"):
+                from .operational import pin
+
+                with pin(plan) as snap:
+                    bound = plan.model_copy(update={"known_at": snap["cutoff"][:10]})
+                    result = self._evaluate(bound, progress)
+                    result["summary"].update(
+                        reporting=snap["mode"],
+                        cutoff=snap["cutoff"],
+                        positions=snap["positions"],
+                        plan_id=digest(plan.model_dump()),
+                    )
+                    return result
             return self._evaluate(plan, progress)
 
     def _evaluate(self, plan, progress):
@@ -215,9 +303,11 @@ class Runtime:
         with (
             closing(readonly(self.folder / (release + ".sqlite"))) as ix,
             Reader(release).open({SOURCE[t] for t in simple} if simple else None) as db,
+            ExitStack() as scratch,
         ):
             require(
-                digest(db.manifest) == self.meta["releases"][release]["manifest"],
+                (db.manifest.get("generation") or digest(db.manifest))
+                == self.meta["releases"][release]["manifest"],
                 "inventory drift",
             )
             packets = list(db.covers())
@@ -262,6 +352,20 @@ class Runtime:
             )
             for j, i in enumerate(packets):
                 progress(j, len(packets))
+                if (
+                    simple
+                    and isinstance(items, Stream)
+                    and db.manifest.get("operational")
+                ):
+                    for packet in db.covers()[i]:
+                        chunk = db.read_part(packet, simple)
+                        w = local_rows(chunk, plan, packet)
+                        stats = [0, 0, 0]
+                        self._collect(w, Evaluation(w), plan, selected, items, stats)
+                        considered += stats[0]
+                        unknown += stats[1]
+                        problems += stats[2]
+                    continue
                 if simple:
                     data = db.read_cover(i, simple)
                     w = local_rows(data, plan, i)
@@ -307,7 +411,17 @@ class Runtime:
                         or reconstruct
                         or P["rules"]["ledger"]["requireReconciliation"]
                     )
-                    if use_entries:
+                    if use_entries and not ledger and db.manifest.get("operational"):
+                        from .ledger import AccountEntries
+                        from .native import root as state_root
+
+                        entries = scratch.enter_context(
+                            closing(AccountEntries(state_root(), day, cut))
+                        )
+                        for part in db.covers()[i]:
+                            entries.extend(db.read_part(part, ["postings"])["postings"])
+                        data["postings"] = entries
+                    elif use_entries:
                         data.update(db.read_cover(i, ["postings"]))
                     data["fx"] = rates
                     w = World(

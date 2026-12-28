@@ -1,0 +1,79 @@
+# One-shot installation and operator jobs. Neither runs as a persistent service.
+name: harbor7-tools
+x-tool: &tool
+  image: knowledge-platform-semantic:${BUILD_ID:?}
+  user: "${ANALYST_UID:?}:${ANALYST_GID:?}"
+  working_dir: /app
+  entrypoint: [python, -m]
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  networks: [bank]
+  environment: &common
+    PYTHONDONTWRITEBYTECODE: "1"
+    HARBOR_DOCKER: "0"
+    HARBOR_SOURCE_DOCKER: "1"
+    HARBOR_OPERATIONAL: "1"
+    HC16_HOME: /app/output/bank
+    COMPOSE_PROJECT_NAME: harbor7-data
+    APP_BUNDLE: ${APP_BUNDLE:?}
+    HARBOR_PORTFOLIOS: ${HARBOR_PORTFOLIOS:?}
+    HARBOR_START: ${HARBOR_START:?}
+    ESI_MONGO_PORT: "27017"
+    ESI_CORE_PORT: "5432"
+    ESI_MYSQL_PORT: "3306"
+    ESI_CLICKHOUSE_PORT: "8123"
+    ESI_RISK_PORT: "5432"
+services:
+  provision:
+    <<: *tool
+    profiles: [install]
+    environment:
+      <<: *common
+      HARBOR_SETUP_ENV: /app/output/bank/deployment.env
+      ESI_CORE_PASSWORD: ${ESI_CORE_PASSWORD:-}
+      ESI_RISK_PASSWORD: ${ESI_RISK_PASSWORD:-}
+      ESI_LENDING_PASSWORD: ${ESI_LENDING_PASSWORD:-}
+      ESI_TRADING_PASSWORD: ${ESI_TRADING_PASSWORD:-}
+    volumes:
+      - ./harbor:/app/harbor:ro
+      - ./esi:/app/esi:ro
+      - ./scripts:/app/scripts:ro
+      - ./ontology:/app/ontology:ro
+      - ${HC16_HOME:?}:/app/output/bank
+  checks:
+    <<: *tool
+    profiles: [checks]
+    environment:
+      <<: *common
+      HC16_CONTAINER_ANALYST: "1"
+      HC16_PAID_ENABLED: "0"
+      HARBOR_SIMULATOR: "1"
+      HARBOR_WRITER_DIR: /run/writers
+    volumes:
+      - ./harbor:/app/harbor:ro
+      - ./esi:/app/esi:ro
+      - ./scripts:/app/scripts:ro
+      - ./demo:/app/demo:ro
+      - ./docs/credit2-controls.md:/app/docs/credit2-controls.md:ro
+      - ${HC16_HOME:?}/bundles/${APP_BUNDLE:?}/manifest.json:/app/output/bank/bundles/${APP_BUNDLE:?}/manifest.json:ro
+      - ${HC16_HOME:?}/releases:/app/output/bank/releases:ro
+      - ${HC16_HOME:?}/control:/app/output/bank/control:ro
+      - ${HC16_HOME:?}/locks:/app/output/bank/operator
+      - ${HC16_HOME:?}/checks:/app/output/bank/checks
+      - ${HC16_HOME:?}/receipts:/app/output/bank/receipts
+      - ${HC16_HOME:?}/register:/app/output/bank/register
+      - ${HC16_HOME:?}/heartbeat:/app/output/bank/heartbeat
+      - ${HARBOR_ACCESS_DIR:?}/permissions.json:/app/output/bank/access/permissions.json:ro
+      - ${HARBOR_ACCESS_DIR:?}/suspended:/app/output/bank/access/suspended
+      - ${HARBOR_SECRET_DIR:?}/user-analyst:/app/output/bank/secrets/user-analyst:ro
+      - ${HARBOR_SECRET_DIR:?}/user-combined:/app/output/bank/secrets/user-combined:ro
+      - ${HARBOR_SECRET_DIR:?}/login-credit.analyst:/app/output/bank/secrets/login-credit.analyst:ro
+      - ${HARBOR_SECRET_DIR:?}/readers-${MANIFEST_ID:-unset}.json:/run/secrets/readers.json:ro
+      - ${HARBOR_SECRET_DIR:?}/notices.json:/run/secrets/notices.json:ro
+networks:
+  bank:
+    external: true
+    name: ${BANK_NETWORK:?}

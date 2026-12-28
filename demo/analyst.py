@@ -32,8 +32,15 @@ from harbor.native import root
 from harbor.planner import NESTED, Plan, summary_plan
 
 CONTAINER = os.getenv("HC16_CONTAINER_ANALYST") == "1"
-SERVICE = "http://semantic:8000" if CONTAINER else "http://127.0.0.1:" + (
-    "8097" if os.getenv("HC16_VALIDATION") == "1" else os.getenv("HC16_PORT", "8098")
+SERVICE = (
+    "http://semantic:8000"
+    if CONTAINER
+    else "http://127.0.0.1:"
+    + (
+        "8097"
+        if os.getenv("HC16_VALIDATION") == "1"
+        else os.getenv("HC16_PORT", "8098")
+    )
 )
 
 
@@ -76,8 +83,12 @@ def disconnected(exc):
 
 
 class Client:
-    def __init__(self, principal="analyst", interaction=None, channel="REST"):
-        token = (root() / "secrets" / ("user-" + principal)).read_text().strip()
+    def __init__(
+        self, principal="analyst", interaction=None, channel="REST", *, bearer=None
+    ):
+        token = (
+            bearer or (root() / "secrets" / ("user-" + principal)).read_text().strip()
+        )
         self.headers = {
             "Authorization": "Bearer " + token,
             "X-Interaction": interaction or secrets.token_urlsafe(24),
@@ -85,6 +96,7 @@ class Client:
         self.channel = channel
         self.trace = []
         self.release_id = None
+        self.report_context = {}
 
     def record(self, op, args, out):
         self.trace.append(
@@ -135,7 +147,24 @@ class Client:
         return missing
 
     async def call(self, op, **args):
-        require(op in HELP and self.channel in ("MCP", "REST"), "unknown operation")
+        require(
+            (
+                op in HELP
+                or (
+                    os.getenv("HARBOR_OPERATIONAL") == "1"
+                    and op in ("documents", "issued", "issue")
+                )
+            )
+            and self.channel in ("MCP", "REST"),
+            "unknown operation",
+        )
+        if self.report_context:
+            if op == "query":
+                args["plan"] = args["plan"] | self.report_context
+                if args["plan"].get("cutoff"):
+                    args["plan"]["known_at"] = args["plan"]["cutoff"][:10]
+            elif op == "find":
+                args.update(self.report_context)
         try:
             out = await self._send(op, args)
         except CLIENT_ERRORS as exc:
@@ -152,8 +181,19 @@ class Client:
         return out
 
     async def _send(self, op, args):
+        headers = self.headers
+        if os.getenv("HARBOR_OPERATIONAL") == "1":
+            from harbor.session import issue
+
+            headers = headers | {
+                "Authorization": "Bearer "
+                + issue(
+                    headers["Authorization"].removeprefix("Bearer "),
+                    headers["X-Interaction"],
+                )
+            }
         async with httpx.AsyncClient(
-            headers=self.headers,
+            headers=headers,
             trust_env=False,
             timeout=45,
             event_hooks={"response": [read_denial]},
@@ -1073,6 +1113,44 @@ def app_for(principal, port, *, provider=generate, audit_path=None, meter=None):
     audit = audit_path or (root() / "host")
     audit.mkdir(mode=0o700, exist_ok=True)
 
+    live = os.getenv("HARBOR_OPERATIONAL") == "1" and CONTAINER
+    sessions = {}
+
+    def session_user(request):
+        import time
+
+        sid = request.cookies.get("harbor7")
+        login = sessions.get(sid)
+        if login and time.monotonic() < login[1]:
+            return login[0]
+        return None
+
+    if live:
+
+        @app.post("/session")
+        async def sign_in(request: Request):
+            import time
+
+            data = await request.json()
+            sessions.pop(request.cookies.get("harbor7"), None)
+            if data.get("logout"):
+                response = JSONResponse({"ok": True})
+                response.delete_cookie("harbor7")
+                return response
+            users = json.loads(Path("/run/secrets/accounts.json").read_text())
+            name = data.get("account", "")
+            if name not in users or not secrets.compare_digest(
+                users[name]["password"], data.get("password", "")
+            ):
+                return JSONResponse({"error": "Sign-in failed"}, status_code=403)
+            sid = secrets.token_urlsafe(32)
+            sessions[sid] = (name, time.monotonic() + 1800)
+            response = JSONResponse({"ok": True})
+            response.set_cookie(
+                "harbor7", sid, max_age=1800, httponly=True, samesite="strict"
+            )
+            return response
+
     @app.middleware("http")
     async def guard(request, call_next):
         if request.headers.get("host") != origin.split("//")[1] or (
@@ -1106,7 +1184,9 @@ def app_for(principal, port, *, provider=generate, audit_path=None, meter=None):
         return JSONResponse({"ready": False}, status_code=503)
 
     @app.get("/")
-    async def home():
+    async def home(request: Request):
+        if live and not session_user(request):
+            return HTMLResponse(Path(__file__).with_name("login.html").read_text())
         html = Path(__file__).with_name("analyst.html").read_text()
         config = (
             model_config()
@@ -1141,7 +1221,28 @@ def app_for(principal, port, *, provider=generate, audit_path=None, meter=None):
         channel = data["channel"]
         op = data["op"]
         args = data["args"]
-        client = Client(principal, data["session"], channel)
+        if live:
+            name = session_user(request)
+            if not name or op == "issue":
+                return JSONResponse({"error": "Access denied"}, status_code=403)
+            bearer = json.loads(Path("/run/secrets/accounts.json").read_text())[name][
+                "token"
+            ]
+            import hashlib
+
+            # Only the authenticated browser session can continue its tickets.
+            interaction = hashlib.sha256(
+                (request.cookies["harbor7"] + "/" + data["session"]).encode()
+            ).hexdigest()
+            client = Client(principal, interaction, channel, bearer=bearer)
+            if op == "ask":
+                client.report_context = {
+                    k: data["context"][k]
+                    for k in ("cutoff", "reporting")
+                    if k in data.get("context", {})
+                }
+        else:
+            client = Client(principal, data["session"], channel)
         raw = []
         config = model_config() if op == "ask" and provider is generate else None
         try:

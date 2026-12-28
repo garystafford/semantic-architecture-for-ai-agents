@@ -56,6 +56,21 @@ def local_source(plan):
         return None
     if t == "statements" and set(referenced(expr)) <= set(FIELDS[t]) | {"currency"}:
         return [t, "accounts"]
+    if (
+        t == "accounts"
+        and not set(referenced(expr)) - set(FIELDS[t]) - {"balance", "basis"}
+        and set(referenced(expr)) & {"balance", "basis"}
+    ):
+        from .operational import enabled
+
+        if enabled():
+            return [
+                "accounts",
+                "account_register",
+                "branches",
+                "postings",
+                "statements",
+            ]
     if set(referenced(expr)) - set(FIELDS[t]) - {"status"}:
         return None
     if t in DIRS.values():
@@ -95,6 +110,18 @@ def local_rows(data, plan, packet):
         for r in data.get("accounts", [])
         if r["recorded"][:10] <= cut
     }
+    histories = defaultdict(list)
+    statements = {}
+    if t == "accounts" and "postings" in data:
+        from .semantics import evidence_ledger
+
+        for p in data["postings"]:
+            histories[p["account"]].append(p)
+        statements = {
+            p["account"]: p
+            for p in effective(data["statements"], day, cut, ("account", "close_day"))
+            if p["close_day"] == day
+        }
     keys = [k for k in KEYS[t] if k != "recorded"]
     for r in effective(data[t], day, cut, keys):
         if (
@@ -104,6 +131,15 @@ def local_rows(data, plan, packet):
             continue
         if t == "accounts":
             r["branch"] = branches[r["account"]]
+            if "postings" in data:
+                r["balance"], _, r["basis"] = evidence_ledger(
+                    r,
+                    statements.get(r["account"]),
+                    histories[r["account"]],
+                    day,
+                    cut,
+                    True,
+                )
         if t == "statements":
             r["currency"] = currencies[r["account"]]
         if t in REGISTERS:

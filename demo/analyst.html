@@ -804,6 +804,8 @@
         <div class="eyebrow">Credit workspace</div>
         <h1 id="title">Portfolio overview</h1>
       </div>
+      <label id="timeChoice" hidden>Report<select id="reportTime"><option value="current">Current</option><option value="reconstructed" selected>As known then</option><option value="restated">Restated</option><option value="issued">As issued</option></select></label>
+      <label id="knowledgeTime" hidden>Known through (UTC)<input id="cutoff" type="datetime-local" step="1"></label>
       <label>Population<select id="release"></select></label
       ><label>Reporting date<select id="day"></select></label
       ><label
@@ -812,7 +814,7 @@
           <option>MCP</option>
         </select></label
       >
-      <button id="refresh">Refresh</button>
+      <button id="refresh">Refresh</button><button id="signOut" hidden>Sign out</button>
     </div>
     <div id="error" role="alert" hidden></div>
     <div id="dashboard">
@@ -1015,11 +1017,27 @@
     function options(k, list) {
       el(k).replaceChildren(...list.map((x) => new Option(x, x)))
     }
+    let operationalDay = ''
     async function call(op, args = {}) {
+      if (operationalDay && op === 'query') {
+        let p = args.plan
+        p.reporting = value('reportTime')
+        if (p.reporting === 'issued') throw Error('Select an issued report first.')
+        if (p.reporting === 'current') {
+          delete p.known_at
+          p.as_of = operationalDay
+        } else if (value('cutoff')) {
+          p.cutoff = value('cutoff') + 'Z'
+          p.known_at = p.cutoff.slice(0,10)
+        }
+      }
+      const context=operationalDay ? {reporting:value('reportTime')} : {}
+      if (operationalDay && value('cutoff') && context.reporting!=='current') context.cutoff=value('cutoff')+'Z'
+      if (op==='find') Object.assign(args,context)
       let res = await fetch('/call', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session, channel: value('channel'), op, args }),
+        body: JSON.stringify({ session, channel: value('channel'), op, args, context }),
       })
       let d = await res.json()
       if (op === 'status' && d.state === 'failed') return d
@@ -1872,6 +1890,8 @@
       hide('side', false)
       if (op === 'explain' && reports[d.plan?.source]) explainCredit(d)
       else put('side', pretty(d))
+      if(op==='explain' && d.next_evidence_offset!=null)
+        el('side').append(action('Next contributions',()=>detail(op,{...args,evidence_offset:d.next_evidence_offset})))
       el('side').scrollIntoView({ block: 'nearest' })
     }
     for (let op of ['scenario', 'assess'])
@@ -2010,6 +2030,7 @@
     }
     function ticketFor(p) {
       const key = JSON.stringify(p)
+      if (operationalDay && value('reportTime') === 'current') return prepareJob(p,epoch)
       if (!jobs.has(key)) {
         if (jobs.size >= 10) jobs.delete(jobs.keys().next().value)
         jobs.set(key, prepareJob(p, epoch))
@@ -2215,7 +2236,11 @@
         loadView()
       }
       el('allRecords').onclick = () => changeView(view, sourceKey)
-      el('refresh').onclick = () => {
+      el('refresh').onclick = async () => {
+        if(operationalDay && value('reportTime')==='current') {
+          el('reportTime').dispatchEvent(new Event('change'))
+          return
+        }
         jobs.clear()
         cursor = ''
         historyPages = []
@@ -2315,6 +2340,51 @@
           if (d.credit_releases.includes(opt.value)) opt.textContent = 'Corporate credit · 2.0'
         for (const opt of el('release').options)
           if (opt.value === 'h16worked') opt.textContent = 'Five-source example · Alba'
+      }
+      if (d.business_date) {
+        operationalDay=d.business_date
+        hide('timeChoice',false)
+        hide('knowledgeTime',false)
+        hide('signOut',false)
+        el('signOut').onclick=async()=>{
+          await fetch('/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({logout:true})})
+          sessionStorage.clear()
+          location.reload()
+        }
+        const setTime=async()=>{
+          invalidate()
+          const mode=value('reportTime')
+          el('day').disabled=mode==='current'
+          hide('knowledgeTime',['current','issued'].includes(mode))
+          if (mode==='issued') {
+            const docs=await call('documents')
+            const available=docs.documents.filter(r=>r.release===value('release') && r.as_of===value('day'))
+            changeView('analyst')
+            hide('answer',false)
+            put('heading','Issued reports')
+            put('description','Choose a report to retrieve its original results and supporting evidence.')
+            const result=el('results')
+            result.replaceChildren()
+            put('summary',available.length?'Select an issued report':'No report issued for this date.')
+            for (const r of available)
+              result.append(action(r.interpretation+' · '+r.issued_at,async()=>handle(await call('issued',{document:r.document}))))
+            return
+          }
+          if (mode==='current') {
+            operationalDay=(await call('discover')).business_date
+            if(!Array.from(el('day').options).some(o=>o.value===operationalDay))el('day').add(new Option(operationalDay,operationalDay))
+            el('day').value=operationalDay
+          }
+          if(mode==='restated' && !value('cutoff')) el('cutoff').value=d.business_time.slice(0,19)
+          el('day').dispatchEvent(new Event('change'))
+        }
+        for (const k of ['reportTime','cutoff']) el(k).onchange=()=>setTime().catch(e=>notify(e.message,true))
+        for(const k of ['day','release']) el(k).addEventListener('change',()=>{
+          if(value('reportTime')==='issued') setTime().catch(e=>notify(e.message,true))
+        })
+        for(const opt of el('release').options)
+          if(opt.value==='h16revolver') opt.textContent='Revolving credit · Alba and Bennett'
+        el('day').value=d.months.filter(m=>m<=d.business_date && new Date(Date.parse(m)+86400000).getUTCDate()===1).at(-1) || d.business_date
       }
       creditMenu(d)
       hide('resume', !ticket)

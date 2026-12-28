@@ -12,8 +12,11 @@ from pathlib import Path
 
 from pymongo import MongoClient
 
-
-HOME = Path.home() / ".config" / "enterprise-semantic-intelligence"
+HOME = (
+    Path(os.getenv("HARBOR_OPERATOR_DIR", Path(os.environ["HC16_HOME"]) / "operator"))
+    if os.getenv("HARBOR_OPERATIONAL") == "1"
+    else Path.home() / ".config" / "enterprise-semantic-intelligence"
+)
 
 
 def password(label):
@@ -31,8 +34,8 @@ def password(label):
 
 def admin():
     return MongoClient(
-        "127.0.0.1",
-        27018,
+        "kyc" if os.getenv("HARBOR_SOURCE_DOCKER") == "1" else "127.0.0.1",
+        int(os.getenv("ESI_MONGO_PORT", "27018")),
         username="esi_local_admin",
         authSource="admin",
         password=password("mongo_admin"),

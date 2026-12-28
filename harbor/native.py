@@ -1,4 +1,4 @@
-"""Read immutable source partitions with independent content checks on exhaustion."""
+"""Read native partitions and reconcile each delivery against its source instructions."""
 
 import hashlib
 import json
@@ -12,7 +12,7 @@ from .contract import FIELDS, SOURCE, canonical, require
 
 
 def check_name(name):
-    require(bool(re.fullmatch(r"h16[a-z0-9]{1,11}", name)), "release name")
+    require(bool(re.fullmatch(r"[a-z][a-z0-9_]{0,19}", name)), "release name")
     return name
 
 
@@ -56,15 +56,26 @@ class Reader:
         return (secrets() / user).read_text().strip()
 
     @contextmanager
-    def open(self, systems=None):
+    def open(self, systems=None, role="reader"):
+        require(role in {"reader", "notice", "owner"}, "invalid access")
+        owner = role == "owner"
         import clickhouse_connect
         import psycopg
         import pymysql
         from pymongo import MongoClient
 
         docker = os.getenv("HARBOR_DOCKER") == "1"
+        simulator = os.getenv("HARBOR_SIMULATOR") == "1"
+        networked = docker or os.getenv("HARBOR_SOURCE_DOCKER") == "1"
         if docker:
-            readers = json.loads(Path("/run/secrets/readers.json").read_text())
+            require(not owner, "operator unavailable in service")
+        if docker or (simulator and not owner):
+            readers = json.loads(
+                Path(
+                    "/run/secrets/"
+                    + ("notices.json" if role == "notice" else "readers.json")
+                ).read_text()
+            )
         self.sql = {}
         with ExitStack() as stack:
             for system, internal, external in [
@@ -76,11 +87,34 @@ class Reader:
             ]:
                 if systems is not None and system not in systems:
                     continue
-                user = self.reader + system
-                password = readers[user] if docker else self.local_secret(user)
+                user = (
+                    {"owner": "w_", "notice": "n_", "reader": ""}[role]
+                    + self.reader
+                    + system
+                )
+                if owner:
+                    writers = Path(os.getenv("HARBOR_WRITER_DIR", root() / "operator"))
+                    password = (writers / (user + ".secret")).read_text().strip()
+                elif docker or simulator:
+                    password = readers[user]
+                else:
+                    password = self.local_secret(user)
                 params = {
-                    "host": system if docker else "127.0.0.1",
-                    "port": internal if docker else external,
+                    "host": system if networked else "127.0.0.1",
+                    "port": internal
+                    if networked
+                    else int(
+                        os.getenv(
+                            "ESI_"
+                            + {
+                                "kyc": "MONGO",
+                                "trading": "CLICKHOUSE",
+                                "lending": "MYSQL",
+                            }.get(system, system.upper())
+                            + "_PORT",
+                            external,
+                        )
+                    ),
                     "password": password,
                 }
                 if system == "kyc":
@@ -99,7 +133,9 @@ class Reader:
                             **params,
                             user=user,
                             database=system,
-                            init_command="SET SESSION TRANSACTION READ ONLY",
+                            init_command=None
+                            if owner
+                            else "SET SESSION TRANSACTION READ ONLY",
                             read_timeout=31,
                         )
                     )
@@ -114,7 +150,9 @@ class Reader:
                             **params,
                             user=user,
                             dbname=system,
-                            options="-c default_transaction_read_only=on -c search_path=pg_catalog,public",
+                            options=""
+                            if owner
+                            else "-c default_transaction_read_only=on -c search_path=pg_catalog,public",
                         )
                     )
             yield self
@@ -130,6 +168,26 @@ class Reader:
         name = self.prefix + t
         fields = fields_by_name[t]
         query = f"SELECT {','.join(quote(f, source) for f in fields)} FROM {name} WHERE packet={int(part)}"
+        params = ()
+        if source == "core" and self.manifest.get("operational"):
+            from .operational import selection
+
+            snap = selection.get()
+            if (
+                snap
+                and snap["scope"]
+                and t
+                in (
+                    "accounts",
+                    "account_register",
+                    "branches",
+                    "postings",
+                    "statements",
+                )
+            ):
+                key = "instrument" if t == "account_register" else "account"
+                query += " AND " + key + " = ANY(%s)"
+                params = (snap["scope"],)
         if source == "kyc":
             query = "find " + name + " packet=" + str(part)
             records = [
@@ -137,11 +195,29 @@ class Reader:
                 for d in self.kyc[name].find({"packet": part}, {"_id": 0})
             ]
         elif source == "trading":
-            records = list(self.trades.query(query).result_rows)
+            with self.trades.query_row_block_stream(query) as stream:
+                records = [row for block in stream for row in block]
         else:
-            with self.sql[source].cursor() as cur:
-                cur.execute(query)
-                records = list(cur.fetchall())
+            connection = self.sql[source]
+            if self.manifest.get("operational") and source in ("core", "risk"):
+                cursor = connection.cursor(name="harbor_records")
+            elif self.manifest.get("operational") and source == "lending":
+                from pymysql.cursors import SSCursor
+
+                cursor = connection.cursor(SSCursor)
+            else:
+                cursor = connection.cursor()
+            with cursor as cur:
+                cur.execute(query, params) if params else cur.execute(query)
+                records = []
+                while batch := cur.fetchmany(1024):
+                    records.extend(batch)
+        if self.manifest.get("operational"):
+            from .operational import apply_rows
+
+            records = apply_rows(self, source, t, part, fields, records)
+            self.audit.append([source, t, part, len(records), query])
+            return records
         proof = fingerprint(records)
         self.audit.append([source, t, part, proof, query])
         if verify:

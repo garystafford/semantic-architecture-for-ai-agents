@@ -10,7 +10,34 @@ E = "https://example.org/esi/finance#"
 H = "urn:hc16:"
 
 
+def edge_context(name, row):
+    from urllib.parse import quote
+
+    return (
+        H + name + ":assertion:" + quote(row["edge"] + "/" + row["recorded"], safe="")
+    )
+
+
+class Assertions(list):
+    """Carry assertion IDs to the SPARQL dataset without materializing closures."""
+
+    def __init__(self, rows):
+        self.assertions = rows
+        super().__init__(sorted({(r["holder"], r["investee"]) for r in rows}))
+
+
 def direct(rows, day, cut):
+    import os
+
+    if os.getenv("HARBOR_OPERATIONAL") == "1":
+        return Assertions(
+            [
+                r
+                for r in rows
+                if active(r, day, cut)
+                and all(r[k] == v for k, v in current["control"].items())
+            ]
+        )
     return sorted(
         {
             (r["holder"], r["investee"])
@@ -61,7 +88,9 @@ class Graph:
         return result
 
     def scope(self, name, part, pairs, links):
-        context = graphname(name, part, pairs)
+        context = (
+            "live" if isinstance(pairs, Assertions) else graphname(name, part, pairs)
+        )
         q = f"""PREFIX e: <{E}>
         SELECT ?s ?r ?o WHERE {{
          {{GRAPH <{context}> {{?s e:controlsDirectly ?o}} BIND("direct" AS ?r)}}
@@ -70,6 +99,29 @@ class Graph:
            GRAPH <{context}> {{?s e:controlsDirectly+ ?o}} BIND("control" AS ?r)}}
          UNION {{GRAPH <{H}{name}:{part}> {{?s <{H}resolvedTo> ?o}} BIND("accepted" AS ?r)}}
         }}"""
+        if isinstance(pairs, Assertions):
+            graphs = sorted({edge_context(name, r) for r in pairs.assertions})
+            sources = " ".join("FROM <" + uri + ">" for uri in graphs)
+            sources += f" FROM NAMED <{H}ontology> FROM NAMED <{H}{name}:{part}> "
+            from .directory import match_notice
+            from .operational import revisions, selection
+
+            snap = selection.get()
+            if snap:
+                for event in revisions(
+                    [
+                        r
+                        for r in snap["events"]
+                        if r["change"] == "identity" and r["values"]["party"]
+                    ]
+                ):
+                    uri, _, _ = match_notice(name, event)
+                    sources += f" FROM NAMED <{uri}> "
+                    q = (
+                        q.rsplit("}", 1)[0]
+                        + f' UNION {{ GRAPH <{uri}> {{?s <{H}resolvedTo> ?o}} BIND("accepted" AS ?r)}} }}'
+                    )
+            q = q.replace("WHERE", sources + "WHERE").replace("GRAPH <live> ", "")
         rows = self.run(q)
         require(
             set(pairs) == {(s, o) for s, r, o in rows if r == "direct"},
