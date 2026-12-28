@@ -1,11 +1,7 @@
-"""Verify the selected publication against the local API and Fuseki viewer."""
+"""Validate archived publications for the reference regression suite."""
 
 import json
-import os
 import re
-from pathlib import Path
-
-import httpx
 
 from esi.integrity import sha
 from harbor.contract import require
@@ -87,10 +83,3 @@ def verify(config, client):
         "Explorer release mismatch",
     )
     return len(catalog["graphs"])
-
-
-if __name__ == "__main__":
-    config = check_files(Path(os.environ["HC16_HOME"]))
-    with httpx.Client(trust_env=False, timeout=20) as client:
-        count = verify(config, client)
-    print(f"Selected publication, API and Fuseki viewer match ({count} named graphs).")

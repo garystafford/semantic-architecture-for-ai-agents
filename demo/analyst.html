@@ -782,6 +782,7 @@
         background: #eef5ff;
       }
     }
+    /*workspace.css*/
   </style>
   <header>
     <div class="bar">
@@ -794,30 +795,57 @@
       <nav aria-label="Workspace">
         <button data-view="dashboard">Dashboard</button><button data-view="customers">Customers</button
         ><button data-view="products">Products</button><button data-view="analyst">AI Analyst</button>
+        <button data-view="operations" hidden>Data Operations</button>
       </nav>
       <span class="readOnly">Read only</span>
+      <button id="signOut" hidden>Sign out</button>
     </div>
   </header>
   <main>
     <div class="row context">
       <div class="grow">
-        <div class="eyebrow">Credit workspace</div>
+        <div id="workspaceName" class="eyebrow">Credit workspace</div>
         <h1 id="title">Portfolio overview</h1>
       </div>
+      <button id="refreshOperations" hidden>Refresh</button>
+      <button id="compareReports" hidden>Compare reports</button>
+    </div>
+    <div id="controls" class="row">
+      <label id="portfolioPicker" class="population" hidden>Portfolio<select id="release"></select></label>
+      <label>Reporting date<select id="day"></select></label>
       <label id="timeChoice" hidden>Report<select id="reportTime"><option value="current">Current</option><option value="reconstructed" selected>As known then</option><option value="restated">Restated</option><option value="issued">As issued</option></select></label>
       <label id="knowledgeTime" hidden>Known through (UTC)<input id="cutoff" type="datetime-local" step="1"></label>
-      <label>Population<select id="release"></select></label
-      ><label>Reporting date<select id="day"></select></label
-      ><label
-        >Interface<select id="channel">
+      <label>Interface<select id="channel">
           <option>REST</option>
           <option>MCP</option>
         </select></label
       >
-      <button id="refresh">Refresh</button><button id="signOut" hidden>Sign out</button>
+      <button id="refresh">Refresh</button>
     </div>
     <div id="error" role="alert" hidden></div>
+    <div id="operations" hidden>
+      <div id="opsSnapshot" aria-live="polite"></div>
+      <div class="opsSplit">
+        <section>
+          <h2>Recent changes</h2>
+          <div class="row center eventFilters" id="eventFilters"></div>
+          <div id="eventFeed"></div>
+        </section>
+        <section>
+          <div class="row center"><h2 class="grow">Report queue</h2><span class="eyebrow">This session</span></div>
+          <div id="jobs"></div>
+        </section>
+      </div>
+    </div>
+    <dialog id="inspection" aria-labelledby="inspectionTitle">
+      <div class="row center sheetHead">
+        <div class="grow"><div id="inspectionType" class="eyebrow"></div><h2 id="inspectionTitle"></h2></div>
+        <button id="closeInspection">Close</button>
+      </div>
+      <div id="inspectionBody"></div>
+    </dialog>
     <div id="dashboard">
+      <div id="readiness" hidden></div>
       <div class="cards" id="metrics"></div>
       <div class="split">
         <section>
@@ -946,7 +974,7 @@
             <button id="failure">If the selected guarantor fails</button>
             <div class="row" id="questions" style="margin: 12px 0"></div>
           </details>
-          <p>
+          <p id="correctionDate">
             <label
               >Include corrections recorded through<input id="cut" type="date" style="max-width: 220px"
             /></label>
@@ -959,6 +987,7 @@
           <span id="pageinfo" class="muted"></span>
         </div>
         <p id="description"></p>
+        <div id="provenance" hidden></div>
         <div id="results"></div>
         <div id="navigation" class="row">
           <button id="back">Previous</button><button id="next">Next</button>
@@ -988,10 +1017,7 @@
         </details>
       </section>
     </div>
-    <small
-      >Read-only synthetic data. Amounts ending in USD are whole dollars. Native ledger entries are signed
-      minor units. An unknown value is never a zero.</small
-    >
+    <small>Read-only banking simulation · Unknown values indicate missing or unverified data.</small>
   </main>
   <script>
     /*job-controller*/
@@ -1019,28 +1045,36 @@
       el(k).replaceChildren(...list.map((x) => new Option(x, x)))
     }
     let operationalDay = ''
-    async function call(op, args = {}) {
-      if (operationalDay && op === 'query') {
+    async function call(op, args = {}, explicitTime = false) {
+      if (operationalDay && op === 'query' && !explicitTime) {
         let p = args.plan
         p.reporting = value('reportTime')
         if (p.reporting === 'issued') throw Error('Select an issued report first.')
         if (p.reporting === 'current') {
           delete p.known_at
+          delete p.cutoff
           p.as_of = operationalDay
         } else if (value('cutoff')) {
-          p.cutoff = value('cutoff') + 'Z'
+          p.cutoff = utcInput(value('cutoff'))
           p.known_at = p.cutoff.slice(0,10)
         }
       }
       const context=operationalDay ? {reporting:value('reportTime')} : {}
-      if (operationalDay && value('cutoff') && context.reporting!=='current') context.cutoff=value('cutoff')+'Z'
+      if (operationalDay && value('cutoff') && context.reporting!=='current') context.cutoff=utcInput(value('cutoff'))
       if (op==='find') Object.assign(args,context)
+      // Document retrieval and monitoring use the authenticated operational REST surface.
+      const channel = ['documents', 'issued', 'operations'].includes(op) ? 'REST' : value('channel')
       let res = await fetch('/call', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session, channel: value('channel'), op, args, context }),
+        body: JSON.stringify({ session, channel, op, args, context }),
       })
       let d = await res.json()
+      if (res.status === 403 && operationalDay) {
+        sessionStorage.clear()
+        location.reload()
+        throw Error('Sign in again to continue.')
+      }
       if (op === 'wait' && d.state === 'failed') return d
       if (d.error) {
         if (/denied|expired|access changed/i.test(d.error) && (!args.ticket || args.ticket === ticket)) {
@@ -1100,7 +1134,7 @@
         'scope',
         selection.length
           ? selection.map((x) => x.name + ' · ' + x.id).join(' / ')
-          : 'Whole authorized population',
+          : operationalDay ? 'Corporate credit portfolio' : 'Whole authorized population',
       )
       hide('clear', !selection.length)
     }
@@ -1231,7 +1265,8 @@
         page_size: 10,
         ...extra,
       }
-      if (!el('credit').hidden && value('cut') && value('cut') !== p.as_of) p.known_at = value('cut')
+      if (!operationalDay && !el('credit').hidden && value('cut') && value('cut') !== p.as_of)
+        p.known_at = value('cut')
       const serial = ++runId
       hide('answer')
       put('state', 'Checking records…')
@@ -1347,7 +1382,13 @@
         !Object.hasOwn(p.measures || {}, k)
       )
     }
+    function dateLabel(key, value) {
+      return value === '9999-12-31' && ['maturity', 'expires', 'valid_until'].includes(key)
+        ? 'Open-ended' : value
+    }
     function cellText(v, k, p) {
+      if (typeof v === 'number' && k.endsWith('_usd')) return fmt(v)
+      if (dateLabel(k, v) !== v) return dateLabel(k, v)
       if (typeof v === 'number' && monetary(p, k))
         return (v / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       if (k.endsWith('_pct') && typeof v === 'number') return v.toFixed(2) + '%'
@@ -1392,10 +1433,13 @@
           ].join(' · ')
         : ''
       const basis = { primary: 'Primary borrower', liable: 'Including joint liability' }[def?.basis]
-      const meaning = def ? [basis, def.edition].filter(Boolean).join(' · ') : ''
+      const meaning = def ? [basis, !catalog?.can_monitor && def.edition].filter(Boolean).join(' · ') : ''
       put('description', d.summary?.intent || '')
       put('summary', pretty(d.summary))
-      put('heading', reports[plan?.source]?.[0] || 'Query results')
+      showProvenance(d)
+      const subject = plan?.source === 'groups' && d.rows.length === 1 && plan.subjects?.length === 1
+        ? selection.find((item) => item.id === plan.subjects[0])?.name : null
+      put('heading', reports[plan?.source]?.[0] || (subject && subject !== 'Selected' ? subject : directories[plan?.source]?.[0]) || 'Query results')
       put('state', d.summary?.status || 'Completed')
       el('description').title =
         'The status reflects data coverage for this plan. Check whether the plan addresses each part of the question.'
@@ -1587,7 +1631,10 @@
       let header = table.createTHead().insertRow()
       for (let title of [...(rights.includes('explain') ? ['Evidence'] : []), ...keys]) {
         let th = document.createElement('th')
-        th.textContent = (monetary(plan, title) ? title.replace(/_minor$/, '') : title).replaceAll('_', ' ')
+        const column = (monetary(plan, title) ? title.replace(/_minor$/, '') : title).replaceAll('_', ' ')
+        th.textContent = title.endsWith('_usd')
+          ? (labels[title] || column.slice(0, -4)) + ' (USD)'
+          : column
         header.append(th)
       }
       const body = table.createTBody()
@@ -1883,6 +1930,7 @@
       if (current !== ticket || cursor !== page) return
       hide('side', false)
       if (op === 'explain' && reports[d.plan?.source]) explainCredit(d)
+      else if(op==='explain' && catalog.can_monitor) renderSupport(d)
       else put('side', pretty(d))
       if(op==='explain' && d.next_evidence_offset!=null)
         el('side').append(action('Next contributions',()=>detail(op,{...args,evidence_offset:d.next_evidence_offset})))
@@ -1903,6 +1951,7 @@
       customers: 'Customers',
       products: 'Products',
       analyst: 'AI Analyst',
+      operations: 'Data operations',
     }
     const directories = {
       groups: ['Corporate groups', 'name country members grade gross_usd limit_usd party'],
@@ -1924,6 +1973,7 @@
       product: 'Product',
       commitment_usd: 'Commitment',
       drawn_usd: 'Drawn',
+      undrawn_usd: 'Undrawn',
       maturity: 'Maturity',
       facility: 'Facility ID',
       balance_usd: 'Balance',
@@ -1994,6 +2044,7 @@
         select.owner = '$owner'
         select.name = ['first', 'company', 'c', '$c.name']
       }
+      if (source === 'parties' && catalog.can_monitor) select.root = '$root'
       if (source === 'groups') Object.assign(select, { drawn_usd: '$drawn_usd', undrawn_usd: '$undrawn_usd' })
       const fields = product
         ? ['name', 'product', 'form', 'owner', keys.at(-1)]
@@ -2062,12 +2113,7 @@
     }
     function dashboardRows(data, values) {
       metrics({ ...values, total: data.total })
-      put(
-        'coverage',
-        data.summary?.status === 'partial'
-          ? 'Partial coverage · Some fields could not be verified. Unknown values are not zero.'
-          : '',
-      )
+      put('coverage', portfolioCoverage(data))
       const rows = data.rows.filter((r) => r.gross_usd != null).slice(0, 5)
       put('rank', '')
       if (!rows.length) put('rank', 'No verified group exposures for this date.')
@@ -2095,23 +2141,29 @@
         for (const k of keys) {
           const v = row[k],
             cell = tr.insertCell()
-          cell.textContent = k.endsWith('_usd') ? fmt(v) : (v ?? 'Unknown')
+          cell.textContent = k.endsWith('_usd') ? fmt(v) : (dateLabel(k, v) ?? 'Unknown')
           cell.dataset.label = labels[k]
           if (k === 'product' || k === 'form') cell.style.textTransform = 'capitalize'
         }
         const cell = tr.insertCell()
+        if (catalog.can_monitor) {
+          const kind = sourceKey
+          const map = ['parties', 'groups'].includes(kind)
+          cell.append(action(map ? 'Ownership' : 'History', () =>
+            map ? ownershipMap(row, kind) : productHistory(row, kind), 'link'))
+        }
         if (row.owner || row.party) {
           if (sourceKey === 'parties')
             cell.append(action('Products', () => changeView('products', 'lines', row), 'link'))
           cell.append(action('Analyze →', () => choose(row), 'link'))
-        } else cell.textContent = 'Unresolved'
+        } else cell.append(node('span', 'Unresolved'))
       }
       put(
         'count',
         d.total.toLocaleString() +
           ' records' +
           (keys.some((k) => k.endsWith('_usd')) ? ' · Amounts in USD' : '') +
-          (d.summary?.status === 'partial' ? ' · Partial coverage' : '') +
+          (d.summary?.status === 'partial' ? ' · Some fields unavailable' : '') +
           (view === 'products' ? ' · Analyze opens the linked customer' : ''),
       )
       el('book').replaceChildren(
@@ -2136,6 +2188,14 @@
         home = view === 'dashboard'
       hide('error')
       if (view === 'analyst' || !catalog) return
+      if (view === 'operations') return loadOperations(current)
+      if (home && catalog.can_monitor) loadReadiness(current)
+      if (value('reportTime') === 'issued') {
+        el(home ? 'rank' : 'book').replaceChildren(node('p', 'Choose a report in AI Analyst or switch to As known then to browse.'))
+        hide('paging')
+        if (home) metrics()
+        return
+      }
       if (!rights.includes('find') || !rights.includes('query') || !rights.includes('page')) return
       const host = el(home ? 'rank' : 'book')
       hide('paging')
@@ -2148,9 +2208,14 @@
         node('div', 'Reading ' + directories[sourceKey][0].toLowerCase() + ' from Harbor…', 'wait'),
       )
       try {
-        const job = await ticketFor(directoryPlan(sourceKey, filterText))
+        const request = directoryPlan(sourceKey, filterText)
+        if (home) {
+          request.select.grade_issue = '$grade_issue'
+          request.page_size = 100
+        }
+        const job = await ticketFor(request)
         if (current !== version) return
-        const d = await call('page', { ticket: job, cursor })
+        const d = home ? await readPages(job) : await call('page', { ticket: job, cursor })
         if (current !== version) return
         if (!home) {
           listRows(d)
@@ -2186,6 +2251,16 @@
       hide('analyst', view !== 'analyst')
       hide('dashboard', view !== 'dashboard')
       hide('refresh', view === 'analyst')
+      hide('refreshOperations', view !== 'operations')
+      hide('operations', view !== 'operations')
+      hide('compareReports', !catalog.can_monitor)
+      hide('controls', view === 'operations')
+      clearInterval(refreshOps)
+      if (view === 'operations' && catalog.can_monitor) {
+        refreshOps = setInterval(() => {
+          if (!document.hidden && !el('inspection').open) loadOperations(version, true)
+        }, 15000)
+      }
       sourceKey =
         saved?.sourceKey ||
         key ||
@@ -2223,6 +2298,18 @@
     }
     function setupWorkspace(d) {
       catalog = d
+      el('compareReports').onclick = compareReports
+      el('refreshOperations').onclick = loadView
+      el('closeInspection').onclick = () => el('inspection').close()
+      el('inspection').onclose = () => {
+        sheetSerial++
+        el('inspectionBody').replaceChildren()
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return
+        if (view === 'operations') loadOperations(version)
+        if (view === 'dashboard' && catalog.can_monitor) loadReadiness(version)
+      })
       if (!d.sources.includes('limits')) put('stress', 'Check group exposure')
       for (const b of document.querySelectorAll('nav button')) b.onclick = () => changeView(b.dataset.view)
       el('lookup').onsubmit = (e) => {
@@ -2265,7 +2352,8 @@
           d.populations[value('release')] === 'corporate' &&
           d.sources.includes('groups')
         for (const b of document.querySelectorAll('nav button'))
-          b.hidden = b.dataset.view === 'dashboard' ? !portfolio : b.dataset.view !== 'analyst' && !canBrowse
+          b.hidden = b.dataset.view === 'dashboard' ? !portfolio :
+            b.dataset.view === 'operations' ? !d.can_monitor : b.dataset.view !== 'analyst' && !canBrowse
         hide('pick', !canBrowse)
         hide('finder', !rights.includes('find'))
         el('shortcuts').replaceChildren()
@@ -2312,6 +2400,7 @@
       hide('policy', !rights.includes('scenario'))
       hide('navigation', !rights.includes('total'))
       options('release', d.releases)
+      hide('portfolioPicker', Boolean(d.business_date))
       options('source', d.sources)
       options('day', d.months)
       el('day').value = d.months.at(-1)
@@ -2332,13 +2421,13 @@
       ])
         el('kind').add(new Option(k, k))
       if (d.credit_releases?.length) {
-        el('day').value = d.months.at(-2)
+        if (!d.business_date) el('day').value = d.months.at(-2)
         for (const opt of el('release').options)
-          if (d.credit_releases.includes(opt.value)) opt.textContent = 'Corporate credit · 2.0'
-        for (const opt of el('release').options)
-          if (opt.value === 'h16worked') opt.textContent = 'Five-source example · Alba'
+          if (d.credit_releases.includes(opt.value)) opt.textContent = 'Corporate credit'
       }
       if (d.business_date) {
+        put('workspaceName', 'Corporate credit')
+        hide('correctionDate')
         operationalDay=d.business_date
         hide('timeChoice',false)
         hide('knowledgeTime',false)
@@ -2354,7 +2443,11 @@
           el('day').disabled=mode==='current'
           hide('knowledgeTime',['current','issued'].includes(mode))
           if (mode==='issued') {
+            reset()
+            const requested = [value('release'),value('day')]
             const docs=await call('documents')
+            if(value('reportTime') !== 'issued' || value('release') !== requested[0] || value('day') !== requested[1]) return
+            hide('provenance')
             const available=docs.documents.filter(r=>r.release===value('release') && r.as_of===value('day'))
             changeView('analyst')
             hide('answer',false)
@@ -2372,16 +2465,19 @@
             if(!Array.from(el('day').options).some(o=>o.value===operationalDay))el('day').add(new Option(operationalDay,operationalDay))
             el('day').value=operationalDay
           }
+          if(mode==='reconstructed' && value('cutoff').slice(0,10)>value('day')) el('cutoff').value=''
           if(mode==='restated' && !value('cutoff')) el('cutoff').value=d.business_time.slice(0,19)
           el('day').dispatchEvent(new Event('change'))
         }
-        for (const k of ['reportTime','cutoff']) el(k).onchange=()=>setTime().catch(e=>notify(e.message,true))
+        for (const k of ['reportTime','cutoff']) el(k).onchange=()=>setTime().catch(problem)
         for(const k of ['day','release']) el(k).addEventListener('change',()=>{
-          if(value('reportTime')==='issued') setTime().catch(e=>notify(e.message,true))
+          if(value('reportTime')==='issued') setTime().catch(problem)
         })
-        for(const opt of el('release').options)
-          if(opt.value==='h16revolver') opt.textContent='Revolving credit · Alba and Bennett'
-        el('day').value=d.months.filter(m=>m<=d.business_date && new Date(Date.parse(m)+86400000).getUTCDate()===1).at(-1) || d.business_date
+        if (!d.months.includes(d.business_date)) el('day').add(new Option(d.business_date, d.business_date))
+        el('reportTime').value = 'current'
+        el('day').value = d.business_date
+        el('day').disabled = true
+        hide('knowledgeTime')
       }
       creditMenu(d)
       if (ticket) {
@@ -2412,6 +2508,7 @@
       redraw()
       await guide()
     }
+    /*workspace.js*/
     init().catch(problem)
   </script>
 </html>

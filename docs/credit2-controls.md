@@ -18,7 +18,7 @@ The simultaneous privacy test paired two related accounts across REST and MCP. O
 
 The runner slowed the isolated worker and paused its graph to verify work was in progress. It cancelled a request, reconnected, timed out a status check, retried the original request and restarted the test service in separate cases. It forced expiry by withdrawing and restoring access. It did not wait two hours or simulate a lost initial submission. Earlier timing attempts that missed the running state were inconclusive and excluded from pass counts.
 
-These results complement the [177 saved-query comparisons](credit2.md#verification-and-scope). They cover the original 231 case definitions using different methods. They do not establish that the model answered 231 free-form questions correctly or that a production bank is ready to deploy.
+These results complement the [177 saved-query comparisons](../scripts/credit_regression.py). They cover the original 231 case definitions using different methods. They do not establish that the model answered 231 free-form questions correctly or that a production bank is ready to deploy.
 
 ## Replay with the validation archive
 

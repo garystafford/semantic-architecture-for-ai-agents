@@ -21,7 +21,7 @@ The local run used the four-tab browser and the five reference databases. It inc
 
 The [case-by-case results](regression-results.csv) record the final outcomes of the Qwen3 4B local validation run. All 231 scenarios met their expectations on both interfaces after retries. Of those, 204 used the model and 27 had to stop before any model request. The scenario ledger recorded eight failed attempts across three boundary scenarios before their successful retries. The 151 additional full-portfolio checks yielded 149 matches and two clarification requests on each interface. Blank full-portfolio cells mean that a separate full-portfolio question did not apply.
 
-The earlier hosted run below predates the policy overhaul. Neither the December 25 run nor the earlier hosted run tested the later four-tab redesign. For the current browser and service checks, see [verification and scope](credit2.md#verification-and-scope).
+The earlier hosted run below predates the policy overhaul. Neither the December 25 run nor the earlier hosted run tested the current workspace. For the current browser and service checks, see [verification and scope](operational-verification.md).
 
 ## December 23 run with GPT-6.2 Sol
 
@@ -78,7 +78,7 @@ The 34 browser cases include two users who must be stopped before asking a quest
 
 ## Replay with the archived test populations
 
-These instructions assume the private validation archive, including the `credit2_portfolio2` test bundle and the scenario inputs. A fresh installation creates the demo portfolio and the Alba example. For repeatable checks on a fresh bank, use the [live verification commands](credit2.md#verification-and-scope).
+These instructions assume the private validation archive, including the `credit2_portfolio2` test bundle and the scenario inputs. For the current corporate portfolio, see the [operational checks](operational-verification.md).
 
 Use a separate directory for each provider. The default test configuration runs Ollama locally with paid requests disabled. For a hosted run, follow the GPT-6.2 Sol instructions below after creating the directory and before starting any tests.
 

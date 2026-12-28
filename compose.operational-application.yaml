@@ -15,9 +15,11 @@ services:
       HC16_CONTAINER_ANALYST: "1"
       HC16_HOME: /state
       HC16_PROVIDER: openai
-      HC16_PAID_ENABLED: "0"
+      HC16_PAID_ENABLED: "${HC16_PAID_ENABLED:-0}"
+      HC16_OPENAI_MODEL:
+      HC16_REASONING_EFFORT:
       HARBOR_OPERATIONAL: "1"
-      HARBOR_PORTFOLIOS: ${HARBOR_PORTFOLIOS:-}
+      HARBOR_PORTFOLIOS: ${HARBOR_PORTFOLIOS:?}
     networks: [analyst, web]
     volumes:
       - ./demo:/app/demo:ro

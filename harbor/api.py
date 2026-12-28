@@ -49,7 +49,9 @@ def create_app(service=None):
     def invoke(headers, op, args, channel, *, subscribe=False):
         try:
             if subscribe:
-                if not isinstance(args, dict) or not isinstance(args.get("ticket"), str):
+                if not isinstance(args, dict) or not isinstance(
+                    args.get("ticket"), str
+                ):
                     raise ValueError("ticket required")
                 return svc.completion(headers, args["ticket"]), 200
             return svc.call(headers, op, args, channel), 200
@@ -65,9 +67,7 @@ def create_app(service=None):
                     else "Invalid request. Check discovery and plan bindings."
                 )
             }, 422
-        except (
-            Exception
-        ):  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+        except Exception:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
             return {"error": "Unavailable"}, 503
 
     async def wait_for_job(headers, args, channel):
@@ -267,16 +267,14 @@ def create_app(service=None):
         try:
             svc.rt.graph([]).reference(MONTHS[-1])
             return {"ready": True, "manifest": svc.rt.version}
-        except (
-            Exception
-        ):  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+        except Exception:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
             return JSONResponse({"ready": False}, status_code=503)
 
     @app.post("/v2/{operation}")
     async def post(operation: str, request: Request):
         if operation not in HELP and not (
             os.getenv("HARBOR_OPERATIONAL") == "1"
-            and operation in ("issue", "issued", "documents")
+            and operation in ("issue", "issued", "documents", "operations")
         ):
             return JSONResponse({"error": "unrecognized operation"}, status_code=404)
         try:

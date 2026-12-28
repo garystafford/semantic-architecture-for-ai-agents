@@ -351,3 +351,175 @@ def test_access_files_fail_closed_and_isolate_sessions(env, monkeypatch):
         with pytest.raises(Denied):
             Service.current(stub, db, "A")
         assert Service.current(stub, db, "B") == "analyst"
+
+
+@pytest.mark.parametrize(
+    "age,through,done,coverage,publication",
+    [
+        (2, "2026-01-31", 1, "current", "synced"),
+        (2, "2026-01-30", 1, "delayed", "synced"),
+        (2, "2026-01-31", 0, "current", "pending"),
+        (60, "2026-01-31", 1, "unknown", "unknown"),
+    ],
+)
+def test_workspace_signal(env, monkeypatch, age, through, done, coverage, publication):
+    from harbor.operations import source_snapshot
+
+    monkeypatch.setenv("HARBOR_MAX_DELAY", "15")
+    entry = notice() | {
+        "operation": "",
+        "participants": [],
+        "instruction": {"actor": "private"},
+    }
+    directory.stage(
+        env / "control", "demo", "kyc", [operational.projected(entry)][:done], "A", "g"
+    )
+    receipt = env / "receipts/demo/kyc"
+    receipt.mkdir(parents=True)
+    (receipt / "1").write_text(json.dumps(entry))
+    (env / "heartbeat/demo-kyc").write_text(
+        json.dumps(
+            {
+                "ts": 100 - age,
+                "generation": "A",
+                "ready": True,
+                "pos": 1,
+                "through": through + "T12:00:00Z",
+            }
+        )
+    )
+    (env / "control/demo-kyc.json").write_text(
+        json.dumps(
+            {
+                "generation": "A",
+                "pos": done,
+                "changes": [operational.projected(entry)][:done],
+            }
+        )
+    )
+    row, events = source_snapshot("demo", "kyc", "A", "g", operational.clock(), 100)
+    assert row["coverage"] == coverage
+    assert row["publication"] == publication
+    assert len(events) == 1 and events[0]["processed"] == bool(done)
+    assert not {"instruction", "values", "actor", "participants"} & events[0].keys()
+    assert (
+        source_snapshot("demo", "kyc", "A", "wrong", operational.clock(), 100)[0][
+            "publication"
+        ]
+        == "unknown"
+    )
+    assert (
+        source_snapshot("demo", "kyc", "other", "g", operational.clock(), 100)[1] == []
+    )
+    (receipt / "1").unlink()
+    assert (
+        source_snapshot("demo", "kyc", "A", "g", operational.clock(), 100)[0][
+            "publication"
+        ]
+        == "unknown"
+    )
+
+
+def test_workspace_isolates_reports_and_hides_inputs():
+    from harbor.operations import activity
+
+    with closing(sqlite3.connect(":memory:")) as c:
+        c.execute(
+            "create table jobs(owner,session,role,version,expiration,state,channel,done,n,plan)"
+        )
+        for who, sid, release, role in [
+            ("mine", "tab", "demo", "analyst"),
+            ("other", "tab", "demo", "analyst"),
+            ("mine", "tab", "demo", "combined"),
+            ("mine", "other", "demo", "analyst"),
+            ("mine", "tab", "other", "analyst"),
+        ]:
+            plan = json.dumps(
+                {
+                    "source": "parties",
+                    "as_of": "2025-12-31",
+                    "release": release,
+                    "where": "private",
+                }
+            )
+            c.execute(
+                "insert into jobs values(?,?,?,?,1e12,'running','REST',2,3,?)",
+                (who, sid, role, "v", plan),
+            )
+        assert activity(c, "mine", "tab", "analyst", "v", "demo") == [
+            {
+                "report": "parties",
+                "as_of": "2025-12-31",
+                "state": "running",
+                "channel": "REST",
+                "verified": 2,
+                "total": 3,
+            }
+        ]
+        assert activity(c, "mine", "tab", "analyst", "v2", "demo") == []
+
+
+@pytest.mark.parametrize(
+    "role,release",
+    [("relationship", "demo"), ("aggregate", "demo"), ("analyst", "elsewhere")],
+)
+def test_operations_permissions(env, role, release):
+    svc = Service.__new__(Service)
+    svc.authorize = lambda headers: ("who", role, "tab")
+    svc.rt = SimpleNamespace(check=lambda: None)
+    svc.domains = lambda _: ["demo"]
+    with pytest.raises(Denied):
+        svc.call({}, "operations", {"release": release}, "REST")
+
+
+@pytest.mark.parametrize("channel", ["REST", "MCP"])
+def test_workspace_has_one_book_and_rejects_out_of_scope_calls(env, monkeypatch, channel):
+    import asyncio
+
+    from demo.analyst import Client, WorkspaceClient, ask
+
+    calls = []
+    catalog = {
+        "releases": ["sample", "bank"],
+        "credit_releases": ["bank"],
+        "populations": {"bank": "corporate", "sample": "corporate"},
+        "months": ["2026-01-31"],
+    }
+
+    async def send(self, op, args):
+        calls.append(op)
+        if op == "discover":
+            return catalog
+        if op == "documents":
+            return {"documents": [
+                {"release": "sample", "document": "old"},
+                {"release": "bank", "document": "current"},
+            ]}
+        return {"ticket": "allowed"}
+
+    monkeypatch.setattr(Client, "_send", send)
+    client = WorkspaceClient(channel=channel, bearer="fixture", portfolio="bank")
+
+    def call(op, **args):
+        return asyncio.run(client.call(op, **args))
+
+    for args in ({}, {"source": "groups"}):
+        discovered = call("discover", **args)
+        assert discovered["releases"] == discovered["credit_releases"] == ["bank"]
+        assert discovered["populations"] == {"bank": "corporate"}
+    assert catalog["releases"] == ["sample", "bank"]
+    assert call("documents")["documents"] == [{"release": "bank", "document": "current"}]
+    for op, args in [
+        ("find", {"name": "sample"}),
+        ("query", {"plan": {"release": "sample"}}),
+        ("operations", {"release": "sample"}),
+        ("issued", {"document": "old"}),
+    ]:
+        assert "error" in call(op, **args)
+        assert op not in calls
+    with pytest.raises(ValueError, match="choose a release"):
+        asyncio.run(ask(client, "Show balances", "sample", "2026-01-31"))
+    assert call("issued", document="current")["ticket"] == "allowed"
+    assert call("query", plan={"release": "bank"})["ticket"] == "allowed"
+    catalog["credit_releases"] = []
+    assert "error" in call("discover")

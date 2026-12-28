@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1880" height="1320" viewBox="0 0 1880 1320" role="img" aria-labelledby="title desc">
 <title id="title">Harbor Credit 2.0 operational architecture</title>
-<desc id="desc">Eleven containers across four Compose projects. The analyst calls the semantic layer, which reads operational data and queries Fuseki. A worker publishes relationship changes. A separate simulator posts source events and monitors progress. External model inference is disabled for this deployment.</desc>
+<desc id="desc">Eleven containers across four Compose projects. The analyst calls the semantic layer, which reads operational data and queries Fuseki. A worker publishes relationship changes. A separate simulator posts source events and monitors progress. The analyst can use OpenAI for inference. The semantic layer handles calculations, report jobs, and source status.</desc>
 <defs>
 <marker id="tip44627c" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="5" markerHeight="5" orient="auto">
 <path d="M0 0L12 6L0 12Z" fill="#44627c"/>
@@ -51,14 +51,14 @@
 </g>
 <text x="666" y="243" font-family="Arial, Helvetica, sans-serif" font-size="35" text-anchor="middle" font-weight="700" fill="#ffffff" >AI Analyst Agent</text>
 <text x="666" y="281" font-family="Arial, Helvetica, sans-serif" font-size="26" text-anchor="middle" font-weight="400" fill="#ffffff" >OpenAI Python SDK · FastAPI · Uvicorn</text>
-<text x="666" y="315" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#ffffff" >Tool orchestration · Host port 8998</text>
+<text x="666" y="315" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#ffffff" >Five-tab workspace · Host port 8998</text>
 <rect x="1222" y="195" width="372" height="142" rx="16" fill="#132d46" stroke="none" stroke-width="2"/>
 <text x="1408" y="231" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" font-weight="700" fill="#a7e1ef" letter-spacing="2">OPENAI CLOUD</text>
 <text x="1408" y="273" font-family="Arial, Helvetica, sans-serif" font-size="32" text-anchor="middle" font-weight="700" fill="#ffffff" >Responses API</text>
 <text x="1408" y="311" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="middle" font-weight="400" fill="#ffffff" >Remote model inference</text>
 <path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M1010 266H1220" marker-end="url(#tip44627c)" stroke-dasharray="8 8"/>
 <text x="1116" y="251" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="700" fill="#44627c" >HTTPS</text>
-<text x="1116" y="300" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >Disabled in demo</text>
+<text x="1116" y="300" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >Optional</text>
 <path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M500 337V513" marker-end="url(#tip44627c)" />
 <text x="529" y="396" font-family="Arial, Helvetica, sans-serif" font-size="25" text-anchor="start" font-weight="700" fill="#44627c" >REST or MCP</text>
 <text x="529" y="426" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78" >semantic:8000</text>
@@ -68,8 +68,8 @@
 </g>
 <text x="500" y="598" font-family="Arial, Helvetica, sans-serif" font-size="28" text-anchor="middle" font-weight="700" fill="#132d46" >Semantic Layer</text>
 <text x="500" y="631" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" font-weight="700" fill="#5142a7" >FastAPI · FastMCP · Uvicorn</text>
-<text x="500" y="670" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#435f78" >Checks access and</text>
-<text x="500" y="698" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#435f78" >calculates reports</text>
+<text x="500" y="670" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#435f78" >Access, calculations,</text>
+<text x="500" y="698" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#435f78" >and report queue</text>
 <path fill="none" stroke="#d6d0ec" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M345 712h310" />
 <text x="500" y="741" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" font-weight="700" fill="#435f78" >Host port 8198</text>
 <rect x="731" y="515" width="305" height="239" rx="16" fill="#ffffff" stroke="#c9c3e9" stroke-width="2"/>
@@ -158,10 +158,10 @@
 <g transform="translate(368 1214)">
 <path fill="none" stroke="#925119" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-16 -8L0 -16L16 -8V9L0 17L-16 9Z M-16 -8L0 0L16 -8M0 0V17M-8 -12L8 -4" />
 </g>
-<text x="409" y="1209" font-family="Arial, Helvetica, sans-serif" font-size="29" text-anchor="start" font-weight="700" fill="#132d46" >Source Simulator &amp; Progress Monitor</text>
+<text x="409" y="1209" font-family="Arial, Helvetica, sans-serif" font-size="29" text-anchor="start" font-weight="700" fill="#132d46" >Banking System Simulator</text>
 <text x="410" y="1240" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78" >Python · Banking network only</text>
 <path fill="none" stroke="#e9c49f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1003 1184V1245" />
-<text x="1034" y="1208" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="400" fill="#435f78" >Posts authorized changes to the five sources</text>
+<text x="1034" y="1208" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="400" fill="#435f78" >Posts payments, renewals, and new loans</text>
 <text x="1034" y="1239" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="400" fill="#435f78" >Checks source progress every five seconds</text>
 <path fill="none" stroke="#925119" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M434 1170V1113H293V680H321" marker-end="url(#tip925119)" stroke-dasharray="8 8"/>
 <text x="454" y="1121" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="700" fill="#925119" >Progress and receipts</text>

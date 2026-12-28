@@ -11,6 +11,9 @@
 !demo/analyst.py
 !demo/analyst.html
 !demo/job.js
+!demo/login.html
+!demo/workspace.css
+!demo/workspace.js
 !demo/banking_reports.py
 !demo/credit_questions.py
 **/__pycache__/

@@ -404,9 +404,7 @@ class Service:
                     "UPDATE jobs SET state='completed',checksum=? WHERE id=?",
                     (checksum, jid),
                 )
-        except (
-            Exception
-        ) as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+        except Exception as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
             message = (
                 "access changed"
                 if isinstance(exc, Denied)
@@ -602,6 +600,7 @@ class Service:
                     {
                         "business_date": today,
                         "business_time": clock(),
+                        "can_monitor": role in ("analyst", "combined"),
                         "modes": ["current", "issued", "reconstructed", "restated"],
                     }
                     if enabled()
@@ -735,6 +734,21 @@ class Service:
                         grade_order=GRADES,
                         units="Native minor units by currency. Fields ending _usd use whole USD.",
                     )
+        elif op == "operations":
+            from . import operations
+            from .operational import enabled
+
+            name = args.get("release")
+            allow(
+                enabled()
+                and role in ("analyst", "combined")
+                and name in self.domains(role)
+            )
+            with self.tx() as c:
+                self.current(c, who, role)
+                jobs = operations.activity(c, who, session, role, self.rt.version, name)
+            generation = self.rt.meta["releases"][name]["index"]
+            out = operations.snapshot(name, generation, self.rt.gid, jobs)
         elif op == "find":
             allow(
                 not limited
@@ -881,7 +895,9 @@ class Service:
                 j = self.job(c, ticket, who, session)
                 if op in ("status", "wait"):
                     if op == "wait":
-                        require(j["state"] not in ("queued", "running"), "job interrupted")
+                        require(
+                            j["state"] not in ("queued", "running"), "job interrupted"
+                        )
                     out = {"state": j["state"], "expires": j["expiration"]}
                     if lookup:
                         out["ticket"] = ticket

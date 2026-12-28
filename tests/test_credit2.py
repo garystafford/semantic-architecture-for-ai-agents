@@ -787,58 +787,6 @@ def test_bank_report_preserves_posting_basis_and_month():
     )
 
 
-def test_credit2_launcher_isolates_local_validation(tmp_path):
-    import os
-    import shutil
-    import subprocess
-    from pathlib import Path
-
-    launcher = tmp_path / "deployment" / "credit2"
-    launcher.parent.mkdir()
-    shutil.copy(Path(__file__).parents[1] / "deployment" / "credit2", launcher)
-    docker = tmp_path / "docker"
-    docker.write_text(
-        '#!/bin/sh\necho "$HC16_PROVIDER $HC16_PAID_ENABLED $ANALYST_PORT '
-        '${OPENAI_API_KEY:+has-key} $*"\n'
-    )
-    docker.chmod(0o700)
-    env = dict(
-        os.environ,
-        PATH=str(tmp_path) + os.pathsep + os.environ["PATH"],
-        HC16_HOME=str(tmp_path),
-        OPENAI_API_KEY="fixture",
-        ESI_OPENAI_ENV_FILE="/private/fixture",
-        HC16_PROVIDER="local",
-    )
-    env.pop("HC16_PAID_ENABLED", None)
-
-    def launch(*args):
-        return subprocess.check_output([launcher, *args], env=env, text=True).strip()
-
-    normal = launch()
-    assert normal.startswith("openai 1 8898 has-key compose")
-    assert "-p application -f compose.application.yaml" in normal
-    assert "up -d --build --wait" in normal
-    local = launch("--validate-local")
-    assert local.startswith("ollama-validation 0 8899  compose")
-    assert "-p application-validation " in local
-    assert "analyst-key.yaml" not in local
-    env["HC16_PAID_ENABLED"] = "0"
-    assert launch().startswith("openai 0 8898  compose")
-    env.pop("OPENAI_API_KEY")
-    env["HC16_PAID_ENABLED"] = "1"
-    assert "analyst-key.yaml" in launch()
-    env.pop("ESI_OPENAI_ENV_FILE")
-    assert "analyst-key.yaml" not in launch()
-    (tmp_path / "analyst-openai.env").write_text("OPENAI_API_KEY=fixture")
-    assert "analyst-key.yaml" in launch()
-    assert "analyst-key.yaml" not in launch("--validate-local")
-    env["HC16_PAID_ENABLED"] = "0"
-    assert "analyst-key.yaml" not in launch()
-    with pytest.raises(subprocess.CalledProcessError):
-        launch("--validate-locally")
-
-
 def test_credit2_configured_model_plans_banking_reports(monkeypatch):
     import asyncio
     import json

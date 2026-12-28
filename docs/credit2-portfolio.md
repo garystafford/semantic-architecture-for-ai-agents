@@ -22,12 +22,6 @@ Borrowers drew 47.4% of committed loan amounts. [Bank of America’s 2025 commer
 
 The [reconciliation](../scripts/credit_portfolio_checks.py) regenerates the issued source records from seed 1616 in a separate process. It uses ownership events, statements, signed limits, contract terms, currency rates and trading marks to calculate expected group figures. It compares those figures with paginated responses from the installed app. Only query inputs go to the app. The app reads the five native stores and the graph. The [231-case portfolio regression](credit2-regression.md) keeps the original cases and adds full-portfolio checks for the corporate questions. The older archived replay still uses its original data.
 
-From the installed worktree with HC16_HOME configured, run the following with a fresh destination.
+Use `deployment/operational verify` after the [January lending cycle](operational.md#january-lending) on an installation prepared for system checks. The [operational verification](operational-verification.md) records the scope of each check.
 
-```sh
-HC16_PORT=8098 python -m scripts.credit_portfolio_checks output/credit2/portfolio-recheck
-```
-
-The current population is `h16v5port2` in bundle `credit2_docker`. It uses **Bennett Motor Group Ltd** for the parent company in the credit limit walkthrough. The Docker deployment mounts the published graph and the versioned policy for that population. The party ID, group membership, and financial records are unchanged.
-
-[New installations](../README.md#run-harbor) generate both the portfolio and the Alba example without an earlier publication. [Restarts](credit2.md#restart-on-the-installed-demo-machine) reuse the existing publication. Keep each backup with the matching policy, manifest, image, source volumes, and credentials.
+The current population is `h16v5port2` in bundle `ops_reporting`. It uses **Bennett Motor Group Ltd** for the [credit limit walkthrough](../README.md#check-bennett-motor-groups-credit-limit). [Restarts](operational.md#operate-an-existing-bank) reuse the existing publication. Keep backups with the matching policy, manifest, images, source volumes, and credentials.
