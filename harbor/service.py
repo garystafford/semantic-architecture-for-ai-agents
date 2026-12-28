@@ -9,9 +9,11 @@ import sqlite3
 import threading
 import time
 import traceback
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
+
+from pydantic import ValidationError
 
 from . import credit_catalog
 from .contract import (
@@ -26,7 +28,18 @@ from .contract import (
 from .edition import RESTRICTED, compute, qualifies, reporting_policy
 from .edition import current as P
 from .native import root
-from .planner import DECISIONS, FACTS, OPS, RELS, Plan, fields, summary_plan, total
+from .planner import (
+    DECISIONS,
+    FACTS,
+    OPS,
+    RELS,
+    OperandError,
+    Plan,
+    field_type,
+    fields,
+    summary_plan,
+    total,
+)
 from .runtime import Runtime
 from .vocabulary import DEFINITIONS, RELATIONS, aggregate_contract
 
@@ -164,11 +177,32 @@ class Service:
             c.execute(
                 "UPDATE jobs SET state='failed',error='interrupted before verified completion' WHERE state IN ('running','queued')"
             )
+        self._signals = {}
+        self._signals_lock = threading.Lock()
         self.shutdown = threading.Event()
         threading.Thread(target=self.clean, daemon=True).start()
 
+    def completion(self, headers, ticket):
+        """Subscribe under the same transaction that checks job state."""
+        who, _, session = self.authorize(headers)
+        self.rt.check()
+        with self.tx() as c:
+            job = self.job(c, ticket, who, session)
+            if job["state"] in ("queued", "running"):
+                with self._signals_lock:
+                    return self._signals.setdefault(ticket, Future())
+        return None
+
+    def _notify(self, ticket):
+        # The terminal update must be committed before waking any readers.
+        with self._signals_lock:
+            signal = self._signals.pop(ticket, None)
+        if signal is not None:
+            signal.set_result(None)
+
     def clean(self):
         while not self.shutdown.wait(60):
+            expired = []
             with self.tx() as c:
                 for row in c.execute(
                     "SELECT id FROM jobs WHERE expiration<? AND state!='expired'",
@@ -179,6 +213,9 @@ class Service:
                     )
                     c.execute("DELETE FROM pages WHERE job=?", (row[0],))
                     (self.base / (row[0] + ".gz")).unlink(missing_ok=True)
+                    expired.append(row[0])
+            for ticket in expired:
+                self._notify(ticket)
 
     @contextmanager
     def tx(self):
@@ -385,6 +422,32 @@ class Service:
                     (message, jid),
                 )
 
+        finally:
+            self._notify(jid)
+
+    def query_plan(self, data, role):
+        try:
+            return Plan.model_validate(data)
+        except ValidationError as exc:
+            # Plan validation precedes the full role policy. Never reveal field
+            # metadata to a restricted reader or echo the submitted plan.
+            if (
+                role in RESTRICTED["disclosure"]["creditRoles"]
+                and isinstance(data, dict)
+                and data.get("release") in self.domains(role)
+                and (
+                    data.get("source") not in credit_catalog.VIEWS
+                    or data["release"] in self.rt.meta.get("credit_releases", [])
+                )
+            ):
+                for error in exc.errors(include_input=False, include_url=False):
+                    reason = error.get("ctx", {}).get("error")
+                    if isinstance(reason, OperandError):
+                        raise reason from None
+            raise ValueError(
+                "Invalid request. Check discovery and plan bindings."
+            ) from None
+
     def submit(self, who, role, session, plan, idem, channel):
         if role.startswith("aggregate"):
             plan = summary_plan(plan)
@@ -547,6 +610,11 @@ class Service:
                 "sources": sources,
                 "credit_releases": credit_releases,
                 "credit_views": credit_catalog.VIEWS if credit_releases else {},
+                "credit_view_types": {
+                    view: {k: field_type(view, k) for k in columns.split()}
+                    for view, columns in credit_catalog.VIEWS.items()
+                    if credit_releases and view in sources
+                },
                 "business_policy": (
                     {
                         "edition": P["id"] + "@" + credit_catalog.VERSION[:12],
@@ -567,7 +635,7 @@ class Service:
                     else {}
                 ),
                 "release_id": self.rt.version,
-                "operations": ["discover", "query", "status", "cancel", "page"]
+                "operations": ["discover", "query", "status", "wait", "cancel", "page"]
                 + (
                     []
                     if limited or role == "relationship"
@@ -611,6 +679,7 @@ class Service:
                     cols = {col for col in cols - DECISIONS if "utilization" not in col}
                 out.update(
                     fields=sorted(cols),
+                    field_types={k: field_type(requested, k) for k in sorted(cols)},
                     relations=(
                         {}
                         if limited or role == "relationship"
@@ -779,7 +848,7 @@ class Service:
                 who,
                 role,
                 session,
-                Plan.model_validate(args["plan"]),
+                self.query_plan(args["plan"], role),
                 args["idempotency_key"],
                 channel,
             )
@@ -810,7 +879,9 @@ class Service:
                     )
                     ticket = row["id"]
                 j = self.job(c, ticket, who, session)
-                if op == "status":
+                if op in ("status", "wait"):
+                    if op == "wait":
+                        require(j["state"] not in ("queued", "running"), "job interrupted")
                     out = {"state": j["state"], "expires": j["expiration"]}
                     if lookup:
                         out["ticket"] = ticket
@@ -967,6 +1038,8 @@ class Service:
                             )
                         else:
                             raise ValueError("unsupported operation")
+        if op == "cancel":
+            self._notify(ticket)
         with self.tx() as c:
             self.current(c, who, role)
             c.execute(

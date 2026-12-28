@@ -994,6 +994,7 @@
     >
   </main>
   <script>
+    /*job-controller*/
     const el = (k) => document.getElementById(k),
       value = (k) => el(k).value,
       pretty = (x) => JSON.stringify(x, null, 2),
@@ -1040,7 +1041,7 @@
         body: JSON.stringify({ session, channel: value('channel'), op, args, context }),
       })
       let d = await res.json()
-      if (op === 'status' && d.state === 'failed') return d
+      if (op === 'wait' && d.state === 'failed') return d
       if (d.error) {
         if (/denied|expired|access changed/i.test(d.error) && (!args.ticket || args.ticket === ticket)) {
           invalidate()
@@ -1634,49 +1635,37 @@
             ' starting rows have uncertain membership. Review missing values and coverage before drawing conclusions.',
         )
     }
-    async function poll() {
+    async function awaitReport() {
       const id = ++runId
       hide('stop', false)
       hide('resume', false)
-      while (id === runId) {
-        let s
-        try {
-          s = await call('status', { ticket })
-        } catch (e) {
-          if (id !== runId || !ticket) return
-          hide('stop')
-          hide('answer')
-          put('state', 'Status unavailable')
-          notify(
-            'The service did not return a job status. Resume this job when the service is available.',
-            true,
-          )
-          return
-        }
-        if (id !== runId) return
-        if (s.state === 'failed') {
-          hide('stop')
-          hide('answer')
-          hide('side')
-          el('results').replaceChildren()
-          put('summary', '')
-          put('state', 'failed')
-          notify(s.error || 'Job failed before verified completion.', true)
-          return
-        }
-        if (s.state === 'completed') {
-          hide('stop')
-          hide('resume')
-          stack = []
-          await show()
-          return
-        }
-        put('state', s.state === 'queued' ? 'Waiting to run…' : 'Checking source records…')
-        if (!['queued', 'running'].includes(s.state)) {
-          hide('stop')
-          return
-        }
-        await new Promise((r) => setTimeout(r, 1250))
+      let s
+      try {
+        put('state', 'Checking source records…')
+        s = await waitForReport(ticket, key => call('wait', { ticket: key }), {
+          active: () => id === runId,
+        })
+      } catch (e) {
+        if (id !== runId || !ticket) return
+        hide('stop')
+        hide('answer')
+        put('state', 'Status unavailable')
+        notify('The service did not return a job status. Resume this job when the service is available.', true)
+        return
+      }
+      if (!s || id !== runId) return
+      hide('stop')
+      if (s.state === 'completed') {
+        hide('resume')
+        stack = []
+        await show()
+      } else {
+        hide('answer')
+        hide('side')
+        el('results').replaceChildren()
+        put('summary', '')
+        put('state', s.state || 'failed')
+        notify(s.error || 'Job stopped before verified completion.', true)
       }
     }
     function handle(d) {
@@ -1699,7 +1688,7 @@
       sessionStorage.setItem('hcReport', JSON.stringify(Object.fromEntries(fields.map(k => [k, value(k)]))))
       hide('answer')
       if (d.plan) el('plan').value = pretty(d.plan)
-      return poll()
+      return awaitReport()
     }
     act('run', async () => {
       let p = JSON.parse(value('plan'))
@@ -1724,7 +1713,7 @@
         }),
       )
     })
-    act('resume', poll)
+    act('resume', awaitReport)
     act('stop', async () => {
       const id = ++runId,
         key = ticket
@@ -2028,13 +2017,12 @@
     }
     async function prepareJob(p, stamp) {
       const job = await call('query', { plan: p, idempotency_key: crypto.randomUUID() })
-      while (stamp === epoch) {
-        const status = await call('status', { ticket: job.ticket })
-        if (status.state === 'completed') return job.ticket
-        if (!['queued', 'running'].includes(status.state))
-          throw Error(status.error || 'Query ' + status.state)
-        await new Promise((resolve) => setTimeout(resolve, 900))
-      }
+      const status = await waitForReport(job.ticket, key => call('wait', { ticket: key }), {
+        active: () => stamp === epoch,
+      })
+      if (!status) return
+      if (status.state === 'completed') return job.ticket
+      throw Error(status.error || 'Query ' + status.state)
     }
     function ticketFor(p) {
       const key = JSON.stringify(p)

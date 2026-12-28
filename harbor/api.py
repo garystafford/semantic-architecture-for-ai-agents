@@ -1,23 +1,27 @@
 """REST and stateless streamable MCP over the same authorized service."""
 
+import asyncio
 import os
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from pydantic import WithJsonSchema
 from starlette.concurrency import run_in_threadpool
 
 from .contract import MONTHS
-from .planner import Plan
+from .planner import OperandError, Plan
 from .service import Denied, Service
 
 HELP = {
-    "discover": "Discover allowed releases, dates and sources. Supply source to list fields and relations.",
+    "discover": "Discover allowed releases, dates and sources. Supply source to list fields, their non-null types and relations.",
     "find": "Search the authorized directory by name, alias, registration or local key. name is the release, q the search text, kind is a source or empty, as_of the close.",
-    "query": "Submit a typed analytical plan. Return the ticket and poll status before requesting a page. Expressions use $field and [op, ...operands]. A relation uses [any,relation,var,predicate] with $var.field. Amounts ending _usd use whole dollars.",
-    "status": "Read progress or resume polling a ticket in the same interaction.",
+    "query": "Submit a typed analytical plan. Return the ticket. Use wait before requesting a page. Expressions use $field and [op, ...operands]. A relation uses [any,relation,var,predicate] with $var.field. Amounts ending _usd use whole dollars.",
+    "status": "Read progress or recover an unconfirmed receipt.",
+    "wait": "Wait for one ticket to complete, fail, or be cancelled in the same interaction.",
     "page": "Read a completed ticket with optional cursor. Distinguish full result from displayed page.",
     "cancel": "Cancel a queued or running job.",
     "explain": "Show authorized evidence and calculation for a displayed zero-based index.",
@@ -42,11 +46,17 @@ def create_app(service=None):
         ),
     )
 
-    def invoke(headers, op, args, channel):
+    def invoke(headers, op, args, channel, *, subscribe=False):
         try:
+            if subscribe:
+                if not isinstance(args, dict) or not isinstance(args.get("ticket"), str):
+                    raise ValueError("ticket required")
+                return svc.completion(headers, args["ticket"]), 200
             return svc.call(headers, op, args, channel), 200
         except Denied:
             return {"error": "Access denied"}, 403
+        except OperandError as exc:
+            return {"error": str(exc), "code": "invalid_operand"}, 422
         except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
             return {
                 "error": (
@@ -59,6 +69,19 @@ def create_app(service=None):
             Exception
         ):  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
             return {"error": "Unavailable"}, 503
+
+    async def wait_for_job(headers, args, channel):
+        signal, code = await run_in_threadpool(
+            invoke, headers, "wait", args, channel, subscribe=True
+        )
+        if code != 200:
+            return signal, code
+        if signal is not None:
+            # Never hold a SQLite transaction or a request thread while waiting.
+            # Disconnecting one client must not cancel other readers' waits.
+            await asyncio.shield(asyncio.wrap_future(signal))
+        # Check access, expiry and release again before returning a terminal state.
+        return await run_in_threadpool(invoke, headers, "wait", args, channel)
 
     def mcp_tool(ctx, op, **args):
         return invoke(ctx.request_context.request.headers, op, args, "MCP")[0]
@@ -100,10 +123,20 @@ def create_app(service=None):
         )
 
     @server.tool(description=HELP["query"])
-    def query(ctx: Context, plan: Plan, idempotency_key: str):
-        return mcp_tool(
-            ctx, "query", plan=plan.model_dump(), idempotency_key=idempotency_key
-        )
+    def query(
+        ctx: Context,
+        plan: Annotated[dict, WithJsonSchema(Plan.model_json_schema())],
+        idempotency_key: str,
+    ):
+        # Advertise the typed schema but defer expression diagnostics until the
+        # shared service knows the caller's role, just as for REST.
+        return mcp_tool(ctx, "query", plan=plan, idempotency_key=idempotency_key)
+
+    @server.tool(description=HELP["wait"])
+    async def wait(ctx: Context, ticket: str):
+        headers = ctx.request_context.request.headers
+        out, _ = await wait_for_job(headers, {"ticket": ticket}, "MCP")
+        return out
 
     @server.tool(description=HELP["status"])
     def status(
@@ -250,9 +283,12 @@ def create_app(service=None):
             params = await request.json()
         except ValueError:
             return JSONResponse({"error": "invalid JSON"}, status_code=422)
-        out, code = await run_in_threadpool(
-            invoke, request.headers, operation, params, "REST"
-        )
+        if operation == "wait":
+            out, code = await wait_for_job(request.headers, params, "REST")
+        else:
+            out, code = await run_in_threadpool(
+                invoke, request.headers, operation, params, "REST"
+            )
         return JSONResponse(out, status_code=code)
 
     app.mount("/mcp", server.streamable_http_app())
