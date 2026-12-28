@@ -62,7 +62,7 @@ async function session(k, ch, extra = {}) {
     );
   });
   async function open() {
-    await p.goto(address);
+    await p.goto(address + "#analyst");
     await p.waitForFunction(
       () =>
         document.querySelector("#day").value ||
@@ -73,11 +73,23 @@ async function session(k, ch, extra = {}) {
       assert.match(await p.innerText("#notice"), /Access denied/);
       return;
     }
+    await p.waitForSelector("#analyst");
     await p.selectOption("#day", q.day);
     if (!q.blocked) {
       assert.deepEqual(await p.selectOption("#release", q.release), [
         q.release,
       ]);
+      if (k === "U1.simulation") {
+        // Check the restricted dashboard on the same book, date, and channel.
+        await p.click('nav button[data-view="dashboard"]');
+        await p.waitForSelector("#rank .rankRow");
+        const query = log.events.find((e) => e.request.op === "query");
+        assert(query?.response?.ticket);
+        assert.equal(query.request.channel, ch);
+        assert.equal(query.request.args.plan.release, q.release);
+        assert(!("limit_usd" in query.request.args.plan.select));
+        await p.click('nav button[data-view="analyst"]');
+      }
       if (q.subject)
         await p.evaluate((id) => {
           selection = [{ id, name: "Selected" }];
@@ -127,6 +139,7 @@ async function session(k, ch, extra = {}) {
     const page = log.events.find(
       (e) =>
         e.request.op === "page" &&
+        e.request.args.ticket === log.ask.ticket &&
         e.response &&
         e.response.error !== "result not ready",
     );
@@ -619,7 +632,7 @@ async function lifecycle(s) {
     "U4.timeout",
     "U4.interruption",
   ].includes(k);
-  if (held) await admin("throttle");
+  // Hold only the isolated graph once the worker has actually claimed the job.
   const watching = held ? admin("hold-running") : null;
   let a, t;
   try {
@@ -627,7 +640,6 @@ async function lifecycle(s) {
     t = ticket(a);
     if (held) {
       const observed = await watching;
-      await admin("normal");
       assert.equal(observed, t);
       log.inFlight = await send("status", { ticket: t });
       assert.equal(log.inFlight.state, "running");
@@ -647,7 +659,9 @@ async function lifecycle(s) {
     if (k === "U4.disconnect") {
       await p.reload();
       await p.waitForSelector("#resume:not([hidden])");
-      await p.selectOption("#channel", ch);
+      assert.equal(await p.inputValue("#channel"), ch);
+      assert.equal(await p.inputValue("#release"), s.q.release);
+      assert.equal(await p.inputValue("#day"), s.q.day);
       assert.equal(
         await p.evaluate(() => sessionStorage.getItem("hcTicket")),
         t,
@@ -696,7 +710,9 @@ async function lifecycle(s) {
       assert.match(status.error, /interrupted before verified completion/);
       await p.reload();
       await p.waitForSelector("#resume:not([hidden])");
-      await p.selectOption("#channel", ch);
+      assert.equal(await p.inputValue("#channel"), ch);
+      assert.equal(await p.inputValue("#release"), s.q.release);
+      assert.equal(await p.inputValue("#day"), s.q.day);
       await p.click("#resume");
       await p.waitForFunction(
         () => document.querySelector("#state").textContent === "failed",

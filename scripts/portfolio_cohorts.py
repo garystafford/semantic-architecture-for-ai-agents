@@ -1,5 +1,6 @@
 """New test releases. Always read the original corporate population without modifying it."""
 
+import json
 import os
 import sys
 from collections import defaultdict
@@ -131,6 +132,10 @@ def privacy(base, q, o, bundles):
             q[k]["release"] = "h16psmall"
     for key in ("five", "six"):
         o["U2." + key]["values"]["gross"] = x[key]
+    meta = json.loads((base / "bundles/credit2_scopes/manifest.json").read_text())
+    for case in ("U1.scoped", "U4.rollover"):
+        if q[case]["release"] not in meta.get("credit_releases", []):
+            raise ValueError("Republish credit2_scopes from the current portfolio")
     o["U4.rollover"].update(values=x, successor="h16pnew")
     o["U2.rollover"]["successor"] = "h16psmall2"
     bundles.update(full="credit2_scopes", next="credit2_newscope")

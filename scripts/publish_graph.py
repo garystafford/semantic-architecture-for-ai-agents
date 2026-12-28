@@ -628,6 +628,17 @@ def publish(bundle, names, baseline=None):
             require(
                 not set(prior["releases"]).intersection(names), "population collision"
             )
+            # Carry the credit bindings with the inherited indexes. Otherwise a
+            # full credit portfolio silently becomes a basic corporate release.
+            inherited = prior.get("credit_releases", [])
+            if inherited:
+                require(
+                    set(inherited) <= prior["releases"].keys()
+                    and prior.get("credit_catalog") == data.get("credit_catalog") == credit.VERSION
+                    and prior.get("cover_version") == data.get("cover_version") == credit.COVER_VERSION,
+                    "incompatible credit baseline",
+                )
+                data["credit_releases"] = list(inherited)
             for old, info in prior["releases"].items():
                 for suffix in (".sqlite", ".json"):
                     shutil.copyfile(baseline / (old + suffix), folder / (old + suffix))

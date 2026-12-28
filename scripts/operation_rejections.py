@@ -12,13 +12,18 @@ from scripts.credit_bank import BANK
 from scripts.portfolio_rejections import damage
 
 
-def test_deliveries():
+def delivery_cases():
     cases = re.findall(
-        r"^\| ((?:P[123]|I[34]|F[1567])\.\w+) \|",
+        r"^\|[ \t]*((?:P[123]|I[34]|F[1567])\.\w+)[ \t]*\|",
         Path("docs/credit2-controls.md").read_text(),
         re.MULTILINE,
     )
-    assert len(cases) == 21
+    assert len(cases) == len(set(cases)) == 21, "Expected 21 distinct delivery cases"
+    return cases
+
+
+def test_deliveries():
+    cases = delivery_cases()
     with Reader(BANK).open() as db:
         data = db.read_part(0, FIELDS)
 
