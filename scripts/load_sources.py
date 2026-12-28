@@ -1,5 +1,6 @@
 """Append-only publisher for separate synthetic releases. Never import from a runtime."""
 
+import gzip
 import hashlib
 import os
 import secrets
@@ -41,6 +42,34 @@ def schema(name):
     return SOURCE, FIELDS
 
 
+def grant_lending(stmt):
+    if os.getenv("HARBOR_SOURCE_DOCKER") == "1":
+        # Only the first-time provisioning job can write this private spool.
+        # The launcher streams it to MySQL's local administrator inside Lending.
+        with (root() / "operator/lending-bootstrap.sql").open("a") as out:
+            print(stmt, file=out)
+        return
+    cmd = [
+        "docker",
+        "compose",
+        "-f",
+        "compose.data-sources.yaml",
+        "exec",
+        "-T",
+        "lending",
+        "sh",
+        "-c",
+        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -u root',
+    ]
+    require(
+        subprocess.run(
+            cmd, input=stmt.encode(), capture_output=True, check=False
+        ).returncode
+        == 0,
+        "lending reader",
+    )
+
+
 def grant(db, source):
     user = db.name + "_" + source
     tables = [db.prefix + t for t, s in schema(db.name)[0].items() if s == source]
@@ -68,25 +97,7 @@ def grant(db, source):
         stmt = f"CREATE USER '{user}'@'%' IDENTIFIED BY '{pw}';\n" + "".join(
             f"GRANT SELECT ON lending.{t} TO '{user}'@'%';\n" for t in tables
         )
-        cmd = [
-            "docker",
-            "compose",
-            "-f",
-            "compose.data-sources.yaml",
-            "exec",
-            "-T",
-            "lending",
-            "sh",
-            "-c",
-            'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -u root',
-        ]
-        require(
-            subprocess.run(
-                cmd, input=stmt.encode(), capture_output=True, check=False
-            ).returncode
-            == 0,
-            "lending reader",
-        )
+        grant_lending(stmt)
     else:
         from psycopg import sql
 
@@ -115,6 +126,8 @@ def create(db):
         fields = ["packet"] + schema(db.name)[1][t]
 
         def dtype(f, s=s, t=t):
+            if f == "input_version":
+                return "TEXT"
             is_num = (
                 f in (credit.NUMBERS if t in credit.FIELDS else INTS) or f == "packet"
             )
@@ -201,7 +214,11 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None, *, treasury=
     stage = root() / "private" / name
     stage.mkdir(mode=0o700, parents=True)
     tic = time.monotonic()
-    bank = name.startswith("h16v5port")
+    operational = os.getenv("HARBOR_OPERATIONAL") == "1"
+    control = len if operational else fingerprint
+    bank = name.startswith("h16v5port") or name in os.getenv(
+        "HARBOR_PORTFOLIOS", ""
+    ).split(",")
     producer_options = {}
     if bank and producer is build:
         from scripts.credit_bank import originate
@@ -244,12 +261,18 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None, *, treasury=
         )
     )
     columns = schema(name)[1]
+    if operational:
+        m.update(operational=True, generation=secrets.token_hex(16))
     if credit.expanded(name):
         from scripts.credit_data import extend
 
         require(domain == "corporate", "credit schema requires corporate release")
         m["credit"] = credit.INVENTORY
-        m["watermarks"] = {s: "2026-02-01T00:00:00Z" for s in set(SOURCE.values())}
+        from harbor.contract import dateplus
+
+        m["watermarks"] = {
+            s: dateplus(MONTHS[-1], 1) + "T00:00:00Z" for s in set(SOURCE.values())
+        }
     with Snapshot(name).open() as db:
         create(db)
         for j in range(0, n, 125):
@@ -258,7 +281,7 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None, *, treasury=
             contracts = producer(
                 j, min(125, n - j), int(seed), domain, **producer_options
             )
-            issued_contracts = {t: fingerprint(contracts[t]) for t in REGISTERS}
+            issued_contracts = {t: control(contracts[t]) for t in REGISTERS}
             (stage / f"{i}.issued").write_text(canonical(issued_contracts))
             for t in REGISTERS:
                 write(db, t, i, contracts[t])
@@ -279,7 +302,15 @@ def main(name, domain, n, seed, producer=build, declared_gaps=None, *, treasury=
                     rows["fx"] = reference_rows()
             if credit.expanded(name):
                 extend(rows, j, seed, bank=bank)
-            issued = {t: fingerprint(rows[t]) for t in columns}
+            if operational:
+                # Keep the issuing owner's instructions separately for offline reconciliation.
+                with gzip.open(
+                    stage / f"{i}.instructions.gz", "xt", compresslevel=1
+                ) as stream:
+                    for table in sorted(columns):
+                        for item in rows[table]:
+                            stream.write(canonical([table, item]) + "\n")
+            issued = {t: control(rows[t]) for t in columns}
             (stage / f"{i}.control").write_text(canonical(issued))
             for t in columns:
                 if t in REGISTERS:

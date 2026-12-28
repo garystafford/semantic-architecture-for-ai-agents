@@ -347,7 +347,7 @@ class World:
             if selection is None:
                 return None, None
             start, _, recorded, k = selection
-            return k, (d, i, start, recorded)
+            return k or None, (d, i, start, recorded)
 
         for d, i in decisions:
             local[d, i] = identity(d, i, day)[0]
@@ -514,8 +514,16 @@ class World:
         statements = effective(data["statements"], day, cut, ("account", "close_day"))
         st = {r["account"]: r for r in statements if r["close_day"] == day}
         histories = group(statements, "account")
-        events = group(
-            effective(data.get("postings", []), day, cut, ("account", "seq")), "account"
+        from .ledger import AccountEntries
+
+        scoped = isinstance(data.get("postings"), AccountEntries)
+        events = (
+            data["postings"]
+            if scoped
+            else group(
+                effective(data.get("postings", []), day, cut, ("account", "seq")),
+                "account",
+            )
         )
         all_holders = group(data["holders"], "account")
 
@@ -538,7 +546,7 @@ class World:
                 owned("statements", observation, (i, when), "customers", a["cif"], when)
                 observation["_holders"] = owners(i, when)
                 self.links["accounts", i]["statements"].append(observation)
-            if ledger:
+            if ledger and not scoped:
                 for ev in events[i]:
                     if not in_window(ev):
                         continue
@@ -564,15 +572,16 @@ class World:
             a["branch"] = branches[i][0]["branch"]
             watermark = st.get(i)
             # Require independent evidence of the endpoint sequence as well as a verified read.
+            account_events = events[i]
             complete = ledger and (watermark is not None or i in coverage)
             if ledger and i in coverage:
                 require(
                     coverage[i]
-                    == len([x for x in events[i] if x["booked"][:10] <= day]),
+                    == len([x for x in account_events if x["booked"][:10] <= day]),
                     "incomplete ledger watermark",
                 )
             a["balance"], a["_cert"], a["basis"] = evidence_ledger(
-                a, watermark, events[i], day, cut, complete, admit
+                a, watermark, account_events, day, cut, complete, admit
             )
             a["overdraft"] = (
                 compute("ledger", "overdraft", balance=a["balance"]) > 0

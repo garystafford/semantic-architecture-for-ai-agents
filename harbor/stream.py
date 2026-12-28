@@ -33,8 +33,7 @@ class Stream:
         i = row["_ref"][0]
         b["_parts"][i] = b["_parts"].get(i, 0) + 1
         b["_count"] += 1
-        if b["_count"] <= 100:
-            b["_lineage"].append(row["_ref"])
+        b["_lineage"].append(row["_ref"])
         for alias, m in self.plan.measures.items():
             op = m[0]
             if op == "count":

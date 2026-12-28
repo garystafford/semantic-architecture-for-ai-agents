@@ -343,9 +343,26 @@ def issue(reader, folder, write):
             [p for p in companies if p["available"] <= cut],
             RESTRICTED["resolution"] if expanded else None,
         )
-    regs = {r["registration"]: r["_id"] for r in companies}
-    require(len(regs) == len(companies), "registration authority")
+    registers = {}
+    for i in parts:
+        for r in reader.read_part(i, ["parties"])["parties"]:
+            registers.setdefault(r["registration"], []).append(r)
+
+    def resolve_registration(code, day):
+        choices = {
+            (r["jurisdiction"], r["party"])
+            for r in registers[code]
+            if r["valid_from"] <= day <= r["valid_until"] and r["recorded"][:10] <= day
+        }
+        require(len(choices) == 1, "ambiguous registration authority")
+        return next(iter(choices))[1]
+
     summary = Counter()
+    if tables.get("operational"):
+        from harbor.reconcile import issued_records
+
+        for part in parts:
+            issued_records(reader, part)
     proof = Proof(name, tables)
     idx = folder / (name + ".sqlite")
     with closing(sqlite3.connect(idx)) as ix:
@@ -354,6 +371,11 @@ def issue(reader, folder, write):
         CREATE TABLE directory(kind,id,label,search,packet,valid_from,valid_until,recorded);
         CREATE INDEX by_id ON directory(id);
         CREATE INDEX by_kind ON directory(kind,packet);""")
+        if tables.get("operational"):
+            ix.execute(
+                "create table binding(name text primary key,generation text not null)"
+            )
+            ix.execute("insert into binding values(?,?)", (name, tables["generation"]))
         for i, packets in reader.covers().items():
             try:
                 rows = reader.read_cover(i, FIELDS)
@@ -441,7 +463,7 @@ def issue(reader, folder, write):
                     )
                     summary[how] += 1
                     options = (
-                        [regs[q] for q in r["bounds"].split(",")]
+                        [resolve_registration(q, as_of) for q in r["bounds"].split(",")]
                         if r["authority"]
                         == credit.RULES["rules"]["identity"]["authority"]
                         and r["bounds"]
@@ -531,6 +553,17 @@ def issue(reader, folder, write):
                 ),
             }
             contexts = set()
+            if tables.get("operational"):
+                from harbor.graph import edge_context
+
+                for e in rows["edges"]:
+                    write(
+                        H + e["holder"],
+                        E + "controlsDirectly",
+                        H + e["investee"],
+                        edge_context(name, e),
+                    )
+                dates = set()
             for day, cut in itertools.product(
                 dates, {START, *(r["recorded"][:10] for r in rows["edges"])}
             ):
@@ -548,8 +581,8 @@ def issue(reader, folder, write):
     (folder / (name + ".json")).write_text(canonical(tables))
     return {
         "domain": tables["domain"],
-        "index": sha(idx),
-        "manifest": digest(tables),
+        "index": tables["generation"] if tables.get("operational") else sha(idx),
+        "manifest": tables.get("generation") or digest(tables),
         "decisions": dict(summary),
     }
 
@@ -572,7 +605,7 @@ def publish(bundle, names, baseline=None):
         ont = rdflib.Graph()
         for f in ["esi/finance.ttl", "esi/fibo.ttl", "harbor/analytics.ttl"]:
             ont.parse(f, format="turtle")
-        if bundle.startswith("credit2_"):
+        if bundle.startswith("credit2_") or any(credit.expanded(n) for n in names):
             from scripts.credit_shapes import validate_definitions
 
             credit.definitions(ont)
@@ -621,9 +654,18 @@ def publish(bundle, names, baseline=None):
                 if reader.manifest.get("credit"):
                     data.setdefault("credit_releases", []).append(name)
                 data["releases"][name] = issue(reader, folder, write)
-    data["graph"] = sha(folder / "graph.nq.gz")
+    if os.environ.get("HARBOR_OPERATIONAL") == "1":
+        import uuid
+
+        data.update(
+            operational=True,
+            graph=uuid.uuid4().hex + uuid.uuid4().hex,
+            release_id=uuid.uuid4().hex,
+        )
+    else:
+        data["graph"] = sha(folder / "graph.nq.gz")
     (folder / "manifest.json").write_text(canonical(data))
-    print("ready for Fuseki", canonical(data), flush=True)
+    print("ready for Fuseki", bundle, flush=True)
 
 
 if __name__ == "__main__":

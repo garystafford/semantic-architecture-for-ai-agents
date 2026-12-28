@@ -43,7 +43,8 @@ from .edition import (
     required,
 )
 from .graph import direct
-from .native import Reader
+from .ledger import AccountEntries
+from .native import Reader, root
 from .semantics import evidence_ledger, ownership
 
 INPUTS = {key: set(inputs) for key, inputs in catalog.BINDINGS["inputs"].items()}
@@ -62,6 +63,18 @@ def verify_paths(graph, release, table, events):
     ranges = " ".join(
         f"(<{p}> <{catalog.BASE + target}>)" for p, (_, target) in bindings.items()
     )
+    from .operational import contexts, instant, projected, selection
+
+    snap = selection.get()
+    graphs = [name]
+    if snap:
+        graphs.extend(
+            uri
+            for event in snap["events"]
+            for key, uri, *_ in contexts(release, projected(event))
+            if key == table
+        )
+    named = " ".join("<" + uri + ">" for uri in graphs)
     result = graph.run(f"""PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
         SELECT ?s ?r ?o WHERE {{
           VALUES (?r ?range) {{ {ranges} }}
@@ -69,8 +82,16 @@ def verify_paths(graph, release, table, events):
             ?r a <http://www.w3.org/2002/07/owl#ObjectProperty> ;
                 rdfs:domain <{domain}> ; rdfs:range ?range .
           }}
-          GRAPH <{name}> {{?s ?r ?o}}
+          VALUES ?revision {{ {named} }} GRAPH ?revision {{?s ?r ?o}}
         }}""")
+    if snap:
+        # The version suffix is the source recording instant. The immutable
+        # publication may also contain later values for another reporting date.
+        result = [
+            triple
+            for triple in result
+            if instant(unquote(triple[0].rsplit("/", 1)[1])) <= snap["cutoff"]
+        ]
     expected = set(catalog.links(table, events))
     require(
         len(result) == len(expected) and set(result) == expected,
@@ -90,6 +111,9 @@ def verify_paths(graph, release, table, events):
 def rows_at(data, day, cut):
     result = {}
     for name, rows in data.items():
+        if isinstance(rows, AccountEntries):
+            result[name] = rows
+            continue
         cols = catalog.FIELDS.get(name, FIELDS.get(name))
         key = catalog.BINDINGS["revisionKeys"].get(name, (cols[0],))
         if name == "edges":
@@ -131,7 +155,11 @@ def positions(data, identity, day, cut, manifest, rules):
     """Reconcile accounts at their own grain. An unknown leg is never a zero."""
     totals = index([s for s in data["statements"] if s["close_day"] == day], "account")
     accts = index(data["accounts"], "account")
-    postings = group(data["postings"], "account")
+    postings = (
+        data["postings"]
+        if isinstance(data["postings"], AccountEntries)
+        else group(data["postings"], "account")
+    )
     coverage = manifest.get("entry_controls", {}).get(day, {})
     split = defaultdict(list)
     for account, legs in group(data["servicing"], "account").items():
@@ -952,6 +980,13 @@ def groups(
 
 
 def view(plan, rt, progress):
+    from contextlib import ExitStack
+
+    with ExitStack() as files:
+        return evaluate_credit(plan, rt, progress, files)
+
+
+def evaluate_credit(plan, rt, progress, files):
     from .planner import Evaluation, boolean, finish
     from .runtime import readonly
 
@@ -980,7 +1015,8 @@ def view(plan, rt, progress):
     ):
         manifest = reader.manifest
         require(
-            digest(manifest) == rt.meta["releases"][name]["manifest"]
+            (manifest.get("generation") or digest(manifest))
+            == rt.meta["releases"][name]["manifest"]
             and manifest["credit"] == catalog.INVENTORY,
             "inventory mismatch",
         )
@@ -990,17 +1026,22 @@ def view(plan, rt, progress):
         require(
             all(
                 manifest["watermarks"].get(s, "") >= boundary
-                for s in set(catalog.SOURCE.values())
+                for s in {systems[t] for t in needed}
             ),
             "uncertified close",
         )
         identity = ids(ix, day, cut)
+        if manifest.get("operational") and "postings" in needed:
+            data["postings"] = files.enter_context(
+                closing(AccountEntries(root(), day, cut))
+            )
         parts = list(reader.covers())
         for j, part in enumerate(parts):
             progress(j, len(parts))
-            packet = reader.read_cover(part, needed)
-            for t, rows in packet.items():
-                data[t].extend(rows)
+            for partition in reader.covers()[part]:
+                for t in sorted(needed):
+                    data[t].extend(reader.read_part(partition, [t])[t])
+            packet = data
             if "edges" in needed:
                 links = {
                     (d + ":" + i + ":" + v + ":" + u + ":" + r, k)
@@ -1164,7 +1205,7 @@ def view(plan, rt, progress):
         "matched": len(items),
         "completion": "verified",
         "graph_version": rt.gid,
-        "inventory_version": digest(manifest),
+        "inventory_version": (manifest.get("generation") or digest(manifest)),
         "predicate_unknown": unknown,
         "rows_with_nulls": missing,
         "status": "partial" if missing or unknown else "complete" if items else "empty",

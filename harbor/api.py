@@ -72,6 +72,8 @@ def create_app(service=None):
         kind: str = "",
         offset: int = 0,
         limit: int = 25,
+        cutoff: str = "",
+        reporting: str = "reconstructed",
     ):
         return mcp_tool(
             ctx,
@@ -82,6 +84,11 @@ def create_app(service=None):
             kind=kind,
             offset=offset,
             limit=limit,
+            **(
+                {"cutoff": cutoff, "reporting": reporting}
+                if os.getenv("HARBOR_OPERATIONAL") == "1"
+                else {}
+            ),
         )
 
     @server.tool(description=HELP["query"])
@@ -113,13 +120,38 @@ def create_app(service=None):
     def cancel(ctx: Context, ticket: str):
         return mcp_tool(ctx, "cancel", ticket=ticket)
 
+    if os.getenv("HARBOR_OPERATIONAL") == "1":
+
+        @server.tool(
+            description="Retrieve a previously approved report and its evidence."
+        )
+        def issued(ctx: Context, document: str):
+            return mcp_tool(ctx, "issued", document=document)
+
+        @server.tool(description="List authorized issued reports.")
+        def documents(ctx: Context):
+            return mcp_tool(ctx, "documents")
+
     @server.tool(description=HELP["page"])
     def page(ctx: Context, ticket: str, cursor: str = ""):
         return mcp_tool(ctx, "page", ticket=ticket, cursor=cursor)
 
     @server.tool(description=HELP["explain"])
-    def explain(ctx: Context, ticket: str, cursor: str = "", index: int = 0):
-        return mcp_tool(ctx, "explain", ticket=ticket, cursor=cursor, index=index)
+    def explain(
+        ctx: Context,
+        ticket: str,
+        cursor: str = "",
+        index: int = 0,
+        evidence_offset: int = 0,
+    ):
+        return mcp_tool(
+            ctx,
+            "explain",
+            ticket=ticket,
+            cursor=cursor,
+            index=index,
+            evidence_offset=evidence_offset,
+        )
 
     @server.tool(description=HELP["total"])
     def total(ctx: Context, ticket: str, scope: str, field: str, cursor: str = ""):
@@ -199,7 +231,10 @@ def create_app(service=None):
 
     @app.post("/v2/{operation}")
     async def post(operation: str, request: Request):
-        if operation not in HELP:
+        if operation not in HELP and not (
+            os.getenv("HARBOR_OPERATIONAL") == "1"
+            and operation in ("issue", "issued", "documents")
+        ):
             return JSONResponse({"error": "unrecognized operation"}, status_code=404)
         try:
             params = await request.json()

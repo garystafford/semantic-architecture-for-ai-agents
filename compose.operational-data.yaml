@@ -1,0 +1,5 @@
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${HARBOR_SOURCE_SUBNET:-10.238.71.0/27}

@@ -26,6 +26,7 @@ async def read(client, source, release=BANK, day="2025-12-31", **fields):
     rows = page["rows"][:]
     while page.get("next"):
         page = await client.call("page", ticket=ticket, cursor=page["next"])
+        assert "rows" in page, page.get("error", "missing result page")
         rows.extend(page["rows"])
     assert len(rows) == page["total"]
     print(

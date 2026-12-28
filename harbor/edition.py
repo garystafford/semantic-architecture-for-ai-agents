@@ -27,14 +27,32 @@ def unique(items):
     return result
 
 
+def operational_snapshot(contract):
+    if os.getenv("HARBOR_OPERATIONAL") == "1":
+        contract["rules"]["snapshot"].update(
+            version=2,
+            encoding="Ordered source event IDs and recording instants for trade terms, margin and valuations. Order trade rows by trade.",
+        )
+    return contract
+
+
 def read(folder):
-    return {name: (folder / name).read_text() for name in FILES}
+    contents = {name: (folder / name).read_text() for name in FILES}
+    if os.getenv("HARBOR_OPERATIONAL") == "1":
+        policy = operational_snapshot(
+            json.loads(contents["policy.json"], object_pairs_hook=unique)
+        )
+        contents["policy.json"] = json.dumps(policy, indent=2)
+    return contents
 
 
 def load():
     if os.getenv("HARBOR_DOCKER") == "1":
         raw = Path("/release/manifest.json").read_bytes()
-        if hashlib.sha256(raw).hexdigest() != os.environ["MANIFEST_ID"]:
+        if (
+            os.getenv("HARBOR_OPERATIONAL") != "1"
+            and hashlib.sha256(raw).hexdigest() != os.environ["MANIFEST_ID"]
+        ):
             raise ValueError("stale manifest")
         release = json.loads(raw, object_pairs_hook=unique)
         if release.get("credit_releases") or "credit_catalog" in release:
@@ -354,7 +372,7 @@ def validate_policy(policy, bindings, reference):
         and len(p["location"]) == 4,
         "reference fields",
     )
-    contract = json.loads((supported / "policy.json").read_text())
+    contract = operational_snapshot(json.loads((supported / "policy.json").read_text()))
     check(
         set(p) == set(contract)
         and all(

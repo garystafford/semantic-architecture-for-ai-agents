@@ -40,6 +40,24 @@ def allow(condition):
         raise Denied()
 
 
+def access_file(filename="permissions.json"):
+    from .operational import location
+
+    path = location("access") / filename
+    # Docker Desktop can briefly hide a host file during an atomic rename.
+    # Never authorize using a cached policy or substitute an empty grant list.
+    for delay in (0, 0.01, 0.03, 0.08, 0.15):
+        if delay:
+            time.sleep(delay)
+        try:
+            value = json.loads(path.read_text())
+            if isinstance(value, dict):
+                return value
+        except (OSError, ValueError):
+            continue
+    raise Denied()
+
+
 def public(row):
     return {k: v for k, v in row.items() if not k.startswith("_")}
 
@@ -141,6 +159,7 @@ class Service:
              CREATE TABLE IF NOT EXISTS releases(audience TEXT,cohort TEXT,measure TEXT,version TEXT,stamp REAL);
              CREATE TABLE IF NOT EXISTS actions(stamp REAL,actor TEXT,session TEXT,channel TEXT,action TEXT,job TEXT,receipt TEXT);
              CREATE TABLE IF NOT EXISTS pages(id TEXT PRIMARY KEY, job TEXT,position INTEGER,checksum TEXT);
+             CREATE TABLE IF NOT EXISTS publications(id TEXT PRIMARY KEY,owner TEXT,role TEXT,plan TEXT,document BLOB,issued TEXT,version TEXT);
              CREATE TABLE IF NOT EXISTS revoked(owner TEXT PRIMARY KEY);""")
             c.execute(
                 "UPDATE jobs SET state='failed',error='interrupted before verified completion' WHERE state IN ('running','queued')"
@@ -174,6 +193,21 @@ class Service:
 
     def current(self, c, who, expected=None):
         roles = json.loads((self.credentials / "grants.json").read_text())
+        from .operational import enabled, location
+
+        if enabled():
+            permissions = access_file()
+            roles = permissions["grants"]
+            allow(who not in permissions["revoked"])
+            # Each individual suspension is a separate entry. No shared
+            # permission file changes while another analyst reads a page.
+            try:
+                suspended = {
+                    f.name for f in (location("access") / "suspended").iterdir()
+                }
+            except OSError as exc:
+                raise Denied() from exc
+            allow(who not in suspended)
         role = roles.get(who)
         allow(
             role
@@ -190,7 +224,16 @@ class Service:
             token.startswith("Bearer ")
             and re.fullmatch(r"[A-Za-z0-9_-]{16,80}", session)
         )
-        who = hashlib.sha256(token[7:].encode()).hexdigest()
+        from .operational import enabled
+
+        if enabled():
+            from .session import verify
+
+            keys = access_file("session-keys.json")
+            who = verify(token[7:], session, keys)
+            allow(who is not None)
+        else:
+            who = hashlib.sha256(token[7:].encode()).hexdigest()
         with self.tx() as c:
             role = self.current(c, who)
         return who, role, session
@@ -293,7 +336,25 @@ class Service:
             with self.tx() as c:
                 j = self.job(c, jid, who, session)
             plan = Plan.model_validate_json(j["plan"])
-            result = self.rt.run(plan, progress)
+            from .operational import parent_cut
+
+            prior_positions = {}
+            if plan.parent_ticket and self.rt.meta.get("operational"):
+                with self.tx() as c:
+                    parent = self.job(c, plan.parent_ticket, who, session)
+                    raw = gzip.decompress(
+                        (self.base / (parent["id"] + ".gz")).read_bytes()
+                    )
+                    require(
+                        hashlib.sha256(raw).hexdigest() == parent["checksum"],
+                        "prior report integrity",
+                    )
+                    prior_positions = json.loads(raw)["summary"]["positions"]
+            token = parent_cut.set(prior_positions)
+            try:
+                result = self.rt.run(plan, progress)
+            finally:
+                parent_cut.reset(token)
             raw = canonical(result).encode()
             checksum = hashlib.sha256(raw).hexdigest()
             blob = gzip.compress(raw, compresslevel=1)
@@ -338,6 +399,25 @@ class Service:
                     parent["state"] == "completed" and prior.release == plan.release,
                     "invalid prior result",
                 )
+                if self.rt.meta.get("operational"):
+                    from .operational import follow_up
+
+                    saved = gzip.decompress(
+                        (self.base / (parent["id"] + ".gz")).read_bytes()
+                    )
+                    require(
+                        hashlib.sha256(saved).hexdigest() == parent["checksum"],
+                        "prior report integrity",
+                    )
+                    detail = json.loads(saved)["summary"]
+                    require(
+                        detail.get("issued_version", self.rt.version)
+                        == self.rt.version,
+                        "historical edition required",
+                    )
+                    plan = follow_up(plan, prior, detail)
+                    self.policy(plan, role)
+                    text = canonical(plan.model_dump())
                 c.execute(
                     "INSERT INTO actions VALUES(?,?,?,?,?,?,?)",
                     (
@@ -398,7 +478,23 @@ class Service:
             prev = set(json.loads(raw))
             if not (prev & members):
                 continue
-            allow(prev == members and measure == metric and v == version)
+            allow(prev == members)
+            if measure != metric or v != version:
+                from .operational import clock, enabled
+
+                allow(enabled())
+                clearances = access_file()["refresh"]
+                allow(
+                    any(
+                        a["audience"] == audience
+                        and set(a["members"]) == members
+                        and a["previous"] == metric
+                        and a["next"] == measure
+                        and a["version"] == version
+                        and a["opens"] <= clock() <= a["expires"]
+                        for a in clearances
+                    )
+                )
         c.execute(
             "INSERT INTO releases VALUES(?,?,?,?,?)",
             (audience, canonical(sorted(members)), measure, version, time.time()),
@@ -428,12 +524,24 @@ class Service:
             requested = args.get("source")
             if requested:
                 allow(requested in sources)
-            at = args.get("as_of") or MONTHS[-1]
-            require(at in MONTHS, "unsupported close")
+            from .operational import clock, enabled, supported
+
+            today = clock()[:10] if enabled() else MONTHS[-1]
+            at = args.get("as_of") or today
+            require(supported(at) and at <= today, "unsupported close")
             out = {
                 "releases": self.domains(role),
                 "populations": {n: self.rt.domain(n) for n in self.domains(role)},
-                "months": MONTHS,
+                "months": sorted(set([d for d in MONTHS if d <= today] + [today])),
+                **(
+                    {
+                        "business_date": today,
+                        "business_time": clock(),
+                        "modes": ["current", "issued", "reconstructed", "restated"],
+                    }
+                    if enabled()
+                    else {}
+                ),
                 "sources": sources,
                 "credit_releases": credit_releases,
                 "credit_views": credit_catalog.VIEWS if credit_releases else {},
@@ -551,6 +659,107 @@ class Service:
                 and args.get("name") in self.domains(role)
             )
             out = self.rt.lookup(**args)
+        elif op in ("issue", "issued", "documents"):
+            from .operational import clock, enabled
+
+            allow(enabled() and role in ("combined", "analyst"))
+            with self.tx() as c:
+                self.current(c, who, role)
+                if op == "issue":
+                    allow(who in access_file()["issuers"])
+                    job = self.job(c, args["ticket"], who, session)
+                    require(job["state"] == "completed", "completed report required")
+                    blob = (self.base / (job["id"] + ".gz")).read_bytes()
+                    content = gzip.decompress(blob)
+                    require(
+                        hashlib.sha256(content).hexdigest() == job["checksum"],
+                        "corrupt result",
+                    )
+                    result = json.loads(content)
+                    require(
+                        result["summary"]["status"] == "complete"
+                        and result["summary"]["reporting"] != "issued",
+                        "complete report required",
+                    )
+                    issued = clock()
+                    c.execute(
+                        "INSERT OR IGNORE INTO publications VALUES(?,?,?,?,?,?,?)",
+                        (
+                            job["id"],
+                            who,
+                            role,
+                            job["plan"],
+                            blob,
+                            issued,
+                            job["version"],
+                        ),
+                    )
+                    out = {
+                        "document": job["id"],
+                        "issued_at": c.execute(
+                            "SELECT issued FROM publications WHERE id=?", (job["id"],)
+                        ).fetchone()[0],
+                    }
+                elif op == "documents":
+                    out = {
+                        "documents": [
+                            dict(
+                                document=r["id"],
+                                issued_at=r["issued"],
+                                **{
+                                    k: json.loads(r["plan"])[k]
+                                    for k in (
+                                        "source",
+                                        "as_of",
+                                        "release",
+                                        "interpretation",
+                                    )
+                                },
+                            )
+                            for r in c.execute(
+                                "SELECT id,plan,issued FROM publications WHERE role=? ORDER BY issued DESC",
+                                (role,),
+                            )
+                        ]
+                    }
+                else:
+                    saved = c.execute(
+                        "SELECT * FROM publications WHERE id=? AND role=?",
+                        (args["document"], role),
+                    ).fetchone()
+                    require(saved is not None, "no such issued report")
+                    bound = Plan.model_validate_json(saved["plan"])
+                    self.policy(bound, role)
+                    result = json.loads(gzip.decompress(saved["document"]))
+                    result["summary"].update(
+                        reporting="issued",
+                        issued_at=saved["issued"],
+                        issued_version=saved["version"],
+                    )
+                    ticket = secrets.token_urlsafe(24)
+                    raw = canonical(result).encode()
+                    with (self.base / (ticket + ".gz")).open("xb") as file:
+                        file.write(gzip.compress(raw))
+                    c.execute(
+                        "INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (
+                            ticket,
+                            who,
+                            role,
+                            session,
+                            self.rt.version,
+                            ticket,
+                            saved["plan"],
+                            "completed",
+                            1,
+                            1,
+                            int(time.time() + 7200),
+                            hashlib.sha256(raw).hexdigest(),
+                            "",
+                            channel,
+                        ),
+                    )
+                    out = {"ticket": ticket, "state": "completed"}
         elif op == "query":
             out = self.submit(
                 who,
@@ -703,7 +912,16 @@ class Service:
                         )
                         r = shown[index]
                         if op == "explain":
+                            start = args.get("evidence_offset", 0)
+                            lineage = r.get("_lineage", [])
+                            require(
+                                type(start) == int and 0 <= start <= len(lineage),
+                                "invalid evidence page",
+                            )
                             out = {
+                                "next_evidence_offset": start + 100
+                                if start + 100 < len(lineage)
+                                else None,
                                 "plan": plan.model_dump(),
                                 "result": displayed(r, plan),
                                 "source_keys": r["_ref"][1:] if r.get("_ref") else None,
@@ -713,9 +931,11 @@ class Service:
                                     "_count", len(r.get("_lineage", []))
                                 ),
                                 "additional_contributions": max(
-                                    0, r.get("_count", len(r.get("_lineage", []))) - 100
+                                    0, len(lineage) - start - 100
                                 ),
-                                "lineage": [v[1:] for v in r.get("_lineage", [])[:100]],
+                                "lineage": [
+                                    v[1:] for v in lineage[start : start + 100]
+                                ],
                             }
                             if role == "scenario":
                                 out["support"].pop("limits", None)

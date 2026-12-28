@@ -395,7 +395,20 @@ def extend(rows, offset, seed, *, bank=False):
                 values.append(value)
                 emit("fair_values", *value, first=day, last=day)
             if i % 13 != 0:
-                ref = digest([terms, margin, values])
+                import os
+
+                if os.getenv("HARBOR_OPERATIONAL") == "1":
+                    from harbor.contract import canonical
+
+                    ref = canonical(
+                        [
+                            [[t[0], stamp(d)] for t, d in sorted(context)],
+                            [margin[0], stamp(start)],
+                            [[v[0], stamp(day)] for v in values],
+                        ]
+                    )
+                else:
+                    ref = digest([terms, margin, values])
                 emit(
                     "risk_runs",
                     "R" + net + day,

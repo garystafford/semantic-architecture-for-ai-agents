@@ -1,0 +1,54 @@
+name: harbor7-simulation
+services:
+  simulator:
+    image: knowledge-platform-semantic:${BUILD_ID:?}
+    user: "${ANALYST_UID:?}:${ANALYST_GID:?}"
+    working_dir: /app
+    entrypoint: [python, -m, scripts.progress]
+    command: [session]
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    networks: [bank]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      HARBOR_DOCKER: "0"
+      HARBOR_SOURCE_DOCKER: "1"
+      HARBOR_SIMULATOR: "1"
+      HARBOR_OPERATIONAL: "1"
+      COMPOSE_PROJECT_NAME: harbor7-data
+      HARBOR_MAX_DELAY: ${HARBOR_MAX_DELAY:-15}
+      HC16_HOME: /state
+      HARBOR_WRITER_DIR: /run/writers
+      HARBOR_PORTFOLIOS: ${HARBOR_PORTFOLIOS:?}
+      APP_BUNDLE: ${APP_BUNDLE:?}
+    volumes:
+      - ./harbor:/app/harbor:ro
+      - ./scripts:/app/scripts:ro
+      - ./esi:/app/esi:ro
+      - ${HC16_HOME:?}/bundles/${APP_BUNDLE:?}/manifest.json:/state/bundles/${APP_BUNDLE:?}/manifest.json:ro
+      - ${HC16_HOME:?}/releases:/state/releases:ro
+      - ${HC16_HOME:?}/register:/state/register:ro
+      - ${HC16_HOME:?}/receipts:/state/receipts
+      - ${HC16_HOME:?}/heartbeat:/state/heartbeat
+      - ${HC16_HOME:?}/locks:/state/operator
+    # deployment/operational adds only the per-source writer and proposer files.
+    secrets: [readers.json, notices.json]
+    healthcheck:
+      test: ["CMD", "python", "-m", "scripts.progress", "health"]
+      start_period: 12s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+networks:
+  bank:
+    external: true
+    name: ${BANK_NETWORK:?}
+secrets:
+  readers.json:
+    file: ${HARBOR_SECRET_DIR:?}/readers-${MANIFEST_ID:?}.json
+  notices.json:
+    file: ${HARBOR_SECRET_DIR:?}/notices.json

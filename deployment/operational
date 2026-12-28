@@ -1,0 +1,169 @@
+#!/bin/sh
+# All application, simulation and operator processes run under Docker Compose.
+set -eu
+cd "$(dirname "$0")/.."
+umask 077
+if [ "${1:-}" = init ]; then
+    test ! -e .env && test ! -L .env || { echo "A profile exists. Refusing to replace it." >&2; exit 1; }
+    cp .env.example .env
+    for key in CORE RISK LENDING LENDING_ROOT TRADING; do
+        printf 'ESI_%s_PASSWORD=%s\n' "$key" "$(openssl rand -hex 32)" >>.env
+    done
+    exit
+fi
+test -f .env && test ! -L .env || { echo "Initialize a private profile first." >&2; exit 1; }
+set -a
+. ./.env
+set +a
+test "$HARBOR_OPERATIONAL" = 1 && test "$HC16_PAID_ENABLED" = 0 || exit 1
+test "$BANK_NETWORK" = harbor7-data_default || exit 1
+test -z "${DATA_VOLUME_PROJECT:-}${PLATFORM_VOLUME_PROJECT:-}" || exit 1
+export ANALYST_UID="${ANALYST_UID:-$(id -u)}" ANALYST_GID="${ANALYST_GID:-$(id -g)}"
+sources() { docker compose -p harbor7-data -f compose.data-sources.yaml -f compose.operational-data.yaml "$@"; }
+platform() { docker compose -p harbor7-platform -f compose.knowledge-platform.yaml -f compose.operational-platform.yaml "$@"; }
+analyst() { docker compose -p harbor7-application -f compose.operational-application.yaml "$@"; }
+# Compose has no wildcard file mounts. Generate a list of individual read-only
+# mounts, never the containing directory with the MongoDB administrator keys.
+mounts() {
+    dest="$HC16_HOME/$1-mounts.yaml"
+    {
+        printf 'services:\n  %s:\n    volumes:\n' "$1"
+        for key in "$HARBOR_OPERATOR_DIR"/w_*.secret "$HARBOR_OPERATOR_DIR"/s_*_risk.secret; do
+            test -f "$key" && test ! -L "$key" || exit 1
+            file=${key##*/}
+            case "$file" in *[!a-z0-9_.]*) exit 1 ;; esac
+            printf '      - "${HARBOR_OPERATOR_DIR:?}/%s:/run/writers/%s:ro"\n' "$file" "$file"
+        done
+    } >"$dest.tmp.$$"
+    mv "$dest.tmp.$$" "$dest"
+}
+simulation() {
+    docker compose -p harbor7-simulation -f compose.operational-simulation.yaml \
+        -f "$HC16_HOME/simulator-mounts.yaml" "$@"
+}
+provision() {
+    module=$1
+    shift
+    docker compose -p harbor7-tools -f compose.operational-tools.yaml --profile install \
+        run --rm -T --no-deps provision "scripts.$module" "$@"
+}
+check() {
+    module=$1
+    shift
+    docker compose -p harbor7-tools -f compose.operational-tools.yaml \
+        -f "$HC16_HOME/checks-mounts.yaml" --profile checks run --rm -T --no-deps checks "scripts.$module" "$@"
+}
+# Observe bind-mount propagation from inside the semantic service. The
+# temporary exercise container never needs access to the Docker daemon.
+mount_visible() {
+    platform exec -T semantic python -c '
+from pathlib import Path
+import sys, time
+path = Path(sys.argv[1])
+for _ in range(100):
+    if path.exists() == bool(int(sys.argv[2])):
+        break
+    time.sleep(0.1)
+else:
+    raise RuntimeError("mount did not converge")' "$1" "$2"
+}
+outage_case() (
+    check operational_outage hide "$1"
+    trap 'check operational_outage restore "$1"' 0
+    mount_visible "$2" 0
+    check operational_outage held "$1"
+    check operational_outage restore "$1"
+    trap - 0
+    mount_visible "$2" 1
+    check operational_outage restored
+)
+lending_grants() {
+    grants="$HARBOR_OPERATOR_DIR/lending-bootstrap.sql"
+    sources exec -T lending sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -u root' <"$grants"
+    : >"$grants"
+}
+start_simulation() {
+    mkdir -p "$HC16_HOME/locks" "$HC16_HOME/checks"
+    mounts simulator
+    simulation up -d --wait --no-build
+}
+case "${1:-}" in
+    install)
+        test ! -e "$HC16_HOME" || { echo "The bank already exists. Use start." >&2; exit 1; }
+        docker build -f deployment/Dockerfile --target semantic -t "knowledge-platform-semantic:$BUILD_ID" .
+        sources up -d --wait
+        mkdir -p "$HARBOR_OPERATOR_DIR"
+        openssl rand -hex 32 >"$HARBOR_OPERATOR_DIR/mongo_admin.secret"
+        # Use MongoDB's first-user localhost exception inside the KYC container.
+        sources exec -T kyc mongosh --quiet --norc --eval '
+            const p = require("fs").readFileSync(0, "utf8").trim()
+            db.getSiblingDB("admin").createUser({user:"esi_local_admin", pwd:p, roles:["root"]})' \
+            <"$HARBOR_OPERATOR_DIR/mongo_admin.secret"
+        provision provision_native bootstrap-kyc
+        provision operating_example
+        lending_grants
+        provision publish_graph "$APP_BUNDLE" h16worked h16revolver "$HARBOR_PORTFOLIOS"
+        provision operational_setup
+        lending_grants
+        provision progress init
+        cat "$HC16_HOME/deployment.env" >>.env
+        set -a
+        . ./.env
+        set +a
+        platform build ontology explorer
+        docker build -f deployment/analyst.Dockerfile -t "$HARBOR_ANALYST_IMAGE" .
+        exec sh deployment/operational start
+        ;;
+    start)
+        test -f "$HC16_HOME/heartbeat/clock" || exit 1
+        sources up -d --wait
+        start_simulation
+        platform up -d --wait --no-build
+        analyst up -d --wait --no-build
+        ;;
+    session|simulation) start_simulation ;;
+    status) sources ps; platform ps; analyst ps; simulation ps ;;
+    coverage) simulation exec -T simulator python -m scripts.source_event coverage "$2" "$3" "$4" ;;
+    propose) simulation exec -T simulator python -m scripts.risk_proposal "$2" - <"$3" ;;
+    event)
+        if [ "$2" = advance ]; then
+            simulation exec -T simulator python -m scripts.source_event advance "$3"
+        else
+            simulation exec -T simulator python -m scripts.source_event "$2" - <"$3"
+        fi
+        ;;
+    example)
+        mounts checks
+        check verify_operational issue REST
+        trap 'platform start worker' EXIT
+        platform stop worker
+        check verify_operational delay REST
+        platform start worker
+        check verify_operational recover REST
+        platform restart semantic ontology worker
+        platform up -d --wait --no-build
+        check verify_operational history REST
+        check verify_operational history MCP
+        platform stop worker
+        check operational_controls offline
+        platform start worker
+        trap - EXIT
+        check operational_controls online
+        check operational_lifecycle
+        for channel in REST MCP; do
+            for phase in history amendment follow; do
+                check verify_operational "$phase" "$channel"
+            done
+        done
+        check operational_outage signals
+        outage_case receipt /receipts/h16revolver/trading/1
+        outage_case register /register/h16revolver/0/marks.gz
+        ;;
+    verify)
+        mounts checks
+        check credit_checks worked
+        check operation_rejections
+        check credit_portfolio_checks "/app/output/bank/checks/$(date +%s)" ;;
+    stop) analyst stop; platform stop; simulation stop; sources stop ;;
+    *) echo "Choose init, install, start, simulation, status, coverage, propose, event, example, verify or stop." >&2; exit 1 ;;
+esac

@@ -122,12 +122,36 @@ def legacy_obligations(expr):
     ) or any(legacy_obligations(v) for v in expr[1:])
 
 
+def safe_credit_measure(source, measure, select):
+    # Each permitted grain is unique. Shared limits, guarantees, caps,
+    # cross-currency arithmetic and untyped expressions are excluded.
+    allowed = {
+        "facility_capacity": {
+            "commitment_minor",
+            "drawn_minor",
+            "available_minor",
+            "reserved_minor",
+            "excess_minor",
+        },
+        "credit_obligations": {"principal_minor", "bank_principal_minor"},
+        "counterparty_risk": {"positive_minor", "signed_minor", "trade_count"},
+    }
+    return (
+        len(measure) == 2
+        and measure[0] in ("sum", "avg", "min", "max")
+        and isinstance(select.get(measure[1]), str)
+        and select[measure[1]].removeprefix("$") in allowed.get(source, set())
+    )
+
+
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     release: str
     source: str
     as_of: str
     known_at: str | None = None
+    reporting: Literal["current", "reconstructed", "restated"] = "reconstructed"
+    cutoff: str | None = None
     since: str | None = None
     membership_at: str | None = None
     date_basis: Literal["booking", "value"] = "booking"
@@ -149,8 +173,16 @@ class Plan(BaseModel):
     @model_validator(mode="after")
     def validate_plan(self):
         check_name(self.release)
+        from .operational import enabled, stamp, supported
+
         require(
-            self.source in FACTS and self.as_of in MONTHS,
+            enabled() or (self.reporting == "reconstructed" and not self.cutoff),
+            "operational reports disabled",
+        )
+        if self.cutoff:
+            stamp(self.cutoff)
+        require(
+            self.source in FACTS and supported(self.as_of),
             "choose a published source and close",
         )
         if self.reduction_pct is not None:
@@ -176,9 +208,14 @@ class Plan(BaseModel):
             )
             require(
                 all(
-                    m and m[0] in ("count", "distinct") for m in self.measures.values()
+                    m
+                    and (
+                        m[0] in ("count", "distinct")
+                        or safe_credit_measure(self.source, m, self.select)
+                    )
+                    for m in self.measures.values()
                 ),
-                "credit views support counts only across rows with shared limits or native currencies",
+                "shared or overlapping amounts support counts only. Select an additive field at its own grain in one currency",
             )
         if credit_catalog.expanded(self.release):
             require(

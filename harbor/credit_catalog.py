@@ -1,5 +1,7 @@
 """Harbor 2.0 source contract and versioned path bindings. No customer facts."""
 
+import os
+
 from .contract import canonical, digest, require
 from .edition import BINDINGS, KNOWLEDGE, REFERENCE, validate_policy
 from .edition import POLICY as RULES
@@ -19,7 +21,9 @@ COVER_VERSION = "global-credit-v1"
 
 
 def expanded(name):
-    return name.startswith("h16v5")
+    return name in os.getenv("HARBOR_PORTFOLIOS", "").split(",") or name.startswith(
+        "h16v5"
+    )
 
 
 def bindings():
