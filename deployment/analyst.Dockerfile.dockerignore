@@ -10,6 +10,7 @@
 !demo/credentials.py
 !demo/analyst.py
 !demo/analyst.html
+!demo/job.js
 !demo/banking_reports.py
 !demo/credit_questions.py
 **/__pycache__/

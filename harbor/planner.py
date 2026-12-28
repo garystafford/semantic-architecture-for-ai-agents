@@ -14,7 +14,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import credit_catalog
-from .contract import DIRS, FIELDS, MONTHS, START, canonical, require
+from .contract import DIRS, FIELDS, INTS, MONTHS, START, canonical, require
 from .edition import current as policy_settings
 from .native import check_name
 from .semantics import unique
@@ -108,6 +108,130 @@ def fields(t):
 
 
 RELS = credit_catalog.BINDINGS["relations"]
+
+
+def field_type(source, name):
+    """Type of a non-null value in a report row, not in its evidence record."""
+    if name == "sites":
+        return "list"
+    if name in {
+        "is_root",
+        "standalone",
+        "shared",
+        "attributed",
+        "overdraft",
+        "syndicated",
+        "discrepancy",
+        "lending",
+        "trading",
+        "subsidiary",
+        "cycle",
+        "replaceable",
+        "common_control",
+        "connected",
+        "reportable",
+        "offset_verified",
+    }:
+        return "boolean"
+    if (
+        name in INTS
+        or name in credit_catalog.NUMBERS
+        or name
+        in {
+            "claims",
+            "members",
+            "acquired_members",
+            "grade_order",
+            "allocated_balance",
+        }
+        or name.endswith(("_count", "_minor"))
+        or (source, name) == ("protection", "obligations")
+    ):
+        return "integer"
+    if name == "usd" or name.endswith(("_usd", "_pct")):
+        return "number"
+    return "text"
+
+
+class OperandError(ValueError):
+    """Safe operator diagnostics. Never include submitted values or records."""
+
+
+def operand_type(value, bindings):
+    if isinstance(value, str):
+        if value.startswith("$"):
+            var, field = split(value)
+            return field_type(bindings[var], field)
+        return "text"
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, (int, float)):
+        return "number"
+    if isinstance(value, list) and value:
+        if value[0] in {
+            "count",
+            "sum",
+            "avg",
+            "median",
+            "abs",
+            "days",
+            "add",
+            "sub",
+            "div",
+            "mul",
+        }:
+            return "number"
+        if value[0] in {
+            "and",
+            "or",
+            "eq",
+            "ne",
+            "le",
+            "lt",
+            "ge",
+            "gt",
+            "missing",
+            "not",
+            "in",
+            "contains",
+            "any",
+            "every",
+            "none",
+        }:
+            return "boolean"
+    # A null or data-dependent expression may have no known type until execution.
+    return None
+
+
+def check_operands(op, args, bindings):
+    left = operand_type(args[0], bindings)
+    if op == "contains" and left not in (None, "text", "list"):
+        raise OperandError(
+            f"contains requires text or a list as its first operand, got {left}."
+        )
+    if op in {"lt", "le", "gt", "ge"}:
+        right = operand_type(args[1], bindings)
+        if left and right and left != right and {left, right} != {"integer", "number"}:
+            raise OperandError(f"{op} cannot order {left} and {right} values.")
+    if op in {"and", "or", "not", "if"}:
+        for arg in args[:1] if op == "if" else args:
+            check_predicate(arg, bindings)
+    if op in {"add", "sub", "mul", "div", "abs", "days"}:
+        for arg in args:
+            kind = operand_type(arg, bindings)
+            if kind is None:
+                continue
+            if op == "days":
+                if kind != "text":
+                    raise OperandError("days requires two ISO date strings.")
+            elif kind not in ("integer", "number"):
+                raise OperandError(f"{op} requires numeric operands, got {kind}.")
+
+
+def check_predicate(expr, bindings):
+    kind = operand_type(expr, bindings)
+    if kind not in (None, "boolean"):
+        raise OperandError(f"A predicate requires a boolean value, got {kind}.")
 
 
 def legacy_obligations(expr):
@@ -272,6 +396,7 @@ class Plan(BaseModel):
         bindings = {"row": self.source}
         for expr in [self.where, *self.select.values()]:
             validate(expr, bindings, 0)
+        check_predicate(self.where, bindings)
         self.where = resolve_codes(self.where, bindings, self.as_of)
         self.select = {
             k: resolve_codes(expr, bindings, self.as_of)
@@ -434,6 +559,8 @@ def validate(expr, bindings, depth):
         )
         bind = {**bindings, var: RELS[bindings[label]][name]}
         validate(sub, bind, depth + 1)
+        if op in ("any", "every", "none"):
+            check_predicate(sub, bind)
         if op == "count":
             # Count counts rows, including false or null projections. Only the
             # optional fifth argument qualifies a related row.
@@ -459,6 +586,8 @@ def validate(expr, bindings, depth):
         if len(args) == 4:
             require(op not in ("any", "every", "none"), "extra predicate")
             validate(args[3], bind, depth + 1)
+            if op not in ("argmin", "argmax"):
+                check_predicate(args[3], bind)
     else:
         require(
             (
@@ -474,6 +603,7 @@ def validate(expr, bindings, depth):
         )
         for a in args:
             validate(a, bindings, depth + 1)
+        check_operands(op, args, bindings)
         if op in {"eq", "ne", "lt", "le", "gt", "ge", "in"}:
             check_identifiers(args)
 
@@ -557,6 +687,10 @@ def kleene(op, values):
 def calculate(op, a, b):
     if a is None or b is None or (op == "div" and b == 0):
         return None
+    if op == "contains":
+        require(
+            isinstance(a, (str, list, tuple, set)), "contains requires text or a list"
+        )
     if op in ("add", "sub", "mul", "div"):
         require(
             type(a) in (int, float) and type(b) in (int, float), "numeric operation"
