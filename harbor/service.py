@@ -15,7 +15,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from . import credit_catalog
+from . import credit_catalog, telemetry
 from .contract import (
     GRADES,
     KEYS,
@@ -404,7 +404,13 @@ class Service:
                     "UPDATE jobs SET state='completed',checksum=? WHERE id=?",
                     (checksum, jid),
                 )
+            telemetry.outcome(
+                "partial"
+                if result.get("summary", {}).get("status") == "partial"
+                else "completed"
+            )
         except Exception as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+            telemetry.outcome("denied" if isinstance(exc, Denied) else "failed")
             message = (
                 "access changed"
                 if isinstance(exc, Denied)
@@ -415,10 +421,12 @@ class Service:
             with (self.base / "private-errors.log").open("a") as f:
                 traceback.print_exc(file=f)
             with self.tx() as c:
-                c.execute(
+                updated = c.execute(
                     "UPDATE jobs SET state='failed',error=? WHERE id=? AND state IN ('running','queued')",
                     (message, jid),
                 )
+                if telemetry.context() is not None and not updated.rowcount:
+                    telemetry.outcome("already_terminal")
 
         finally:
             self._notify(jid)
@@ -505,6 +513,7 @@ class Service:
             ).fetchone()
             if old:
                 require(old["plan"] == text, "idempotency key already bound")
+                telemetry.annotate(receipt_reused=True)
                 return {"ticket": old["id"], "state": old["state"]}
             ticket = secrets.token_urlsafe(24)
             c.execute(
@@ -526,7 +535,21 @@ class Service:
                     channel,
                 ),
             )
-        self.pool.submit(self.worker, ticket, who, session)
+        parent = telemetry.context()
+        if parent is None:
+            self.pool.submit(self.worker, ticket, who, session)
+        else:
+            # Carry only the trace parent, never auth or business-time contextvars.
+            submitted = time.monotonic()
+
+            def run_job():
+                with telemetry.span("report.execute", parent=parent):
+                    telemetry.annotate(
+                        queue_ms=round((time.monotonic() - submitted) * 1000, 3)
+                    )
+                    self.worker(ticket, who, session)
+
+            self.pool.submit(run_job)
         return {"ticket": ticket, "state": "queued"}
 
     def disclosure(self, c, ids, measure, version):

@@ -8,6 +8,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 from . import credit_catalog as credit
+from . import telemetry
 from .contract import FIELDS, SOURCE, canonical, require
 
 
@@ -169,8 +170,11 @@ class Reader:
             t in sources and str(part) in self.manifest["parts"], "unknown partition"
         )
         source = sources[t]
+        with telemetry.read("native", source):
+            return self._rows(t, part, verify, source, fields_by_name[t])
+
+    def _rows(self, t, part, verify, source, fields):
         name = self.prefix + t
-        fields = fields_by_name[t]
         query = f"SELECT {','.join(quote(f, source) for f in fields)} FROM {name} WHERE packet={int(part)}"
         params = ()
         if source == "core" and self.manifest.get("operational"):

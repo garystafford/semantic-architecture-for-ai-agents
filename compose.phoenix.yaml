@@ -1,0 +1,31 @@
+# Platform overlay. Explicitly start Phoenix outside the bank's readiness checks.
+services:
+  phoenix:
+    profiles: [observability]
+    image: arizephoenix/phoenix:version-23.5.0@sha256:f6dd7d4583448f26dd253f7a8612b1fe463149998940895620c91ed4b218d9a5
+    restart: unless-stopped
+    ports: ["127.0.0.1:${HARBOR_PHOENIX_PORT:-6006}:6006"]
+    networks: [telemetry, dashboard]
+    env_file: ["${HC16_HOME:?}/phoenix/server.env"]
+    environment:
+      PHOENIX_HOST: "0.0.0.0"
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_ENABLE_AUTH: "true"
+      PHOENIX_ALLOW_EXTERNAL_RESOURCES: "false"
+    volumes: [phoenix-data:/mnt/data]
+    security_opt: [no-new-privileges:true]
+  semantic:
+    image: harbor7-semantic-tracing:${BUILD_ID:?}-v1
+    build:
+      args: {TRACING_EXTRA: ",tracing"}
+    networks: [telemetry]
+    environment: {HARBOR_TRACING: "1"}
+    secrets: [phoenix.key]
+networks:
+  telemetry: {internal: true}
+  dashboard: {}
+volumes:
+  phoenix-data: {}
+secrets:
+  phoenix.key:
+    file: ${HC16_HOME:?}/phoenix/exporter.key

@@ -11,6 +11,7 @@ import httpx
 
 from esi.integrity import sha
 
+from . import telemetry
 from .contract import (
     EDITIONS,
     FIELDS,
@@ -30,7 +31,7 @@ from .edition import (
 from .edition import current as P
 from .graph import Graph
 from .native import Reader
-from .planner import NESTED, Evaluation, boolean, finish
+from .planner import FACTS, NESTED, Evaluation, boolean, finish
 from .scoped import local_rows, local_source, referenced
 from .semantics import World
 from .stream import Stream
@@ -208,7 +209,13 @@ class Runtime:
 
                 with pin(plan) as snap:
                     bound = plan.model_copy(update={"known_at": snap["cutoff"][:10]})
-                    result = self._evaluate(bound, progress)
+                    with telemetry.span("report.evaluate"):
+                        telemetry.annotate(
+                            reporting=bound.reporting,
+                            selected=bool(bound.subjects),
+                            category=bound.source if bound.source in FACTS else "other",
+                        )
+                        result = self._evaluate(bound, progress)
                     result["summary"].update(
                         reporting=snap["mode"],
                         cutoff=snap["cutoff"],
@@ -480,7 +487,9 @@ class Runtime:
             "status": (
                 "partial"
                 if unknown or problems or (scan_book and (missing or unassigned))
-                else "complete" if items else "empty"
+                else "complete"
+                if items
+                else "empty"
             ),
             "intent": plan.interpretation,
             "plan_id": digest(plan.model_dump()),
