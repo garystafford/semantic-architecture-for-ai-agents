@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1880" height="1320" viewBox="0 0 1880 1320" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="2288" height="1392" viewBox="0 0 2288 1392" role="img" aria-labelledby="title desc">
 <title id="title">Harbor Credit 2.0 operational architecture</title>
-<desc id="desc">Eleven containers across four Compose projects. The analyst calls the semantic layer, which reads operational data and queries Fuseki. A worker publishes relationship changes. A separate simulator posts source events and monitors progress. The analyst can use OpenAI for inference. The semantic layer handles calculations, report jobs, and source status.</desc>
+<desc id="desc">Four Docker Compose projects run eleven containers by default. With tracing enabled, the AI Analyst Agent and Semantic Layer send OpenTelemetry traces over a separate network to Arize Phoenix, the twelfth container. The web browser opens the local dashboard on port 6006. The analyst can use OpenAI for inference. The semantic layer reads operational records and queries Fuseki for relationships. The graph sync worker publishes changes. The simulator posts events and checks source progress.</desc>
 <defs>
 <marker id="tip44627c" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="5" markerHeight="5" orient="auto">
 <path d="M0 0L12 6L0 12Z" fill="#44627c"/>
@@ -14,54 +14,80 @@
 <marker id="tip925119" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="5" markerHeight="5" orient="auto">
 <path d="M0 0L12 6L0 12Z" fill="#925119"/>
 </marker>
+<marker id="tipab315b" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L12 6L0 12Z" fill="#ab315b"/></marker>
 </defs>
-<rect x="0" y="0" width="1880" height="1320" rx="0" fill="#ffffff" stroke="none" stroke-width="2"/>
-<rect x="48" y="171" width="985" height="190" rx="16" fill="#e9f3ff" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="2288" height="1392" rx="0" fill="#ffffff" stroke="none" stroke-width="2"/>
+<text x="49" y="66" font-family="Arial, Helvetica, sans-serif" font-size="43" text-anchor="start" font-weight="700" fill="#132d46">Harbor Credit 2.0</text>
+<path fill="none" stroke="#bdccdb" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M433 30V70"/>
+<text x="463" y="65" font-family="Arial, Helvetica, sans-serif" font-size="35" text-anchor="start" font-weight="400" fill="#435f78">System architecture</text>
+<text x="2239" y="62" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="end" font-weight="700" fill="#132d46">4 Compose projects   ·   11 containers by default   ·   12 with Phoenix</text>
+<path fill="none" stroke="#d8e2ee" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M48 90H2240"/>
+<g transform="translate(0 72)">
+<rect x="48" y="171" width="1062" height="190" rx="16" fill="#e9f3ff" stroke="none" stroke-width="2"/>
 <rect x="48" y="171" width="9" height="190" rx="4" fill="#18579d" stroke="none" stroke-width="2"/>
 <path fill="none" stroke="#18579d" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M264 195v142" opacity=".25"/>
 <text x="76" y="260" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="start" font-weight="700" fill="#18579d" >Application</text>
 <text x="76" y="299" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78" >1 container</text>
-<rect x="48" y="448" width="1784" height="330" rx="16" fill="#f1effb" stroke="none" stroke-width="2"/>
+<rect x="48" y="448" width="2192" height="330" rx="16" fill="#f1effb" stroke="none" stroke-width="2"/>
 <rect x="48" y="448" width="9" height="330" rx="4" fill="#5142a7" stroke="none" stroke-width="2"/>
 <path fill="none" stroke="#5142a7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M264 472v282" opacity=".25"/>
-<text x="76" y="590.5" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="start" font-weight="700" fill="#5142a7" >Knowledge</text>
-<text x="76" y="623.5" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="start" font-weight="700" fill="#5142a7" >platform</text>
-<text x="76" y="662" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78" >4 containers</text>
-<rect x="48" y="863" width="1784" height="214" rx="16" fill="#e3f5f1" stroke="none" stroke-width="2"/>
+<text x="76" y="570.5" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="start" font-weight="700" fill="#5142a7" >Knowledge</text>
+<text x="76" y="603.5" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="start" font-weight="700" fill="#5142a7" >platform</text>
+<text x="76" y="642" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78" >4 by default</text>
+<rect x="48" y="863" width="2192" height="214" rx="16" fill="#e3f5f1" stroke="none" stroke-width="2"/>
 <rect x="48" y="863" width="9" height="214" rx="4" fill="#006d63" stroke="none" stroke-width="2"/>
 <path fill="none" stroke="#006d63" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M264 887v166" opacity=".25"/>
 <text x="76" y="964" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="start" font-weight="700" fill="#006d63" >Data sources</text>
 <text x="76" y="1003" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78" >5 containers</text>
-<rect x="48" y="1154" width="1784" height="121" rx="16" fill="#fff2e3" stroke="none" stroke-width="2"/>
+<rect x="48" y="1154" width="2192" height="121" rx="16" fill="#fff2e3" stroke="none" stroke-width="2"/>
 <rect x="48" y="1154" width="9" height="121" rx="4" fill="#925119" stroke="none" stroke-width="2"/>
 <path fill="none" stroke="#925119" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M264 1178v73" opacity=".25"/>
 <text x="76" y="1208.5" font-family="Arial, Helvetica, sans-serif" font-size="27" text-anchor="start" font-weight="700" fill="#925119" >Simulation</text>
 <text x="76" y="1247.5" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78" >1 container</text>
-<text x="56" y="82" font-family="Arial, Helvetica, sans-serif" font-size="43" text-anchor="start" font-weight="700" fill="#132d46" >Harbor Credit 2.0</text>
-<text x="57" y="121" font-family="Arial, Helvetica, sans-serif" font-size="29" text-anchor="start" font-weight="400" fill="#435f78" >System architecture</text>
-<rect x="461" y="43" width="410" height="86" rx="16" fill="#ffffff" stroke="#a9c6e4" stroke-width="2"/>
-<text x="666" y="98" font-family="Arial, Helvetica, sans-serif" font-size="35" text-anchor="middle" font-weight="700" fill="#132d46" >Web browser</text>
-<path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M666 129V195" marker-end="url(#tip44627c)" />
-<text x="684" y="162" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="700" fill="#44627c" >HTTP</text>
-<path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M871 86H1662V513" marker-end="url(#tip44627c)" />
-<text x="1260" y="72" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="700" fill="#44627c" >HTTP</text>
-<rect x="322" y="195" width="688" height="142" rx="16" fill="#18579d" stroke="none" stroke-width="2"/>
+<text x="76" y="674" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="700" fill="#ab315b">5 with Phoenix</text>
+<rect x="499" y="43" width="410" height="86" rx="16" fill="#ffffff" stroke="#a9c6e4" stroke-width="2"/>
+<text x="704" y="98" font-family="Arial, Helvetica, sans-serif" font-size="35" text-anchor="middle" font-weight="700" fill="#132d46">Web browser</text>
+<path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M704 129V194" marker-end="url(#tip44627c)"/>
+<text x="722" y="162" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="700" fill="#44627c">HTTP</text>
+<path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M909 86H2070V513" marker-end="url(#tip44627c)"/>
+<text x="1500" y="72" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="700" fill="#44627c">HTTP</text>
+<path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M499 86H293V634H320" marker-end="url(#tip44627c)"/>
+<text x="396" y="72" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="700" fill="#44627c">HTTP</text>
+<rect x="322" y="195" width="764" height="142" rx="16" fill="#18579d" stroke="none" stroke-width="2"/>
 <g transform="translate(367 231)">
 <path fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-16 -8L0 -16L16 -8V9L0 17L-16 9Z M-16 -8L0 0L16 -8M0 0V17M-8 -12L8 -4" />
 </g>
-<text x="666" y="243" font-family="Arial, Helvetica, sans-serif" font-size="35" text-anchor="middle" font-weight="700" fill="#ffffff" >AI Analyst Agent</text>
-<text x="666" y="281" font-family="Arial, Helvetica, sans-serif" font-size="26" text-anchor="middle" font-weight="400" fill="#ffffff" >OpenAI Python SDK · FastAPI · Uvicorn</text>
-<text x="666" y="315" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#ffffff" >Five-tab workspace · Host port 8998</text>
+<text x="704" y="243" font-family="Arial, Helvetica, sans-serif" font-size="35" text-anchor="middle" font-weight="700" fill="#ffffff">AI Analyst Agent</text>
+<text x="704" y="281" font-family="Arial, Helvetica, sans-serif" font-size="26" text-anchor="middle" font-weight="400" fill="#ffffff">OpenAI Python SDK · FastAPI · Uvicorn</text>
+<text x="704" y="315" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#ffffff">Five-tab workspace · Host port 8998</text>
+<g transform="translate(226 0)">
 <rect x="1222" y="195" width="372" height="142" rx="16" fill="#132d46" stroke="none" stroke-width="2"/>
 <text x="1408" y="231" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" font-weight="700" fill="#a7e1ef" letter-spacing="2">OPENAI CLOUD</text>
 <text x="1408" y="273" font-family="Arial, Helvetica, sans-serif" font-size="32" text-anchor="middle" font-weight="700" fill="#ffffff" >Responses API</text>
 <text x="1408" y="311" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="middle" font-weight="400" fill="#ffffff" >Remote model inference</text>
-<path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M1010 266H1220" marker-end="url(#tip44627c)" stroke-dasharray="8 8"/>
-<text x="1116" y="251" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="700" fill="#44627c" >HTTPS</text>
-<text x="1116" y="300" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >Optional</text>
-<path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M500 337V513" marker-end="url(#tip44627c)" />
-<text x="529" y="396" font-family="Arial, Helvetica, sans-serif" font-size="25" text-anchor="start" font-weight="700" fill="#44627c" >REST or MCP</text>
-<text x="529" y="426" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78" >semantic:8000</text>
+</g>
+<path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M1086 266H1446" marker-end="url(#tip44627c)" stroke-dasharray="8 8"/>
+<text x="1267" y="251" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="700" fill="#44627c">HTTPS</text>
+<text x="1267" y="300" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78">Optional</text>
+<path fill="none" stroke="#44627c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M908 337V513" marker-end="url(#tip44627c)"/>
+<text x="934" y="396" font-family="Arial, Helvetica, sans-serif" font-size="25" text-anchor="start" font-weight="700" fill="#44627c">REST or MCP</text>
+<text x="934" y="426" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78">semantic:8000</text>
+<path fill="none" stroke="#ab315b" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M482 337V512" marker-end="url(#tipab315b)" stroke-dasharray="9 8"/>
+<text x="507" y="396" font-family="Arial, Helvetica, sans-serif" font-size="25" text-anchor="start" font-weight="700" fill="#ab315b">OpenTelemetry</text>
+<text x="507" y="426" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78">Private telemetry network</text>
+<rect x="322" y="515" width="320" height="239" rx="16" fill="#ffffff" stroke="#cb6287" stroke-width="2.8"/>
+<g transform="translate(482 548)">
+<path fill="none" stroke="#ab315b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-16 -8L0 -16L16 -8V9L0 17L-16 9Z M-16 -8L0 0L16 -8M0 0V17M-8 -12L8 -4" />
+</g>
+<text x="482" y="598" font-family="Arial, Helvetica, sans-serif" font-size="29" text-anchor="middle" font-weight="700" fill="#132d46">Arize Phoenix</text>
+<text x="482" y="631" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" font-weight="700" fill="#ab315b">Optional · OTLP/HTTP</text>
+<text x="482" y="670" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#435f78">Agent and report</text>
+<text x="482" y="698" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="400" fill="#435f78">trace metadata</text>
+<path fill="none" stroke="#efc8d6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M345 712h274"/>
+<text x="482" y="741" font-family="Arial, Helvetica, sans-serif" font-size="20" text-anchor="middle" font-weight="700" fill="#ab315b">Dashboard · localhost:6006</text>
+<path fill="none" stroke="#ab315b" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M730 634H645" marker-end="url(#tipab315b)" stroke-dasharray="9 8"/>
+<text x="686" y="618" font-family="Arial, Helvetica, sans-serif" font-size="20" text-anchor="middle" font-weight="700" fill="#ab315b">OTLP</text>
+<g transform="translate(408 0)">
 <rect x="322" y="515" width="356" height="239" rx="16" fill="#ffffff" stroke="#c9c3e9" stroke-width="2"/>
 <g transform="translate(500 548)">
 <path fill="none" stroke="#5142a7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-16 -8L0 -16L16 -8V9L0 17L-16 9Z M-16 -8L0 0L16 -8M0 0V17M-8 -12L8 -4" />
@@ -114,7 +140,9 @@
 <text x="521" y="827" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="700" fill="#006d63" >Read-only queries</text>
 <path fill="none" stroke="#006d63" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M884 863V755" marker-end="url(#tip006d63)" />
 <text x="904" y="827" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="700" fill="#006d63" >Change notices</text>
-<rect x="322" y="883" width="281" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+</g>
+<rect x="322" y="883" width="356" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+<g transform="translate(37.5 0)">
 <g transform="translate(462.5 914)">
 <path fill="none" stroke="#006d63" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-18 -10C-18 -19 18 -19 18 -10S-18 -1 -18 -10V11C-18 21 18 21 18 11V-10M-18 0C-18 10 18 10 18 0" />
 </g>
@@ -122,7 +150,9 @@
 <text x="462.5" y="991" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="700" fill="#006d63" >MongoDB</text>
 <text x="462.5" y="1021" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >Legal entities</text>
 <text x="462.5" y="1046" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >and ownership</text>
-<rect x="623" y="883" width="281" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+</g>
+<rect x="714" y="883" width="360" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+<g transform="translate(130.5 0)">
 <g transform="translate(763.5 914)">
 <path fill="none" stroke="#006d63" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-18 -10C-18 -19 18 -19 18 -10S-18 -1 -18 -10V11C-18 21 18 21 18 11V-10M-18 0C-18 10 18 10 18 0" />
 </g>
@@ -130,7 +160,9 @@
 <text x="763.5" y="991" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="700" fill="#006d63" >PostgreSQL</text>
 <text x="763.5" y="1021" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >Accounts and</text>
 <text x="763.5" y="1046" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >transactions</text>
-<rect x="924" y="883" width="281" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+</g>
+<rect x="1098" y="883" width="360" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+<g transform="translate(213.5 0)">
 <g transform="translate(1064.5 914)">
 <path fill="none" stroke="#006d63" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-18 -10C-18 -19 18 -19 18 -10S-18 -1 -18 -10V11C-18 21 18 21 18 11V-10M-18 0C-18 10 18 10 18 0" />
 </g>
@@ -138,7 +170,9 @@
 <text x="1064.5" y="991" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="700" fill="#006d63" >MySQL</text>
 <text x="1064.5" y="1021" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >Credit lines</text>
 <text x="1064.5" y="1046" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >and guarantees</text>
-<rect x="1225" y="883" width="281" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+</g>
+<rect x="1482" y="883" width="360" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+<g transform="translate(296.5 0)">
 <g transform="translate(1365.5 914)">
 <path fill="none" stroke="#006d63" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-18 -10C-18 -19 18 -19 18 -10S-18 -1 -18 -10V11C-18 21 18 21 18 11V-10M-18 0C-18 10 18 10 18 0" />
 </g>
@@ -146,7 +180,9 @@
 <text x="1365.5" y="991" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="700" fill="#006d63" >ClickHouse</text>
 <text x="1365.5" y="1021" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >Derivatives and</text>
 <text x="1365.5" y="1046" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >valuations</text>
-<rect x="1526" y="883" width="281" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+</g>
+<rect x="1866" y="883" width="349" height="174" rx="16" fill="#ffffff" stroke="#a2d9ce" stroke-width="2"/>
+<g transform="translate(374 0)">
 <g transform="translate(1666.5 914)">
 <path fill="none" stroke="#006d63" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-18 -10C-18 -19 18 -19 18 -10S-18 -1 -18 -10V11C-18 21 18 21 18 11V-10M-18 0C-18 10 18 10 18 0" />
 </g>
@@ -154,19 +190,25 @@
 <text x="1666.5" y="991" font-family="Arial, Helvetica, sans-serif" font-size="23" text-anchor="middle" font-weight="700" fill="#006d63" >PostgreSQL</text>
 <text x="1666.5" y="1021" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >Ratings and</text>
 <text x="1666.5" y="1046" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#435f78" >credit limits</text>
-<rect x="322" y="1170" width="1485" height="89" rx="16" fill="#ffffff" stroke="#e9c49f" stroke-width="2"/>
+</g>
+<rect x="322" y="1170" width="1893" height="89" rx="16" fill="#ffffff" stroke="#e9c49f" stroke-width="2"/>
+<g transform="translate(58 0)">
 <g transform="translate(368 1214)">
 <path fill="none" stroke="#925119" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M-16 -8L0 -16L16 -8V9L0 17L-16 9Z M-16 -8L0 0L16 -8M0 0V17M-8 -12L8 -4" />
 </g>
 <text x="409" y="1209" font-family="Arial, Helvetica, sans-serif" font-size="29" text-anchor="start" font-weight="700" fill="#132d46" >Banking System Simulator</text>
 <text x="410" y="1240" font-family="Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#435f78" >Python · Banking network only</text>
+</g>
+<g transform="translate(196 0)">
 <path fill="none" stroke="#e9c49f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1003 1184V1245" />
 <text x="1034" y="1208" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="400" fill="#435f78" >Posts payments, renewals, and new loans</text>
 <text x="1034" y="1239" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="400" fill="#435f78" >Checks source progress every five seconds</text>
-<path fill="none" stroke="#925119" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M434 1170V1113H293V680H321" marker-end="url(#tip925119)" stroke-dasharray="8 8"/>
-<text x="454" y="1121" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="700" fill="#925119" >Progress and receipts</text>
-<path fill="none" stroke="#925119" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M1278 1170V1078" marker-end="url(#tip925119)" />
-<text x="1300" y="1121" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="700" fill="#925119" >Source events</text>
-<text x="55" y="1305" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="400" fill="#99a7b5" >blog.latentthoughts.com</text>
-<text x="1825" y="1305" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="400" fill="#99a7b5" >Gary Stafford</text>
+</g>
+<path fill="none" stroke="#925119" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M840 1170V1113H696V691H729" marker-end="url(#tip925119)" stroke-dasharray="8 8"/>
+<text x="863" y="1121" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="700" fill="#925119">Progress and receipts</text>
+<path fill="none" stroke="#925119" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M1520 1170V1078" marker-end="url(#tip925119)"/>
+<text x="1542" y="1121" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="start" font-weight="700" fill="#925119">Source events</text>
+<text x="55" y="1305" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="start" font-weight="400" fill="#8495a6">blog.latentthoughts.com</text>
+<text x="2233" y="1305" font-family="Arial, Helvetica, sans-serif" font-size="19" text-anchor="end" font-weight="400" fill="#8495a6">Gary Stafford</text>
+</g>
 </svg>

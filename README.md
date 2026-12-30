@@ -41,7 +41,7 @@ Open the [analyst workspace](http://127.0.0.1:8998/). Sign in as `credit.analyst
 
 ## Architecture
 
-[![Harbor Credit runs an analyst, four knowledge platform services, five databases, and one Banking System Simulator. The graph worker publishes dated relationships. The semantic layer checks source progress and reads the financial records.](docs/images/harbor-credit-architecture.png)](docs/images/harbor-credit-architecture.svg)
+[![Harbor Credit runs 11 containers across four Compose projects. With Phoenix enabled, the AI Analyst and Semantic Layer send OpenTelemetry traces to a twelfth container in the knowledge platform.](docs/images/harbor-credit-architecture.png)](docs/images/harbor-credit-architecture.svg)
 
 [Full-size SVG](docs/images/harbor-credit-architecture.svg) · [PNG](docs/images/harbor-credit-architecture.png) · [Follow a source change](docs/operational.md#follow-one-change)
 
@@ -57,6 +57,19 @@ Open the [analyst workspace](http://127.0.0.1:8998/). Sign in as `credit.analyst
 **What happens when someone runs a report?** The [semantic layer](harbor/operational.py) checks access, source progress, and any required graph updates. It queries the graph for relationships, reads the [native records](harbor/native.py), and applies the [credit policies](docs/credit-policy.md). If a transfer is pending, a group report can wait while a payment inquiry still succeeds. Previously issued reports retain their original evidence.
 
 The **AI Analyst** can use an [optional OpenAI connection](docs/operational.md#enable-the-ai-analyst) to translate a natural language question into a report request. Paid inference is off by default. Browsing, report buttons, and the semantic layer work without model calls.
+
+## Tracing agent requests with Arize Phoenix
+
+We asked the AI Analyst, **“Which groups have the highest gross exposure?”** Both screenshots show the same request from the running Harbor application. The analyst called GPT-6.2 Sol twice and submitted one report over MCP. The `tool.query` span shows that submission took 69 milliseconds. The semantic layer spent 6.3 seconds running the report in the background.
+
+| Model calls and token usage | Report execution and source reads |
+| --- | --- |
+| [![Phoenix shows two model calls. The second openai.responses span used 7,798 tokens and took 1.7 seconds.](docs/images/harbor-model-call.png)](docs/images/harbor-model-call.png) | [![The report.evaluate span shows read counts and timings for lending, KYC, core banking, risk, trading, and Apache Jena Fuseki.](docs/images/harbor-agent-trace.png)](docs/images/harbor-agent-trace.png) |
+| Select `openai.responses` to inspect the model, token counts, latency, and estimated cost. | Select `report.evaluate` to see the 60 calls across five source systems and three calls to Fuseki. |
+
+The AI Analyst and semantic API use OpenTelemetry to send trace metadata over a private network. Harbor keeps the question, model replies, and report rows out of Phoenix. The [companion walkthrough](https://blog.latentthoughts.com/when-ai-agents-need-an-ontology-and-a-semantic-layer#tracing-an-agents-request-with-phoenix) uses Harbor’s audit log to explain why the model ran twice.
+
+[Set up Phoenix](docs/phoenix.md) and open the [local dashboard](http://127.0.0.1:6006/). Under **Projects → harbor-credit-2 → Traces**, look for `analyst.ask`. To try tracing without paid inference, run a report from a workspace button and open `report.query`.
 
 ## Check Bennett Motor Group’s credit limit
 
