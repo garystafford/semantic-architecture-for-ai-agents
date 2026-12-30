@@ -24,6 +24,10 @@ The installer builds the images and uses [temporary Docker jobs](../compose.oper
 
 Sign in as `credit.analyst` or `risk.officer` using the corresponding `password-<login>` file in `output/demo7/secrets`. Browser sessions expire in 30 minutes. The app signs short-lived credentials bound to the interaction. The service rechecks grants on each request.
 
+### Trace a report
+
+[Phoenix tracing](phoenix.md) adds a local dashboard and a twelfth container to the existing four projects. It is off by default. You can inspect manual reports without enabling paid inference.
+
 ### Enable the AI Analyst
 
 The [model configuration](../deployment/credit2-models.json) defines the default model and reasoning effort. To override them, set `HC16_OPENAI_MODEL` and, if supported, `HC16_REASONING_EFFORT` in the private `.env`. To enable natural language questions, put only `OPENAI_API_KEY=...` in a private file outside the repository. Set `ESI_OPENAI_ENV_FILE` to its absolute path and `HC16_PAID_ENABLED=1` in the operational `.env`. Run `deployment/operational analyst` and reload the browser. Only the analyst receives the key as a Docker secret. Submitting a question can incur API charges. To disable inference, restore `HC16_PAID_ENABLED=0` and rerun the command.

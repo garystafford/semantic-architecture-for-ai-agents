@@ -53,6 +53,13 @@ def graphname(name, part, pairs):
 
 
 def query(client, key, version, q, audit):
+    from . import telemetry
+
+    with telemetry.read("graph", "fuseki"):
+        return _query(client, key, version, q, audit)
+
+
+def _query(client, key, version, q, audit):
     res = client.post(
         "/ontology/query",
         data={"query": q},

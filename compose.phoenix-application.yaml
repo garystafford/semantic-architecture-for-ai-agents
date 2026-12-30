@@ -1,0 +1,17 @@
+services:
+  analyst:
+    image: harbor7-analyst-tracing:${BUILD_ID:?}-v1
+    build:
+      context: .
+      dockerfile: deployment/analyst.Dockerfile
+      args: {TRACING_EXTRA: ",tracing"}
+    networks: [telemetry]
+    environment: {HARBOR_TRACING: "1"}
+    secrets: [phoenix.key]
+networks:
+  telemetry:
+    external: true
+    name: harbor7-platform_telemetry
+secrets:
+  phoenix.key:
+    file: ${HC16_HOME:?}/phoenix/exporter.key

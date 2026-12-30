@@ -21,8 +21,48 @@ test "$BANK_NETWORK" = harbor7-data_default || exit 1
 test -z "${DATA_VOLUME_PROJECT:-}${PLATFORM_VOLUME_PROJECT:-}" || exit 1
 export ANALYST_UID="${ANALYST_UID:-$(id -u)}" ANALYST_GID="${ANALYST_GID:-$(id -g)}"
 sources() { docker compose -p harbor7-data -f compose.data-sources.yaml -f compose.operational-data.yaml "$@"; }
-platform() { docker compose -p harbor7-platform -f compose.knowledge-platform.yaml -f compose.operational-platform.yaml "$@"; }
+case "${HARBOR_TRACING:-0}" in 0|1) ;; *) echo "Use HARBOR_TRACING=0 or 1." >&2; exit 1 ;; esac
+telemetry_dir="$HC16_HOME/phoenix"
+platform() {
+    if [ "${HARBOR_TRACING:-0}" = 1 ]; then
+        set -- -f compose.phoenix.yaml "$@"
+    fi
+    docker compose -p harbor7-platform -f compose.knowledge-platform.yaml -f compose.operational-platform.yaml "$@"
+}
+phoenix() {
+    HARBOR_TRACING=1 platform --profile observability "$@"
+}
+tracing_setup() {
+    test -f "$HC16_HOME/heartbeat/clock" || { echo "Install the bank with tracing off first." >&2; exit 1; }
+    if [ ! -e "$telemetry_dir" ]; then
+        mkdir "$telemetry_dir"
+        secret=$(openssl rand -hex 32)
+        password=$(openssl rand -hex 24)
+        printf 'PHOENIX_SECRET=a1%s\nPHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD=Hc1!%s\n' "$secret" "$password" >"$telemetry_dir/server.env"
+    fi
+    test -s "$telemetry_dir/server.env" || { echo "Restore the original Phoenix credentials." >&2; exit 1; }
+    phoenix build semantic
+    HARBOR_TRACING=1 HC16_PAID_ENABLED=0 analyst build analyst
+    phoenix up -d --no-deps phoenix
+    echo "Phoenix at http://127.0.0.1:${HARBOR_PHOENIX_PORT:-6006} · see docs/phoenix.md for key setup."
+}
+check_tracing() {
+    if [ "${HARBOR_TRACING:-0}" = 1 ] && {
+        [ ! -s "$telemetry_dir/server.env" ] || [ ! -s "$telemetry_dir/exporter.key" ]
+    }; then
+        echo "Missing Phoenix credentials. Complete setup or set HARBOR_TRACING=0." >&2
+        exit 1
+    fi
+}
+start_phoenix() {
+    if [ "${HARBOR_TRACING:-0}" = 1 ]; then
+        phoenix up -d --no-deps --pull never phoenix || echo "Phoenix unavailable. Harbor will continue." >&2
+    fi
+}
 analyst() {
+    if [ "${HARBOR_TRACING:-0}" = 1 ]; then
+        set -- -f compose.phoenix-application.yaml "$@"
+    fi
     if [ "$HC16_PAID_ENABLED" = 1 ]; then
         export ESI_OPENAI_ENV_FILE="${ESI_OPENAI_ENV_FILE:-$HC16_HOME/analyst-openai.env}"
         test -f "$ESI_OPENAI_ENV_FILE" && test -r "$ESI_OPENAI_ENV_FILE" || {
@@ -99,7 +139,27 @@ start_simulation() {
     simulation up -d --wait --no-build
 }
 case "${1:-}" in
+    phoenix-setup) tracing_setup ;;
+    phoenix-status) phoenix ps -a phoenix ;;
+    phoenix-stop) phoenix stop phoenix ;;
+    phoenix-reload)
+        test "${HARBOR_TRACING:-0}" = 1 || { echo "Enable tracing first." >&2; exit 1; }
+        check_tracing
+        platform up -d --wait --no-deps --no-build --force-recreate semantic
+        analyst up -d --wait --no-deps --no-build --force-recreate analyst
+        ;;
+    phoenix-key)
+        test -s "$telemetry_dir/server.env"
+        # Read a single API key from stdin. Never pass it as a command argument.
+        key=
+        IFS= read -r key || test -n "$key"
+        case "$key" in ""|*[![:graph:]]*) echo "Expected a single Phoenix key." >&2; exit 1 ;; esac
+        tmp=$(mktemp "$telemetry_dir/key.XXXXXXXX")
+        printf '%s\n' "$key" >"$tmp"
+        mv "$tmp" "$telemetry_dir/exporter.key"
+        ;;
     install)
+        test "${HARBOR_TRACING:-0}" = 0 || { echo "Install with tracing off, then run phoenix-setup." >&2; exit 1; }
         case "$#:${2:-}" in
             1:) set -- ;;
             2:--with-test-fixtures) set -- h16worked h16revolver ;;
@@ -145,14 +205,19 @@ case "${1:-}" in
             echo "Missing operational bank or publication. Check the installation." >&2
             exit 1
         }
+        check_tracing
         sources up -d --wait
         start_simulation
         platform up -d --wait --no-build
+        start_phoenix
         analyst up -d --wait --no-build
         ;;
     analyst) analyst up -d --wait --no-build --no-deps analyst ;;
     simulation) start_simulation ;;
-    status) sources ps; platform ps; analyst ps; simulation ps ;;
+    status)
+        sources ps; platform ps; analyst ps; simulation ps
+        if [ -s "$telemetry_dir/server.env" ]; then phoenix ps -a phoenix; fi
+        ;;
     lending-cycle) simulation exec -T simulator python -m scripts.lending_cycle ;;
     coverage) simulation exec -T simulator python -m scripts.source_event coverage "$2" "$3" "$4" ;;
     propose) simulation exec -T simulator python -m scripts.risk_proposal "$2" - <"$3" ;;
@@ -202,6 +267,9 @@ case "${1:-}" in
         fi
         check operation_rejections
         check credit_portfolio_checks "/app/output/bank/checks/$(date +%s)" ;;
-    stop) analyst stop; platform stop; simulation stop; sources stop ;;
-    *) echo "Choose init, install, start, analyst, simulation, status, lending-cycle, coverage, propose, event, verify, verify-lifecycle or stop." >&2; exit 1 ;;
+    stop)
+        analyst stop; platform stop; simulation stop; sources stop
+        if [ -s "$telemetry_dir/server.env" ]; then phoenix stop phoenix; fi
+        ;;
+    *) echo "Choose init, install, start, phoenix-setup, phoenix-key, phoenix-reload, phoenix-status, phoenix-stop, analyst, simulation, status, lending-cycle, coverage, propose, event, verify, verify-lifecycle or stop." >&2; exit 1 ;;
 esac

@@ -9,7 +9,8 @@ FROM python:3.11-slim AS semantic
 WORKDIR /app
 COPY pyproject.toml LICENSE ./
 COPY esi ./esi
-RUN pip install --no-cache-dir '.[databases,harbor]' && pip check
+ARG TRACING_EXTRA=
+RUN pip install --no-cache-dir ".[databases,harbor${TRACING_EXTRA}]" && pip check
 COPY harbor ./harbor
 ENV PYTHONDONTWRITEBYTECODE=1 HARBOR_DOCKER=1 HC16_HOME=/state
 CMD ["uvicorn","harbor.api:create_app","--factory","--host","0.0.0.0","--port","8000","--no-access-log"]

@@ -8,6 +8,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import telemetry
 from .contract import SOURCE, dateplus, require
 from .native import Reader, root
 from .reconcile import compare
@@ -143,12 +144,18 @@ def contexts(name, notice):
 
 
 def read_cut(name, sources, at, day, current, needs_graph):
+    with telemetry.span("report.cut"):
+        return _read_cut(name, sources, at, day, current, needs_graph)
+
+
+def _read_cut(name, sources, at, day, current, needs_graph):
     changes = []
     versions = {}
     with Reader(name).open(sources) as db:
         for source in sorted(sources):
             folder = location("receipts") / name / source
-            rows = journal(db, source)
+            with telemetry.read("journal", source):
+                rows = journal(db, source)
             pending = folder / "pending"
             if pending.exists():
                 instruction = json.loads(pending.read_text())

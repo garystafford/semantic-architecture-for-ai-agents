@@ -10,7 +10,7 @@ Follow a company through its ownership chain, inspect a credit line, and trace a
 
 ## Run Harbor
 
-The operational demo runs **11 containers across four Docker Compose projects**. One workspace serves the corporate credit portfolio. Changing the reporting date lets you revisit earlier closes without switching databases.
+The operational demo runs **11 containers across four Docker Compose projects** by default. [Enable Phoenix](docs/phoenix.md) to run **12 containers** and inspect agent traces. One workspace serves the corporate credit portfolio. Changing the reporting date lets you revisit earlier closes without switching databases.
 
 For a new bank, use Docker with Compose, a POSIX shell, and OpenSSL on macOS or Linux. From a clean checkout, run these commands once.
 
@@ -48,7 +48,7 @@ Open the [analyst workspace](http://127.0.0.1:8998/). Sign in as `credit.analyst
 | Docker Compose project                                      | Containers | Responsibility                                                                                                                               |
 | ----------------------------------------------------------- | ---------: | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | [harbor7-application](compose.operational-application.yaml) |          1 | The [analyst](demo/analyst.py) serves the browser and calls the semantic layer through REST or the Model Context Protocol (MCP).             |
-| [harbor7-platform](compose.operational-platform.yaml)       |          4 | The semantic API, graph sync worker, Apache Jena Fuseki, and Graph Explorer share a private network.                                         |
+| [harbor7-platform](compose.operational-platform.yaml)       | 4 or 5 | Optional [Phoenix](compose.phoenix.yaml) receives traces over a separate network. The semantic API, graph sync worker, Apache Jena Fuseki, and Graph Explorer share a private network.                                         |
 | [harbor7-data](compose.operational-data.yaml)               |          5 | KYC uses MongoDB, Core and Risk use separate PostgreSQL instances, Lending uses MySQL, and Trading uses ClickHouse.                          |
 | [harbor7-simulation](compose.operational-simulation.yaml)   |          1 | The Banking System Simulator posts authorized changes and checks progress in each source. It connects only to the banking network and exposes no port. |
 

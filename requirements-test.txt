@@ -1,5 +1,5 @@
 # Python 3.11. Install from the root of the Harbor Credit checkout.
--e .[test,databases,harbor,ai]
+-e .[test,databases,harbor,ai,tracing]
 fastapi==0.168.4
 httpx==0.29.0
 httpx2==2.18.3; python_version >= "3.11"

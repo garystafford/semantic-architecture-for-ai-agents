@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
@@ -26,6 +27,7 @@ except ImportError:  # Python 3.10 uses the backport supplied with AnyIO.
 
 from demo import credit_questions
 from demo.credentials import api_key
+from harbor import telemetry
 from harbor.api import HELP
 from harbor.contract import canonical, digest, require
 from harbor.native import root
@@ -147,6 +149,12 @@ class Client:
         return missing
 
     async def call(self, op, **args):
+        with telemetry.tool(op, self.channel):
+            out = await self._call(op, **args)
+            telemetry.result(out)
+            return out
+
+    async def _call(self, op, **args):
         require(
             (
                 op in HELP
@@ -171,6 +179,7 @@ class Client:
             if self.channel == "MCP" and access_refusal(exc):
                 out = {"error": "Access denied"}
             elif op == "query" and disconnected(exc):
+                telemetry.annotate(acknowledgement_lost=True)
                 self.record(op, args, {"error": "Query acknowledgement lost"})
                 return await self.recover_receipt(args)
             else:
@@ -181,7 +190,7 @@ class Client:
         return out
 
     async def _send(self, op, args):
-        headers = self.headers
+        headers = self.headers | telemetry.headers()
         if os.getenv("HARBOR_OPERATIONAL") == "1":
             from harbor.session import issue
 
@@ -374,13 +383,20 @@ async def generate(messages, *, schema=None):
             }
             if config["effort"]:
                 params["reasoning"] = {"effort": config["effort"]}
-            binding = _meter.get()
-            if binding is not None:
-                meter, session, channel = binding
-                res = await meter.create(ai, params, session, channel)
-            else:
-                res = await ai.responses.create(**params)
-            return completed_action(res)
+            with telemetry.span("openai.responses", "LLM"):
+                telemetry.model(config["id"])
+                binding = _meter.get()
+                if binding is not None:
+                    meter, session, channel = binding
+                    res = await meter.create(ai, params, session, channel)
+                else:
+                    res = await ai.responses.create(**params)
+                telemetry.model(config["id"], res)
+                try:
+                    return completed_action(res)
+                except IncompleteAction:
+                    telemetry.outcome("incomplete")
+                    raise
     require(config["provider"] == "ollama-validation", "Invalid provider")
     async with httpx.AsyncClient(trust_env=False, timeout=180) as http:
         result = await http.post(
@@ -891,9 +907,11 @@ async def ask(
             replies.append(raw)
             return raw
 
-        proposal = await prepare(
-            question, day, subjects, available, select_model, client, release
-        )
+        with telemetry.span("planner.select"):
+            telemetry.annotate(route="banking")
+            proposal = await prepare(
+                question, day, subjects, available, select_model, client, release
+            )
         if not proposal:
             return {
                 "clarification": "I could not identify a matching banking report. Please specify the records and fields you need."
@@ -905,11 +923,12 @@ async def ask(
             proposal["subjects"] = subjects
         proposal.update(release=release, as_of=day, clauses={"request": question})
         try:
-            bound = Plan.model_validate(proposal)
-            check_calculation(question, bound)
-            check_meaning(
-                question, bound, available.get("business_policy", {}).get("reports")
-            )
+            with telemetry.span("planner.validate"):
+                bound = Plan.model_validate(proposal)
+                check_calculation(question, bound)
+                check_meaning(
+                    question, bound, available.get("business_policy", {}).get("reports")
+                )
         except ValueError as exc:
             return {"clarification": str(exc)[:360]}, replies
         result = await client.call(
@@ -1023,33 +1042,45 @@ async def ask(
             responses.append(raw)
             return raw
 
-        if group_extract:
-            projection = await credit_questions.group_request(
-                question, dict(catalogs["groups"], aggregate_contract=restricted), model
-            )
-        else:
-            projection = await credit_questions.choose(
-                question,
-                catalogs,
-                bool(subjects),
-                credit,
-                model,
-                available.get("business_policy", {}).get("reports"),
-            )
-            if not projection and subjects and (target or (credit and not previous)):
-                projection = await local_projection(
-                    question, catalogs, context["credit_rules"], model=model
+        with telemetry.span("planner.select"):
+            telemetry.annotate(route="group" if group_extract else "credit")
+            if group_extract:
+                projection = await credit_questions.group_request(
+                    question,
+                    dict(catalogs["groups"], aggregate_contract=restricted),
+                    model,
                 )
+            else:
+                projection = await credit_questions.choose(
+                    question,
+                    catalogs,
+                    bool(subjects),
+                    credit,
+                    model,
+                    available.get("business_policy", {}).get("reports"),
+                )
+                if (
+                    not projection
+                    and subjects
+                    and (target or (credit and not previous))
+                ):
+                    projection = await local_projection(
+                        question, catalogs, context["credit_rules"], model=model
+                    )
     allowed = set(subjects or [])
     if previous:
         allowed.update(previous.get("subjects", []))
     attempted = set()
-    for _ in range(5):
+    repair = False
+    for attempt in range(1, 6):
         try:
             if projection:
                 raw, projection = projection, None
             else:
-                raw = await generate_fn(messages)
+                with telemetry.span("planner.repair" if repair else "planner.select"):
+                    telemetry.annotate(route="action", attempt=attempt)
+                    repair = False
+                    raw = await generate_fn(messages)
                 responses.append(raw)
         except IncompleteAction:
             return {
@@ -1062,9 +1093,11 @@ async def ask(
         attempted.add(raw)
         messages.append({"role": "assistant", "content": raw})
         try:
-            action = parse_action(raw)
-            op = action["operation"]
-            args = action["arguments"]
+            with telemetry.span("planner.parse"):
+                telemetry.annotate(attempt=attempt)
+                action = parse_action(raw)
+                op = action["operation"]
+                args = action["arguments"]
             if op == "clarify":
                 return {"clarification": args["question"]}, responses
             require(op in available["operations"], "unsupported operation")
@@ -1104,36 +1137,39 @@ async def ask(
                 messages.append({"role": "user", "content": canonical(out)})
                 continue
             require(op == "query", "select a query operation")
-            plan = args["plan"]
-            require(
-                isinstance(plan, dict) and "source" in plan,
-                "supply source and select directly within plan",
-            )
-            require(
-                isinstance(plan.get("select", {}), dict),
-                "select must map labels to $field strings or operator arrays. Read the listed fields and use the available metrics at the requested grain.",
-            )
-            plan.update(release=release, as_of=day)
-            if subjects:
+            with telemetry.span("planner.validate"):
+                telemetry.annotate(attempt=attempt)
+                plan = args["plan"]
                 require(
-                    not plan.get("subjects") or set(plan["subjects"]) == set(subjects),
-                    "keep the current selection",
+                    isinstance(plan, dict) and "source" in plan,
+                    "supply source and select directly within plan",
                 )
-                plan["subjects"] = subjects
-            require(
-                set(plan.get("subjects", [])) <= allowed,
-                "resolve the requested customer using find",
-            )
-            plan.setdefault("interpretation", question)
-            plan["clauses"] = {"request": question}
-            plan["parent_ticket"] = ticket or None
-            bound = Plan.model_validate(plan)
-            if restricted:
-                bound = summary_plan(bound)
-            check_calculation(question, bound)
-            check_meaning(
-                question, bound, available.get("business_policy", {}).get("reports")
-            )
+                require(
+                    isinstance(plan.get("select", {}), dict),
+                    "select must map labels to $field strings or operator arrays. Read the listed fields and use the available metrics at the requested grain.",
+                )
+                plan.update(release=release, as_of=day)
+                if subjects:
+                    require(
+                        not plan.get("subjects")
+                        or set(plan["subjects"]) == set(subjects),
+                        "keep the current selection",
+                    )
+                    plan["subjects"] = subjects
+                require(
+                    set(plan.get("subjects", [])) <= allowed,
+                    "resolve the requested customer using find",
+                )
+                plan.setdefault("interpretation", question)
+                plan["clauses"] = {"request": question}
+                plan["parent_ticket"] = ticket or None
+                bound = Plan.model_validate(plan)
+                if restricted:
+                    bound = summary_plan(bound)
+                check_calculation(question, bound)
+                check_meaning(
+                    question, bound, available.get("business_policy", {}).get("reports")
+                )
             out = await client.call(
                 "query", plan=bound.model_dump(), idempotency_key=secrets.token_hex(20)
             )
@@ -1150,6 +1186,7 @@ async def ask(
             return {"clarification": str(exc)}, responses
         except (ValueError, KeyError, TypeError, IndexError) as exc:
             message = str(exc)[:420]
+        repair = True
         messages.append(
             {
                 "role": "user",
@@ -1157,13 +1194,23 @@ async def ask(
                 + message,
             }
         )
+    telemetry.annotate(exhausted=True)
     return {
         "error": "Planner could not express the request. No missing-data conclusion was made."
     }, responses
 
 
 def app_for(principal, port, *, provider=generate, audit_path=None, meter=None):
-    app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+    @asynccontextmanager
+    async def lifespan(app):
+        telemetry.configure("analyst")
+        try:
+            yield
+        finally:
+            telemetry.shutdown()
+
+    traces = telemetry.Sessions()
+    app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None, lifespan=lifespan)
     origin = f"http://127.0.0.1:{port}"
     audit = audit_path or (root() / "host")
     audit.mkdir(mode=0o700, exist_ok=True)
@@ -1310,54 +1357,57 @@ def app_for(principal, port, *, provider=generate, audit_path=None, meter=None):
                     if k in data.get("context", {})
                 }
         else:
-            client = Client(principal, data["session"], channel)
-        raw = []
-        config = model_config() if op == "ask" and provider is generate else None
-        try:
-            if op == "ask":
-                if config and not config["enabled"]:
-                    out = {
-                        "error": "AI unavailable. Check model settings or use the report buttons."
-                    }
-                else:
-                    if meter is not None:
-                        require(
-                            config and config["provider"] == "openai",
-                            "hosted model required",
-                        )
-                        token = _meter.set((meter, data["session"], channel))
-                    try:
-                        out, raw = await ask(client, generate_fn=provider, **args)
-                    finally:
+            interaction = data["session"]
+            client = Client(principal, interaction, channel)
+        with traces.request(interaction, channel, op, args) as complete:
+            raw = []
+            config = model_config() if op == "ask" and provider is generate else None
+            try:
+                if op == "ask":
+                    if config and not config["enabled"]:
+                        out = {
+                            "error": "AI unavailable. Check model settings or use the report buttons."
+                        }
+                    else:
                         if meter is not None:
-                            _meter.reset(token)
-            else:
-                out = await client.call(op, **args)
-        except IncompleteAction:
-            out = {
-                "error": "The model reached its output limit. No query was submitted."
-            }
-        except Exception as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
-            out = {
-                "error": "Operation unavailable. Check the service, model and request."
-            }
-            raw.append(type(exc).__name__)
-        if op != "status":
-            with (audit / (secrets.token_hex(16) + ".json")).open("x") as w:
-                json.dump(
-                    {
-                        "action": op,
-                        "interaction": data["session"],
-                        "channel": channel,
-                        "request": args,
-                        **({"model_config": config} if config else {}),
-                        "raw_model_outputs": raw,
-                        "trace": client.trace,
-                        "display": out,
-                    },
-                    w,
-                )
-        return JSONResponse(out)
+                            require(
+                                config and config["provider"] == "openai",
+                                "hosted model required",
+                            )
+                            token = _meter.set((meter, data["session"], channel))
+                        try:
+                            out, raw = await ask(client, generate_fn=provider, **args)
+                        finally:
+                            if meter is not None:
+                                _meter.reset(token)
+                else:
+                    out = await client.call(op, **args)
+            except IncompleteAction:
+                out = {
+                    "error": "The model reached its output limit. No query was submitted."
+                }
+            except Exception as exc:  # noqa: BLE001 - sanitize provider and database failures at the trust boundary
+                out = {
+                    "error": "Operation unavailable. Check the service, model and request."
+                }
+                raw.append(type(exc).__name__)
+            if op != "status":
+                with (audit / (secrets.token_hex(16) + ".json")).open("x") as w:
+                    json.dump(
+                        {
+                            "action": op,
+                            "interaction": data["session"],
+                            "channel": channel,
+                            "request": args,
+                            **({"model_config": config} if config else {}),
+                            "raw_model_outputs": raw,
+                            "trace": client.trace,
+                            "display": out,
+                        },
+                        w,
+                    )
+            complete(out)
+            return JSONResponse(out)
 
     return app
 

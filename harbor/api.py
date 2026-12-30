@@ -12,6 +12,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import WithJsonSchema
 from starlette.concurrency import run_in_threadpool
 
+from . import telemetry
 from .contract import MONTHS
 from .planner import OperandError, Plan
 from .service import Denied, Service
@@ -46,7 +47,13 @@ def create_app(service=None):
         ),
     )
 
-    def invoke(headers, op, args, channel, *, subscribe=False):
+    def invoke(headers, op, args, channel):
+        with telemetry.incoming(headers, op, channel):
+            out, code = dispatch(headers, op, args, channel)
+            telemetry.result(out)
+            return out, code
+
+    def dispatch(headers, op, args, channel, *, subscribe=False):
         try:
             if subscribe:
                 if not isinstance(args, dict) or not isinstance(
@@ -71,8 +78,15 @@ def create_app(service=None):
             return {"error": "Unavailable"}, 503
 
     async def wait_for_job(headers, args, channel):
+        # One logical wait covers both authorization checks and suspension.
+        with telemetry.incoming(headers, "wait", channel):
+            out, code = await wait_until_terminal(headers, args, channel)
+            telemetry.result(out)
+            return out, code
+
+    async def wait_until_terminal(headers, args, channel):
         signal, code = await run_in_threadpool(
-            invoke, headers, "wait", args, channel, subscribe=True
+            dispatch, headers, "wait", args, channel, subscribe=True
         )
         if code != 200:
             return signal, code
@@ -81,7 +95,7 @@ def create_app(service=None):
             # Disconnecting one client must not cancel other readers' waits.
             await asyncio.shield(asyncio.wrap_future(signal))
         # Check access, expiry and release again before returning a terminal state.
-        return await run_in_threadpool(invoke, headers, "wait", args, channel)
+        return await run_in_threadpool(dispatch, headers, "wait", args, channel)
 
     def mcp_tool(ctx, op, **args):
         return invoke(ctx.request_context.request.headers, op, args, "MCP")[0]
@@ -236,11 +250,15 @@ def create_app(service=None):
 
     @asynccontextmanager
     async def lifespan(app):
-        async with server.session_manager.run():
-            yield
-        svc.shutdown.set()
-        svc.pool.shutdown(cancel_futures=True)
-        svc.rt.http.close()
+        telemetry.configure("semantic")
+        try:
+            async with server.session_manager.run():
+                yield
+            svc.shutdown.set()
+            svc.pool.shutdown(cancel_futures=True)
+            svc.rt.http.close()
+        finally:
+            telemetry.shutdown()
 
     app = FastAPI(
         title="Harbor Credit 2.0",
